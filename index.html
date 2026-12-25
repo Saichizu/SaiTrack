@@ -67,9 +67,9 @@ body.wide .head .tape{padding-right:58px}body.wide .dbv{display:block;position:a
 #foot{background:var(--g1);border-top:1px solid var(--line);position:relative;z-index:5}
 #trans{display:flex;align-items:center;justify-content:space-between;max-width:460px;margin:0 auto;padding:7px 8px 3px 12px}
 #clock{display:grid;text-align:left;width:86px;font:500 16px/1.25 "JetBrains Mono",monospace}#tBar{color:var(--dim);font-size:12px}#tBpm{display:none}body.rec #tMain{color:var(--pink)}
-#bPlay,#bRec{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;background:var(--g3)}
-#bPlay{color:var(--text)}#bPlay svg{width:21px;height:21px;fill:currentColor}body.playing:not(.rec) #bPlay{background:var(--teal);color:var(--onteal)}
-#bRec i{width:19px;height:19px;border-radius:50%;background:var(--rec);transition:border-radius .15s}body.rec #bRec{background:var(--rec);animation:pulse 1.6s ease-in-out infinite}body.rec #bRec i{background:var(--mark);border-radius:4px;width:17px;height:17px}body.rec #bPlay{opacity:.35}
+#bPlay,#bRec{width:50px;height:50px;border-radius:50%;display:grid;place-items:center}
+#bPlay{color:var(--text)}#bPlay svg{width:32px;height:32px;fill:currentColor}body.playing:not(.rec) #bPlay{color:var(--accent)}
+#bRec i{width:30px;height:30px;border-radius:50%;background:var(--rec);transition:border-radius .15s}body.rec #bRec i{border-radius:7px;width:25px;height:25px;animation:pulse 1.6s ease-in-out infinite}body.rec #bPlay{opacity:.35}
 #tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:relative;padding:0 6px 5px}
 #tabs>button,#bMic{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:50px;width:100%;min-width:0;padding:0;color:var(--dim);font-size:12px;line-height:14px;font-weight:600;border-radius:11px}
 #tabs svg{width:22px;height:22px}#tabs .on{color:var(--pink)}
@@ -164,7 +164,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;heigh
 /* computer: one bar on top, dock and tabs below */
 .desk #top{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);height:58px;padding:0 14px 0 8px}
 .desk #tR{justify-content:flex-end;min-width:0}.desk #songInfo{display:none}body:not(.desk) #saved{display:none}#saved.warn{color:var(--pink)}
-.desk #trans{padding:0;margin:0;gap:4px}.desk #bPlay,.desk #bRec{width:42px;height:42px;margin:0 3px}.desk #bPlay svg{width:18px;height:18px}.desk #bRec i{width:16px;height:16px}.desk #trans .ic{width:38px;height:38px}
+.desk #trans{padding:0;margin:0;gap:4px}.desk #bPlay,.desk #bRec{width:42px;height:42px;margin:0 3px}.desk #bPlay svg{width:26px;height:26px}.desk #bRec i{width:24px;height:24px}.desk.rec #bRec i{width:20px;height:20px;border-radius:6px}.desk #trans .ic{width:38px;height:38px}
 .desk #clock{order:9;display:flex;align-items:center;gap:14px;width:auto;height:38px;margin-left:10px;padding:0 14px;border-radius:11px;background:var(--g0)}.desk #tMain{min-width:68px}.desk #tBar{font-size:14px;min-width:34px}.desk #tBpm{display:block;color:var(--dim);font-size:13px}.desk #clock:hover #tBpm{color:var(--text)}
 .desk #micRow{display:flex;align-items:center;gap:8px;margin-right:8px;flex:0 1 auto}.desk #bMic{flex-direction:row;width:auto;max-width:210px;height:36px;padding:0 13px 0 10px;gap:7px;background:var(--g2);font-size:13px;color:var(--text)}.desk #bMic svg{width:16px;height:16px;color:var(--dim)}.desk #bMic.ext svg{color:var(--teal)}.desk #bMic.on{background:var(--g3)}
 .desk #micMeter{position:static;width:48px;flex:none;background:var(--g3);height:4px}
@@ -365,7 +365,6 @@ select{-webkit-appearance:none;appearance:none;padding-right:30px!important;back
 .dev{box-shadow:inset 0 0 0 1px var(--line)}.dev .viz,.pt .viz{box-shadow:inset 0 0 0 1px var(--line)}.dh{height:38px;padding-left:3px}.di{display:grid;place-items:center;color:var(--dim);margin:0 7px 0 1px}.di svg{width:17px;height:17px}.dev.off .di,.dev.off .dh b{opacity:.5}
 .fxp,.hb button,.ms button,.btn.q,.pact .btn,.db .row select,.panel .picks .row select{box-shadow:inset 0 0 0 1px var(--edge)}
 .tile{box-shadow:inset 0 0 0 1px var(--line)}.tile.open{box-shadow:none}.ch{box-shadow:inset 0 0 0 1px var(--line)}
-#bPlay,#bRec{background:var(--cap);box-shadow:inset 0 0 0 1px var(--rim),0 3px 10px rgb(0 0 0/calc(.6*var(--sk)))}body.playing:not(.rec) #bPlay{background:var(--teal);box-shadow:none}body.rec #bRec{background:var(--rec);box-shadow:none}
 #bExport{background:var(--g3);color:var(--text);box-shadow:inset 0 0 0 1px var(--g5)}@media (hover:hover){#bExport:hover{background:var(--g4)}}
 button:active:not(:disabled){opacity:.72}.tile:active,.dh:active,.fg button:active,.wk:active,.bk:active{opacity:1!important}
 /* phone tabs: the open one sits on a pill */
@@ -383,7 +382,7 @@ body:not(.desk) #tabs>button,body:not(.desk) #bMic{position:relative;isolation:i
 /* theme cards */
 .themes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 8px}.themes button{text-align:left;padding:7px 7px 11px;border-radius:15px;background:var(--g2);box-shadow:inset 0 0 0 1px var(--edge)}.themes .on{box-shadow:inset 0 0 0 2px var(--accent)}.themes b{display:block;margin:9px 5px 1px;font-size:13.5px;line-height:1.3}.themes small{display:block;margin:0 5px;color:var(--dim);font-size:12px;line-height:1.35}
 .thp{display:block;position:relative;height:74px;border-radius:9px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--l)}.thp i{position:absolute;left:0;top:0;bottom:0;width:21%;display:grid;align-content:center;justify-items:center;gap:7px}.thp u{width:12px;height:12px;border-radius:50%}.thp em{position:absolute;height:20%;border-radius:3px;border:1px solid}
-.light .sw.on:after{background:#fff}.fxsw.on:before{background:var(--onteal)}.light .tape .ti,.light .hv{--c2:color-mix(in srgb,var(--c) 62%,var(--text))}.light .tape .ti{color:var(--c2)}.light .hv{--tc:var(--c2)!important}.desk.wide .to{top:21px;left:25px;width:7px;height:7px;border-width:1.5px}.light #bPlay{color:var(--mark)}.light .cover{box-shadow:0 0 0 1px rgb(31 26 69/.08)}
+.light .sw.on:after{background:#fff}.fxsw.on:before{background:var(--onteal)}.light .tape .ti,.light .hv{--c2:color-mix(in srgb,var(--c) 62%,var(--text))}.light .tape .ti{color:var(--c2)}.light .hv{--tc:var(--c2)!important}.desk.wide .to{top:21px;left:25px;width:7px;height:7px;border-width:1.5px}.light .cover{box-shadow:0 0 0 1px rgb(31 26 69/.08)}
 /* knobs in two heights: small enough that an upper label sits level with the lower knobs, in the clear space between them */
 .db .dial svg{width:40px;height:40px}.db .dial span.n,.panel .dial span.n{font-size:11px;line-height:14px;letter-spacing:-.1px}.db .dial .v,.panel .dial .v{font-size:10.5px;line-height:13px;height:13px;min-height:13px;letter-spacing:-.2px}.db .dial{padding:0}
 .dials.zig{align-items:flex-start}.zig .dial{flex:1 1 0;overflow:visible}.db .zig .dial:nth-child(odd){margin-top:27px}.db .zig .dial:nth-child(even){margin-bottom:27px}.db .dials{margin-top:10px}
@@ -410,6 +409,24 @@ body:not(.desk) #sheet.enter{animation-duration:.34s}.desk #sheet.enter{animatio
 .bye,.bye *{animation:none!important;transition:none!important}#foot{position:relative;z-index:5}
 button:active:not(:disabled):not(.wk):not(.bk):not(.tile):not(.sw):not(.fxsw){scale:.91}:is(.ml button,.pop button,.tap,.song .open,.last,.kinds button,.sty button,.fg button):active:not(:disabled){scale:.975}#bPlay svg{animation:icoIn .22s var(--out)}
 #sheet.over,#dock.over{margin-top:calc(-1*var(--h));z-index:4}
+/* ---------- plain icons. A box behind a button means it is on or it is the main action; everything else is just its icon or its words. */
+#corner .on{background:none;color:var(--accent)}#corner svg{width:18px;height:18px}
+.desk #clock{background:none;padding:0 6px}.desk #bMic,.desk #bMic.on{background:none;padding:0 8px}
+#bExport,.desk #bSave:not(.todo){background:none;box-shadow:none}#bExport{padding:0 10px 0 8px}
+body:not(.desk) #bSave.todo{background:none;color:var(--accent)}body:not(.desk) #bSave svg{width:22px;height:22px}
+#bBars,#bBars.on{background:var(--g1);border-radius:0;padding:0 6px 0 10px;top:0;height:31px;right:0}
+#addRow{gap:2px;padding-left:4px}#addRow button{background:none;padding:0 12px 0 8px;color:var(--dim)}#addRow button:first-child{color:var(--text)}#addRow svg{width:18px;height:18px}
+body:not(.desk) #tabs>.on:before,body:not(.desk) #bMic.on:before{display:none}.desk #tabs>.on{background:none;color:var(--accent)}
+.hb button:not(.on),.head.sel .hb button:not(.on),.ms button:not(.on),.ch.sel .ms button:not(.on){background:none;box-shadow:none}.hb button.on,.ms button.on{box-shadow:none}
+.desk.wide .hb .m,.desk.wide .hb .s{border-radius:7px;width:28px}.desk.wide .hb .tnb:not(.on){padding-left:4px}
+.start i,.start.main i{background:none;width:32px;height:32px;color:var(--dim)}.start.main i{color:var(--accent)}.start svg{width:27px;height:27px}
+.last>i{background:none;color:var(--accent)}.last>i svg{width:32px;height:32px}
+@media (hover:hover){#addRow button:hover,#bExport:hover,.desk #bSave:not(.todo):hover,.desk #bMic:hover,.desk #clock:hover,.hb button:not(.on):hover,.ms button:not(.on):hover,.head.sel .hb button:not(.on):hover{background:var(--g3);color:var(--text)}#corner button:hover{color:var(--text)}#corner .on:hover{color:var(--accent)}#bPlay:hover svg,#bRec:hover i{scale:1.08}}
+.cfx,.ch.sel .cfx{background:none!important;box-shadow:none}.cfx.on{color:var(--accent)!important}@media (hover:hover){.cfx:hover{background:var(--g3)!important}}
+/* mixer faders: slim cap, and the meter stands clear of it */
+.fad{width:54px}.kn{left:50%;width:22px;margin-left:-11px;box-shadow:0 2px 5px rgb(0 0 0/calc(.6*var(--sk)))}.kn:after{left:4px;right:4px}
+.desk.wide .to{left:29px;top:24px;width:6px;height:6px}body.wide:not(.desk) .to{left:30px;top:26px;width:6px;height:6px}.hv.db0{background-image:none!important}
+#bBars,#bBars.on{background:linear-gradient(90deg,transparent,var(--g1) 16px);padding-left:22px}
 </style></head><body class="home">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="capG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap1)"/><stop offset="1" style="stop-color:var(--cap2)"/></linearGradient><linearGradient id="capR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--rim2)"/><stop offset=".5" style="stop-color:var(--rim)"/><stop offset="1" style="stop-color:var(--edge)"/></linearGradient><linearGradient id="capC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap2)"/><stop offset="1" style="stop-color:var(--cap1)"/></linearGradient></defs></svg>
 <div id="app">
@@ -3118,7 +3135,6 @@ const showSel = () => { const e = DOCKED.includes(sheetName) && !isDesk && docum
 const TWIST = { bUndo: [{ rotate: '0deg' }, { rotate: '-70deg' }, { rotate: '0deg' }], bRedo: [{ rotate: '0deg' }, { rotate: '70deg' }, { rotate: '0deg' }], bLoop: [{ rotate: '0deg' }, { rotate: '360deg' }], bMetro: [{ rotate: '0deg' }, { rotate: '-18deg' }, { rotate: '15deg' }, { rotate: '-8deg' }, { rotate: '0deg' }], bHome: [{ translate: '0 0' }, { translate: '-5px 0' }, { translate: '0 0' }], bExport: [{ translate: '0 0' }, { translate: '0 4px' }, { translate: '0 -1px' }, { translate: '0 0' }], bSave: [{ translate: '0 0' }, { translate: '0 3px' }, { translate: '0 0' }], bSnap: [{ rotate: '0deg' }, { rotate: '-16deg' }, { rotate: '12deg' }, { rotate: '0deg' }], bFollow: [{ scale: '1 1' }, { scale: '1.3 1' }, { scale: '1 1' }] }, HOP = [{ translate: '0 0' }, { translate: '0 -5px' }, { translate: '0 1px' }, { translate: '0 0' }];
 addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('button'); if (!b || b.disabled || still.matches || b.matches('.wk,.bk,.sw,.fxsw')) return; const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, id = b.id;
-  if (id === 'bPlay' || id === 'bRec') shock({ currentTarget: b }, '50%');
   requestAnimationFrame(() => {
     let n = b; if (!b.isConnected) { n = document.elementFromPoint(x, y); n = n && n.closest('button'); if (!n) return; } const q = n.getBoundingClientRect(); if (Math.abs(q.width - r.width) > 12 || Math.abs(q.left - r.left) > 12 || Math.abs(q.top - r.top) > 12) return;
     const wide = r.width > 170; n.animate([{ scale: wide ? 0.975 : 0.91 }, { scale: wide ? 1.008 : 1.06, offset: 0.45 }, { scale: 1 }], { duration: 300, easing: 'ease-out' }); const i = n.querySelector('svg'), t = TWIST[id] || (n.closest('#tabs') && HOP); if (i && t) i.animate(t, { duration: id === 'bLoop' ? 480 : 380, easing: 'ease-in-out' });
@@ -3261,7 +3277,7 @@ function tapTempo() {
   snap(); P.bpm = clamp(Math.round(60000 * (taps.length - 1) / (n - taps[0])), 40, 240); syncGraphs(true); changed();
 }
 // a ring spreads from the pad on every tap; it lives on the page so redrawing the panel doesn't cut it short
-function shock(e, round) { const b = e.currentTarget.getBoundingClientRect(), s = h('i', { class: 'shock', css: `left:${b.left + b.width / 2}px;top:${b.top + b.height / 2}px;width:${b.width}px;height:${b.height}px;${round ? 'border-radius:' + round : ''}` }), s2 = s.cloneNode(); s2.classList.add('late'); document.body.append(s, s2); setTimeout(() => { s.remove(); s2.remove(); }, 800); }
+function shock(e) { const b = e.currentTarget.getBoundingClientRect(), s = h('i', { class: 'shock', css: `left:${b.left + b.width / 2}px;top:${b.top + b.height / 2}px;width:${b.width}px;height:${b.height}px` }), s2 = s.cloneNode(); s2.classList.add('late'); document.body.append(s, s2); setTimeout(() => { s.remove(); s2.remove(); }, 800); }
 async function copyText(s) { try { await navigator.clipboard.writeText(s); } catch (e) { const a = h('textarea', {}, s); document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); } toast('Copied.'); }
 /* Moving songs from the page opened as a file to the one the starter serves. They have separate storage, so this page
    opens the other one and hands the songs over as song files. The other page asks before it takes them. */
