@@ -462,6 +462,7 @@ body:not(.desk) #tabs{grid-template-columns:repeat(4,1fr)}
 .pt.flat .ps{width:100%}.pt.flat .ps .fxp{margin-right:auto}.pt.flat .mixbar{height:38px}.panel .pt.flat+.zig .dial:nth-child(odd){margin-top:20px}.panel .pt.flat+.zig .dial:nth-child(even){margin-bottom:20px}
 .pt.flat .ps>div{flex:none;width:auto;margin:0}
 .seg+.line{margin-top:10px}
+@media (orientation:portrait){body.lyr:not(.desk):not(.home) #app{grid-template-rows:auto 102px minmax(0,1fr) auto auto}body.lyr:not(.desk) #tl{overflow:hidden}body.lyr:not(.desk):not(.home) #sheet[data-name=notes]{grid-row:3/5;border-top:1px solid var(--line)}body.lyr #clipBar{display:none}}
 </style></head><body class="home">
 <div id="splash"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="capG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap1)"/><stop offset="1" style="stop-color:var(--cap2)"/></linearGradient><linearGradient id="capR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--rim2)"/><stop offset=".5" style="stop-color:var(--rim)"/><stop offset="1" style="stop-color:var(--edge)"/></linearGradient><linearGradient id="capC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap2)"/><stop offset="1" style="stop-color:var(--cap1)"/></linearGradient></defs></svg>
@@ -1019,7 +1020,7 @@ if (typeof self !== 'undefined' && typeof document === 'undefined') { let held =
   } catch (x) { self.postMessage({ job, error: x.message }); }
 }; }
 </script>
-<script>const VERSION = '0.17.0';
+<script>const VERSION = '0.17.1';
 /* Themes. A theme is a set of colours, given to the styles as --names and to the drawings as TH.
    g0..g5 = surfaces from the timeline up; accent = what is selected or being set; teal = sound (playing, meters);
    on... = text on that colour; cap1, cap2, rim, mark = the knobs and faders; tapes = the first row of track colours.
@@ -3065,7 +3066,7 @@ function setWide(on, keep) { document.body.classList.toggle('wide', on); $('#bWi
 function setFollow(on, keep) { followOn = on; const b = $('#bFollow'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', 'Follow the playhead'); b.title = on ? 'Following the playhead' : 'Not following the playhead'; if (keep) { store.set('follow', on); toast(on ? 'The playhead stays in the middle while playing.' : 'The view stays put while playing.'); } }
 function drawTop() { $('#songName').textContent = P.name; $('#songInfo').textContent = P.bpm + ' BPM, ' + P.beats + '/4' + (keyName() ? ', ' + keyName() : ''); $('#tBpm').textContent = P.bpm + ' BPM' + (keyName() ? ' ' + keyName().slice(0, -2) : ''); $('#bUndo').disabled = !undoS.length; $('#bRedo').disabled = !redoS.length; const on = P.snap !== 'off', m = $('#bSnap'); m.classList.toggle('on', on); m.setAttribute('aria-pressed', String(on)); m.title = on ? 'Magnet on: snaps to the ' + GRID_NAME[P.grid] : 'Magnet off: moves freely'; }
 function drawClipBar() { const n = picked().length, b = $('#clipBar'); b.hidden = !n; b.classList.toggle('many', n > 1); $('#clipN').textContent = n > 1 ? n + ' clips' : ''; }
-function drawAll() { if (!P) return; drawTop(); drawHeads(); markBaked(); drawTransport(); drawClipBar(); drawLanes(); }
+function drawAll() { if (!P) return; drawTop(); drawHeads(); pinSel(); markBaked(); drawTransport(); drawClipBar(); drawLanes(); }
 let followOn = store.get('follow', true), lock = null, shown = null;
 // Zooming glides to its new size around the pointer (or the left edge), and clips slide onto the grid instead of jumping
 let zoom = null; const glides = new Map(), still = matchMedia('(prefers-reduced-motion:reduce)');
@@ -3239,7 +3240,9 @@ function bye(el, how, ms = 170) {
 function arrive(e, c) { e.classList.remove('enter', 'swap'); void e.offsetWidth; e.classList.add(c); clearTimeout(e.settle); e.settle = setTimeout(() => e.classList.remove('enter', 'swap'), 520);
   clearTimeout(e.land); e.classList.remove('over'); if (c === 'swap' || still.matches || atHome() || (e.id === 'sheet' && (isDesk || sheetName === 'menu' || PAGES.includes(sheetName) || innerHeight < innerWidth))) return; // the tracks keep their size until the panel covers them
   e.style.setProperty('--h', e.offsetHeight + 'px'); e.classList.add('over'); e.land = setTimeout(() => { e.classList.remove('over'); drawLanes(); showSel(); }, 350); }
-const showSel = () => { const e = DOCKED.includes(sheetName) && !isDesk && document.querySelector('.head.sel'); if (e) e.scrollIntoView({ block: 'nearest' }); };
+// with the lyrics open on a phone, only the selected track is left above them
+const oneTrack = () => document.body.classList.contains('lyr'), pinSel = () => { const e = oneTrack() && document.querySelector('.head.sel'), tl = $('#tl'); if (e) tl.scrollTop += Math.round(e.getBoundingClientRect().top - $('#rulerRow').getBoundingClientRect().bottom); };
+const showSel = () => { if (oneTrack()) return pinSel(); const e = DOCKED.includes(sheetName) && !isDesk && document.querySelector('.head.sel'); if (e) e.scrollIntoView({ block: 'nearest' }); };
 /* Pressing: buttons dip under the finger (CSS) and spring back here. Many are drawn again by their own click, so it moves whichever button is there afterwards. */
 const TWIST = { bUndo: [{ rotate: '0deg' }, { rotate: '-70deg' }, { rotate: '0deg' }], bRedo: [{ rotate: '0deg' }, { rotate: '70deg' }, { rotate: '0deg' }], bLoop: [{ rotate: '0deg' }, { rotate: '360deg' }], bMetro: [{ rotate: '0deg' }, { rotate: '-18deg' }, { rotate: '15deg' }, { rotate: '-8deg' }, { rotate: '0deg' }], bHome: [{ translate: '0 0' }, { translate: '-5px 0' }, { translate: '0 0' }], bExport: [{ translate: '0 0' }, { translate: '0 4px' }, { translate: '0 -1px' }, { translate: '0 0' }], bSave: [{ translate: '0 0' }, { translate: '0 3px' }, { translate: '0 0' }], bSnap: [{ rotate: '0deg' }, { rotate: '-16deg' }, { rotate: '12deg' }, { rotate: '0deg' }], bFollow: [{ scale: '1 1' }, { scale: '1.3 1' }, { scale: '1 1' }] }, HOP = [{ translate: '0 0' }, { translate: '0 -5px' }, { translate: '0 1px' }, { translate: '0 0' }];
 addEventListener('click', e => {
@@ -3272,7 +3275,7 @@ function refreshSheet() {
   if (sheetName) fill(s, SHEETS[sheetName]()); else s.replaceChildren();
   if (dockName) { fill(d, dockName === 'mix' ? mixer() : dockName === 'fx' ? fxDock() : SHEETS[dockName]()); d.className = 'd-' + dockName; d.prepend(h('div', { id: 'grab', title: 'Drag to resize' })); } else d.replaceChildren();
 }
-function drawTabs() { for (const [id, n] of [['bTune', 'tune'], ['bFx', 'fx'], ['bMix', 'mix'], ['bMic', 'mic'], ['bTempo', 'song'], ['clock', 'song'], ['bBars', 'view'], ['bExport', 'export'], ['bSongs', 'menu'], ['bLyr', 'notes'], ['vLyrics', 'notes'], ['vSong', 'song']]) $('#' + id).classList.toggle('on', isOpen(n)); const v = sheetName === 'notes' ? 1 : sheetName === 'song' ? 2 : 0; $('#vTracks').classList.toggle('on', !v); $('#views').style.setProperty('--i', v); }
+function drawTabs() { for (const [id, n] of [['bTune', 'tune'], ['bFx', 'fx'], ['bMix', 'mix'], ['bMic', 'mic'], ['bTempo', 'song'], ['clock', 'song'], ['bBars', 'view'], ['bExport', 'export'], ['bSongs', 'menu'], ['bLyr', 'notes'], ['vLyrics', 'notes'], ['vSong', 'song']]) $('#' + id).classList.toggle('on', isOpen(n)); const v = sheetName === 'notes' ? 1 : sheetName === 'song' ? 2 : 0; $('#vTracks').classList.toggle('on', !v); $('#views').style.setProperty('--i', v); document.body.classList.toggle('lyr', v === 1 && !isDesk && !atHome()); }
 // the same controls, placed where each screen wants them
 function layout() {
   const d = matchMedia('(min-width:900px) and (min-height:560px)').matches; if (d === isDesk && layout.done) return; layout.done = true; isDesk = d; HEAD_H = d ? 80 : 68; document.body.classList.toggle('desk', d);
