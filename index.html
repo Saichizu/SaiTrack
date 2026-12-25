@@ -462,7 +462,8 @@ body:not(.desk) #tabs{grid-template-columns:repeat(4,1fr)}
 .pt.flat .ps{width:100%}.pt.flat .ps .fxp{margin-right:auto}.pt.flat .mixbar{height:38px}.panel .pt.flat+.zig .dial:nth-child(odd){margin-top:20px}.panel .pt.flat+.zig .dial:nth-child(even){margin-bottom:20px}
 .pt.flat .ps>div{flex:none;width:auto;margin:0}
 .seg+.line{margin-top:10px}
-@media (orientation:portrait){body.lyr:not(.desk):not(.home) #app{grid-template-rows:auto 102px minmax(0,1fr) auto auto}body.lyr:not(.desk) #tl{overflow:hidden}body.lyr:not(.desk):not(.home) #sheet[data-name=notes]{grid-row:3/5;border-top:1px solid var(--line)}body.lyr #clipBar{display:none}}
+@media (orientation:portrait){body.lyr:not(.desk):not(.home) #app{grid-template-rows:auto var(--lyr,102px) minmax(0,1fr) auto auto}body.lyr:not(.desk):not(.home) #sheet[data-name=notes]{grid-row:3/5;border-top:1px solid var(--line)}body.lyr #clipBar{display:none}}
+body.lyr #sheet>.sh{touch-action:none;cursor:ns-resize}#sheet.sizing,#sheet.sizing *{user-select:none;-webkit-user-select:none}
 </style></head><body class="home">
 <div id="splash"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="capG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap1)"/><stop offset="1" style="stop-color:var(--cap2)"/></linearGradient><linearGradient id="capR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--rim2)"/><stop offset=".5" style="stop-color:var(--rim)"/><stop offset="1" style="stop-color:var(--edge)"/></linearGradient><linearGradient id="capC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap2)"/><stop offset="1" style="stop-color:var(--cap1)"/></linearGradient></defs></svg>
@@ -1020,7 +1021,7 @@ if (typeof self !== 'undefined' && typeof document === 'undefined') { let held =
   } catch (x) { self.postMessage({ job, error: x.message }); }
 }; }
 </script>
-<script>const VERSION = '0.17.1';
+<script>const VERSION = '0.17.2';
 /* Themes. A theme is a set of colours, given to the styles as --names and to the drawings as TH.
    g0..g5 = surfaces from the timeline up; accent = what is selected or being set; teal = sound (playing, meters);
    on... = text on that colour; cap1, cap2, rim, mark = the knobs and faders; tapes = the first row of track colours.
@@ -3240,9 +3241,12 @@ function bye(el, how, ms = 170) {
 function arrive(e, c) { e.classList.remove('enter', 'swap'); void e.offsetWidth; e.classList.add(c); clearTimeout(e.settle); e.settle = setTimeout(() => e.classList.remove('enter', 'swap'), 520);
   clearTimeout(e.land); e.classList.remove('over'); if (c === 'swap' || still.matches || atHome() || (e.id === 'sheet' && (isDesk || sheetName === 'menu' || PAGES.includes(sheetName) || innerHeight < innerWidth))) return; // the tracks keep their size until the panel covers them
   e.style.setProperty('--h', e.offsetHeight + 'px'); e.classList.add('over'); e.land = setTimeout(() => { e.classList.remove('over'); drawLanes(); showSel(); }, 350); }
-// with the lyrics open on a phone, only the selected track is left above them
-const oneTrack = () => document.body.classList.contains('lyr'), pinSel = () => { const e = oneTrack() && document.querySelector('.head.sel'), tl = $('#tl'); if (e) tl.scrollTop += Math.round(e.getBoundingClientRect().top - $('#rulerRow').getBoundingClientRect().bottom); };
-const showSel = () => { if (oneTrack()) return pinSel(); const e = DOCKED.includes(sheetName) && !isDesk && document.querySelector('.head.sel'); if (e) e.scrollIntoView({ block: 'nearest' }); };
+// lyrics on a phone: the tracks stay above them. Dragging the top edge of the lyrics gives the tracks more or less room, and they scroll.
+const LYR_MIN = 102, oneTrack = () => document.body.classList.contains('lyr'), lyrRoom = v => { const max = Math.max(LYR_MIN, $('#foot').getBoundingClientRect().top - $('#top').getBoundingClientRect().bottom - 130), n = Math.round(clamp(v, LYR_MIN, max)); document.body.style.setProperty('--lyr', n + 'px'); return n; };
+let pinned = ''; function pinSel(force) { // brings the selected track into view when it changes, and otherwise leaves the scrolling alone
+  if (!oneTrack()) { pinned = ''; return; } const k = sel.track + !!rec; if (!force && k === pinned) return; pinned = k; const e = document.querySelector('.head.sel'), tl = $('#tl'); if (!e) return;
+  const r = e.getBoundingClientRect(), top = $('#rulerRow').getBoundingClientRect().bottom, bot = tl.getBoundingClientRect().bottom; if (r.top < top) tl.scrollTop -= Math.round(top - r.top); else if (r.bottom > bot) tl.scrollTop += Math.round(Math.min(r.bottom - bot, r.top - top)); }
+const showSel = () => { if (oneTrack()) return pinSel(true); const e = DOCKED.includes(sheetName) && !isDesk && document.querySelector('.head.sel'); if (e) e.scrollIntoView({ block: 'nearest' }); };
 /* Pressing: buttons dip under the finger (CSS) and spring back here. Many are drawn again by their own click, so it moves whichever button is there afterwards. */
 const TWIST = { bUndo: [{ rotate: '0deg' }, { rotate: '-70deg' }, { rotate: '0deg' }], bRedo: [{ rotate: '0deg' }, { rotate: '70deg' }, { rotate: '0deg' }], bLoop: [{ rotate: '0deg' }, { rotate: '360deg' }], bMetro: [{ rotate: '0deg' }, { rotate: '-18deg' }, { rotate: '15deg' }, { rotate: '-8deg' }, { rotate: '0deg' }], bHome: [{ translate: '0 0' }, { translate: '-5px 0' }, { translate: '0 0' }], bExport: [{ translate: '0 0' }, { translate: '0 4px' }, { translate: '0 -1px' }, { translate: '0 0' }], bSave: [{ translate: '0 0' }, { translate: '0 3px' }, { translate: '0 0' }], bSnap: [{ rotate: '0deg' }, { rotate: '-16deg' }, { rotate: '12deg' }, { rotate: '0deg' }], bFollow: [{ scale: '1 1' }, { scale: '1.3 1' }, { scale: '1 1' }] }, HOP = [{ translate: '0 0' }, { translate: '0 -5px' }, { translate: '0 1px' }, { translate: '0 0' }];
 addEventListener('click', e => {
@@ -3275,7 +3279,7 @@ function refreshSheet() {
   if (sheetName) fill(s, SHEETS[sheetName]()); else s.replaceChildren();
   if (dockName) { fill(d, dockName === 'mix' ? mixer() : dockName === 'fx' ? fxDock() : SHEETS[dockName]()); d.className = 'd-' + dockName; d.prepend(h('div', { id: 'grab', title: 'Drag to resize' })); } else d.replaceChildren();
 }
-function drawTabs() { for (const [id, n] of [['bTune', 'tune'], ['bFx', 'fx'], ['bMix', 'mix'], ['bMic', 'mic'], ['bTempo', 'song'], ['clock', 'song'], ['bBars', 'view'], ['bExport', 'export'], ['bSongs', 'menu'], ['bLyr', 'notes'], ['vLyrics', 'notes'], ['vSong', 'song']]) $('#' + id).classList.toggle('on', isOpen(n)); const v = sheetName === 'notes' ? 1 : sheetName === 'song' ? 2 : 0; $('#vTracks').classList.toggle('on', !v); $('#views').style.setProperty('--i', v); document.body.classList.toggle('lyr', v === 1 && !isDesk && !atHome()); }
+function drawTabs() { for (const [id, n] of [['bTune', 'tune'], ['bFx', 'fx'], ['bMix', 'mix'], ['bMic', 'mic'], ['bTempo', 'song'], ['clock', 'song'], ['bBars', 'view'], ['bExport', 'export'], ['bSongs', 'menu'], ['bLyr', 'notes'], ['vLyrics', 'notes'], ['vSong', 'song']]) $('#' + id).classList.toggle('on', isOpen(n)); const v = sheetName === 'notes' ? 1 : sheetName === 'song' ? 2 : 0; $('#vTracks').classList.toggle('on', !v); $('#views').style.setProperty('--i', v); const ly = v === 1 && !isDesk && !atHome(); if (ly !== oneTrack()) { document.body.classList.toggle('lyr', ly); if (ly) lyrRoom(store.get('lyrH', LYR_MIN)); } }
 // the same controls, placed where each screen wants them
 function layout() {
   const d = matchMedia('(min-width:900px) and (min-height:560px)').matches; if (d === isDesk && layout.done) return; layout.done = true; isDesk = d; HEAD_H = d ? 80 : 68; document.body.classList.toggle('desk', d);
@@ -3515,7 +3519,10 @@ document.addEventListener('visibilitychange', newVersion); setTimeout(newVersion
 
 /* phone panels: drag the top edge down to close. It follows the finger, then finishes or springs back; a quick flick is enough. */
 { const s = $('#sheet'); let g = null;
-  s.addEventListener('pointerdown', e => { if (isDesk || document.body.classList.contains('home') || e.pointerType !== 'touch' || innerHeight < innerWidth || g || !e.target.closest('#sheet>.sh') || e.target.closest('button,input,select')) return; g = { id: e.pointerId, y: e.clientY, d: 0, v: 0, ly: e.clientY, t: performance.now() }; s.classList.remove('enter'); });
+  let d = null; s.addEventListener('pointerdown', e => { if (!oneTrack() || innerWidth > innerHeight || d || !e.target.closest('#sheet>.sh') || e.target.closest('button')) return; e.preventDefault(); d = { id: e.pointerId, y: e.clientY, h: $('#tl').offsetHeight }; s.classList.add('sizing'); });
+  addEventListener('pointermove', e => { if (d && e.pointerId === d.id) lyrRoom(d.h + e.clientY - d.y); });
+  const drop = e => { if (!d || e.pointerId !== d.id) return; d = null; s.classList.remove('sizing'); store.set('lyrH', $('#tl').offsetHeight); showSel(); }; addEventListener('pointerup', drop); addEventListener('pointercancel', drop); addEventListener('resize', () => { if (oneTrack()) lyrRoom(store.get('lyrH', LYR_MIN)); });
+  s.addEventListener('pointerdown', e => { if (isDesk || oneTrack() || document.body.classList.contains('home') || e.pointerType !== 'touch' || innerHeight < innerWidth || g || !e.target.closest('#sheet>.sh') || e.target.closest('button,input,select')) return; g = { id: e.pointerId, y: e.clientY, d: 0, v: 0, ly: e.clientY, t: performance.now() }; s.classList.remove('enter'); });
   addEventListener('pointermove', e => { if (!g || e.pointerId !== g.id) return; const n = performance.now(), dt = Math.max(1, n - g.t); g.v += ((e.clientY - g.ly) / dt - g.v) * Math.min(1, dt / 30); g.ly = e.clientY; g.t = n; const d = e.clientY - g.y; g.d = d < 0 ? d * 0.12 : d; s.style.transition = 'none'; s.style.transform = `translateY(${g.d}px)`; });
   const end = e => { if (!g || e.pointerId !== g.id) return; const { d, v, t } = g, go = e.type === 'pointerup' && (d > s.offsetHeight * 0.4 || (d > 12 && v > 0.45 && performance.now() - t < 80)); g = null; if (!d) return; s.style.transition = 'transform .2s cubic-bezier(.32,.72,0,1)'; s.style.transform = go ? 'translateY(100%)' : ''; const clear = () => { s.style.transition = s.style.transform = ''; }; if (go) setTimeout(() => { clear(); flung = true; leave(); flung = false; }, still.matches ? 0 : 170); else setTimeout(clear, 220); };
   addEventListener('pointerup', end); addEventListener('pointercancel', end); }
