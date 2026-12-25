@@ -400,6 +400,16 @@ body:not(.desk) .sty{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
 /* carrying a track */
 .head.carry{z-index:5;background:var(--g3);box-shadow:0 10px 26px rgb(0 0 0/calc(.6*var(--sk)))}.desk .head:not(.bus){cursor:grab}.desk .head button,.desk .head .hv{cursor:pointer}.desk .head .tname{cursor:text}.carrying,.carrying *{cursor:grabbing!important}#heads{touch-action:pan-y}.head .ti{-webkit-touch-callout:none}
 .line[hidden]{display:none}
+/* ---------- motion. Everything uses translate, scale, rotate and opacity, which phones move without redrawing. build_html.py checks that every name used is defined here. */
+@keyframes fadeIn{from{opacity:0}}@keyframes rise{from{opacity:0;translate:0 14px}}@keyframes rowIn{from{opacity:0;translate:-26px 0}}@keyframes tileIn{from{opacity:0;scale:.86;translate:0 10px}}@keyframes itemIn{from{opacity:0;translate:0 9px}}@keyframes sideIn{from{opacity:0;translate:14px 0}}
+@keyframes sheetIn{from{translate:0 100%}}@keyframes sheetSide{from{translate:100% 0}}@keyframes sheetDrop{from{opacity:0;translate:0 -12px;scale:.95}}@keyframes drawer{from{translate:-100% 0}}@keyframes popIn{from{opacity:0;scale:.8}}@keyframes popUp{from{opacity:0;scale:.92;translate:0 14px}}@keyframes pop{from{opacity:0;translate:0 -16px;scale:.92}60%{scale:1.02}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--rec) 55%,transparent)}55%{box-shadow:0 0 0 9px transparent}}@keyframes led{from{filter:brightness(2.2)}}@keyframes nudge{25%{translate:-5px 0}50%{translate:4px 0}75%{translate:-2px 0}}@keyframes spin{to{rotate:360deg}}@keyframes flip{from{opacity:.2;scale:.4 1}}@keyframes tick{from{stroke-dashoffset:24}}@keyframes bake{from{left:0}to{left:60%}}@keyframes shock{from{opacity:.85;scale:1}to{opacity:0;scale:1.45}}@keyframes icoIn{from{opacity:0;scale:.45;rotate:-35deg}}
+body:not(.desk) #sheet.enter{animation-duration:.34s}.desk #sheet.enter{animation:sheetDrop .22s var(--out);transform-origin:50% 0}@media (orientation:landscape){body:not(.desk):not(.home) #sheet.enter:not([data-name=menu]){animation-name:sheetSide}}body.home #sheet.enter{animation:popUp .24s var(--out)}
+#sheet.enter>*,#dock.enter>:not(#grab){animation:itemIn .34s var(--out) backwards;animation-delay:calc(var(--n,8)*22ms)}#sheet.swap>*,#dock.swap>:not(#grab){animation:sideIn .24s var(--out)}
+.pop button{animation:itemIn .24s var(--out) backwards;animation-delay:calc(var(--n,8)*20ms)}:is(#sheet,#dock,.pop)>:nth-child(1){--n:0}:is(#sheet,#dock,.pop)>:nth-child(2){--n:1}:is(#sheet,#dock,.pop)>:nth-child(3){--n:2}:is(#sheet,#dock,.pop)>:nth-child(4){--n:3}:is(#sheet,#dock,.pop)>:nth-child(5){--n:4}:is(#sheet,#dock,.pop)>:nth-child(6){--n:5}:is(#sheet,#dock,.pop)>:nth-child(7){--n:6}:is(#sheet,#dock,.pop)>:nth-child(8){--n:7}
+.bye,.bye *{animation:none!important;transition:none!important}#foot{position:relative;z-index:5}
+button:active:not(:disabled):not(.wk):not(.bk):not(.tile):not(.sw):not(.fxsw){scale:.91}:is(.ml button,.pop button,.tap,.song .open,.last,.kinds button,.sty button,.fg button):active:not(:disabled){scale:.975}#bPlay svg{animation:icoIn .22s var(--out)}
+#sheet.over,#dock.over{margin-top:calc(-1*var(--h));z-index:4}
 </style></head><body class="home">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="capG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap1)"/><stop offset="1" style="stop-color:var(--cap2)"/></linearGradient><linearGradient id="capR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--rim2)"/><stop offset=".5" style="stop-color:var(--rim)"/><stop offset="1" style="stop-color:var(--edge)"/></linearGradient><linearGradient id="capC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap2)"/><stop offset="1" style="stop-color:var(--cap1)"/></linearGradient></defs></svg>
 <div id="app">
@@ -1862,7 +1872,7 @@ const moveKeys = (c, f, i) => e => { const s = e.shiftKey && { ArrowRight: 1, Ar
 
 /* Add an effect: a small window above the chain. Press one to add it at the end, or drag it to its place in the chain. */
 let fxPop = null, fd = null;
-function closeFxPop() { if (!fxPop) return; const inside = fxPop.classList.contains('in'); fxPop.remove(); fxPop = null; removeEventListener('pointerdown', fxPopOut, true); if (inside) { fxAdd = false; if (isOpen('fx')) refreshSheet(); } }
+function closeFxPop() { if (!fxPop) return; const inside = fxPop.classList.contains('in'); if (!inside) bye(fxPop, 'shrink', 140); fxPop.remove(); fxPop = null; removeEventListener('pointerdown', fxPopOut, true); if (inside) { fxAdd = false; if (isOpen('fx')) refreshSheet(); } }
 // phone: the same choices, but inside the panel in place of the dials, so the tracks stay in view
 const fxPick = c => fxPop = h('div', { class: 'fxpop in', role: 'dialog', 'aria-label': 'Add an effect' }, chips(FX_GROUPS.map(x => [x[0], x[0]]), fxCat, x => { fxCat = x; refreshSheet(); }, 'chips cat'), fxGrid(c, FX_GROUPS.find(x => x[0] === fxCat)[1]));
 let fxCat = 'Tone';
@@ -2169,7 +2179,7 @@ const presetGrid = c => { const cur = presetOf(c); return h('div', { class: 'pca
 /* the browser window, computer only; a phone shows the same grid inside the panel */
 let prePop = null;
 const prePopOut = e => { if (prePop && !prePop.contains(e.target)) { closePresetPop(); if (e.target.closest('.pcover')) { const eat = x => x.stopPropagation(); addEventListener('click', eat, true); setTimeout(() => removeEventListener('click', eat, true), 250); } } };
-function closePresetPop() { if (!prePop) return; prePop.remove(); prePop = null; removeEventListener('pointerdown', prePopOut, true); }
+function closePresetPop() { if (!prePop) return; bye(prePop, 'shrink', 140); prePop.remove(); prePop = null; removeEventListener('pointerdown', prePopOut, true); }
 function drawPresetPop(c) { const y = prePop.querySelector('.pcards'), top = y ? y.scrollTop : 0; prePop.replaceChildren(h('div', { class: 'fh' }, h('b', {}, 'Presets'), h('span', {}, 'Press one to hear it on ' + c.name), h('button', { class: 'mi', 'aria-label': 'Close', onclick: closePresetPop }, ico('x'))), chips(CATS.map(x => [x, x]), presetCat, x => { presetCat = x; drawPresetPop(c); prePop.querySelector('.pcards').scrollTop = 0; }, 'chips cat'), presetGrid(c)); prePop.querySelector('.pcards').scrollTop = top; }
 function openPresetPop(c) { closePresetPop(); const cur = presetOf(c); if (cur) presetCat = cur.cat; prePop = h('div', { class: 'fxpop prepop', role: 'dialog', 'aria-label': 'Presets' }); document.body.append(prePop); drawPresetPop(c); prePop.style.bottom = innerHeight - $('#dock').getBoundingClientRect().top + 8 + 'px'; addEventListener('pointerdown', prePopOut, true); }
 
@@ -2291,9 +2301,9 @@ function songMenu(at, p) {
     ['cDelete', 'Delete', () => ask('Delete ' + p.name + '?', null, () => { sheet(null); removeSong(p); }, 'Delete song', 'This removes the song and its recordings from this device. It can\u2019t be undone.'), 'bad']]);
 }
 function pop(at, items) {
-  document.querySelectorAll('.pop').forEach(e => e.remove()); const b = at.getBoundingClientRect(), close = () => { e.remove(); removeEventListener('pointerdown', out, true); removeEventListener('keydown', esc, true); }, out = v => { if (!e.contains(v.target)) close(); }, esc = v => { if (v.key === 'Escape') { v.stopPropagation(); close(); at.focus(); } };
+  document.querySelectorAll('.pop').forEach(e => e.remove()); const b = at.getBoundingClientRect(), close = () => { bye(e, 'shrink', 130); e.remove(); removeEventListener('pointerdown', out, true); removeEventListener('keydown', esc, true); }, out = v => { if (!e.contains(v.target)) close(); }, esc = v => { if (v.key === 'Escape') { v.stopPropagation(); close(); at.focus(); } };
   const e = h('div', { class: 'pop', role: 'menu' }, items.filter(Boolean).map(([i, t, f, c]) => h('button', { class: c || '', role: 'menuitem', onclick: () => { close(); f(); } }, ico(i === 'edit' ? 'cEdit' : i), t)));
-  document.body.append(e); const w = e.offsetWidth, H = e.offsetHeight; e.style.left = clamp(b.right - w, 8, innerWidth - w - 8) + 'px'; e.style.top = (b.bottom + H + 8 > innerHeight ? Math.max(8, b.top - H - 4) : b.bottom + 4) + 'px'; addEventListener('pointerdown', out, true); addEventListener('keydown', esc, true); e.firstChild.focus({ preventScroll: true });
+  document.body.append(e); const w = e.offsetWidth, H = e.offsetHeight; e.style.left = clamp(b.right - w, 8, innerWidth - w - 8) + 'px'; e.style.top = (b.bottom + H + 8 > innerHeight ? Math.max(8, b.top - H - 4) : b.bottom + 4) + 'px'; const er = e.getBoundingClientRect(); e.style.transformOrigin = clamp(b.left + b.width / 2 - er.left, 0, w) + 'px ' + (b.bottom + H + 8 > innerHeight ? '100%' : '0'); addEventListener('pointerdown', out, true); addEventListener('keydown', esc, true); e.firstChild.focus({ preventScroll: true });
 }
 
 /* A song file holds everything: "SAITRK1\n", the length of the description, the description, then the audio.
@@ -2410,7 +2420,7 @@ let modal = null;
 function dialog(t, note, btns) {
   if (modal) modal.done(); const was = document.activeElement, keys = e => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); done(); } if (e.key === 'Tab') { const b = [...box.querySelectorAll('button')], i = b.indexOf(document.activeElement); e.preventDefault(); b[(i + (e.shiftKey ? -1 : 1) + b.length) % b.length].focus(); } };
   const box = h('div', { class: 'mbox', role: 'alertdialog', 'aria-modal': 'true', 'aria-label': t }, h('h2', {}, t), h('p', {}, note), h('div', { class: 'mb' }, btns.map(([l, f, c]) => h('button', { class: 'btn ' + (c || ''), onclick: () => { done(); if (f) f(); } }, l)))), e = h('div', { id: 'modal' }, box);
-  const done = () => { e.remove(); modal = null; removeEventListener('keydown', keys, true); if (was && was.focus) was.focus({ preventScroll: true }); };
+  const done = () => { bye(e, 'fade', 150); e.remove(); modal = null; removeEventListener('keydown', keys, true); if (was && was.focus) was.focus({ preventScroll: true }); };
   modal = { done }; document.body.append(e); addEventListener('keydown', keys, true); box.querySelector('button').focus({ preventScroll: true });
 }
 async function revert() { const s = await DB.get('projects', P.id); unsaved = false; dropDraft(); undoS = []; redoS = []; if (s) { if (playing) stop(); P = ready(s); sel = { track: P.tracks[0] && P.tracks[0].id, clip: null }; syncGraphs(true); drawAll(); refreshSheet(); } saveMark(); }
@@ -2907,7 +2917,7 @@ function drawHeads() {
 }
 const ico = n => { const s = document.createElement('span'); s.innerHTML = '<svg class="i24" viewBox="0 0 24 24" aria-hidden="true">' + ICON[n] + '</svg>'; return s.firstChild; };
 function drawTransport() {
-  $('#bPlay').replaceChildren(ico(playing && !rec ? 'pause' : 'play')); $('#bPlay').setAttribute('aria-label', playing ? 'Stop' : 'Play'); $('#bRec').setAttribute('aria-label', rec ? 'Stop recording' : 'Record');
+  const pi = playing && !rec ? 'pause' : 'play', pb = $('#bPlay'); if (pb.dataset.i !== pi || !pb.firstChild) { pb.dataset.i = pi; pb.replaceChildren(ico(pi)); } $('#bPlay').setAttribute('aria-label', playing ? 'Stop' : 'Play'); $('#bRec').setAttribute('aria-label', rec ? 'Stop recording' : 'Record');
   document.body.classList.toggle('playing', !!playing); if (!P) return; $('#bLoop').classList.toggle('on', P.loop.on); $('#bMetro').classList.toggle('on', P.metro);
 }
 // Volume on the track panel. Hidden while the panel is narrow (phones start that way); the arrow beside the ruler widens it.
@@ -2922,7 +2932,7 @@ function headPan(t) {
 }
 function syncVols() {
   document.querySelectorAll('.head').forEach(e => { const t = [...P.tracks, ...P.buses].find(t => t.id === e.dataset.id); if (!t) return; const r = e.querySelector('.hv'); if (+r.value !== t.vol) r.value = t.vol; r.style.setProperty('--v', (t.vol - VOL.min) / (VOL.max - VOL.min) * 100 + '%'); const d = e.querySelector('.dbv'); if (!d.firstElementChild) d.textContent = showVol(t.vol, VOL); e.querySelector('.hp .dial')._show(); });
-  document.querySelectorAll('.fad').forEach(e => e._show());
+  document.querySelectorAll('.fad').forEach(e => e._show && e._show()); // a closing panel's copy has none
 }
 const slim = () => !isDesk && !document.body.classList.contains('wide'); // phones: the track panel is just the icon until it is opened
 function setWide(on, keep) { document.body.classList.toggle('wide', on); $('#bWide').setAttribute('aria-expanded', String(on)); $('#bWide').setAttribute('aria-label', on ? 'Hide track volume' : 'Show track volume'); $('#bWide').title = on ? 'Hide volume' : 'Show volume'; if (keep) store.set('wide', on); drawLanes(); }
@@ -3092,18 +3102,43 @@ const rulerEnd = e => { if (!rd) return; const k = rd, m = rg.moved; rd = null; 
 ruler.addEventListener('pointerup', rulerEnd); ruler.addEventListener('pointercancel', rulerEnd);
 
 /* ---------- sheets ---------- */
-function toast(m, act) { const e = h('div', { class: act ? 'act' : '' }, m, act ? h('button', { onclick: () => { e.remove(); act[1](); } }, act[0]) : null); $('#toasts').append(e); while ($('#toasts').children.length > 2) $('#toasts').firstChild.remove(); setTimeout(() => e.remove(), act ? 6000 : 4500); }
+/* Closing: the real panel goes at once, so nothing has to wait for it, and a picture of it slides or fades away. */
+const BYE = { down: [{ translate: '0 0' }, { translate: '0 100%' }], left: [{ translate: '0 0' }, { translate: '-100% 0' }], right: [{ translate: '0 0' }, { translate: '100% 0' }], fade: [{ opacity: 1 }, { opacity: 0 }], shrink: [{ opacity: 1, scale: 1 }, { opacity: 0, scale: 0.94 }], up: [{ opacity: 1, translate: '0 0', scale: 1 }, { opacity: 0, translate: '0 -10px', scale: 0.95 }] };
+function bye(el, how, ms = 170) {
+  if (still.matches || !el || !el.isConnected || el.hidden) return; const r = el.getBoundingClientRect(); if (!r.width || !r.height) return;
+  const g = el.cloneNode(true), a = el.querySelectorAll('canvas'); g.querySelectorAll('canvas').forEach((c, i) => { if (a[i].width && a[i].height) c.getContext('2d').drawImage(a[i], 0, 0); }); g.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); g.classList.remove('enter', 'swap'); g.classList.add('bye'); g.inert = true; g.setAttribute('aria-hidden', 'true');
+  for (const [k, v] of Object.entries({ position: 'fixed', inset: 'auto', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', 'max-height': 'none', margin: '0', transform: 'none', animation: 'none', 'pointer-events': 'none', 'transform-origin': el.style.transformOrigin || '50% 50%' })) g.style.setProperty(k, v, 'important');
+  el.parentElement.append(g); g.scrollTop = el.scrollTop; const end = () => g.remove(); g.animate(BYE[how], { duration: ms, easing: how === 'down' || how === 'left' || how === 'right' ? 'cubic-bezier(.4,0,.8,.4)' : 'ease-out', fill: 'forwards' }).onfinish = end; setTimeout(end, ms + 120);
+}
+function arrive(e, c) { e.classList.remove('enter', 'swap'); void e.offsetWidth; e.classList.add(c); clearTimeout(e.settle); e.settle = setTimeout(() => e.classList.remove('enter', 'swap'), 520);
+  clearTimeout(e.land); e.classList.remove('over'); if (c === 'swap' || still.matches || atHome() || (e.id === 'sheet' && (isDesk || sheetName === 'menu' || innerHeight < innerWidth))) return; // the tracks keep their size until the panel covers them
+  e.style.setProperty('--h', e.offsetHeight + 'px'); e.classList.add('over'); e.land = setTimeout(() => { e.classList.remove('over'); drawLanes(); showSel(); }, 350); }
+const showSel = () => { const e = DOCKED.includes(sheetName) && !isDesk && document.querySelector('.head.sel'); if (e) e.scrollIntoView({ block: 'nearest' }); };
+/* Pressing: buttons dip under the finger (CSS) and spring back here. Many are drawn again by their own click, so it moves whichever button is there afterwards. */
+const TWIST = { bUndo: [{ rotate: '0deg' }, { rotate: '-70deg' }, { rotate: '0deg' }], bRedo: [{ rotate: '0deg' }, { rotate: '70deg' }, { rotate: '0deg' }], bLoop: [{ rotate: '0deg' }, { rotate: '360deg' }], bMetro: [{ rotate: '0deg' }, { rotate: '-18deg' }, { rotate: '15deg' }, { rotate: '-8deg' }, { rotate: '0deg' }], bHome: [{ translate: '0 0' }, { translate: '-5px 0' }, { translate: '0 0' }], bExport: [{ translate: '0 0' }, { translate: '0 4px' }, { translate: '0 -1px' }, { translate: '0 0' }], bSave: [{ translate: '0 0' }, { translate: '0 3px' }, { translate: '0 0' }], bSnap: [{ rotate: '0deg' }, { rotate: '-16deg' }, { rotate: '12deg' }, { rotate: '0deg' }], bFollow: [{ scale: '1 1' }, { scale: '1.3 1' }, { scale: '1 1' }] }, HOP = [{ translate: '0 0' }, { translate: '0 -5px' }, { translate: '0 1px' }, { translate: '0 0' }];
+addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('button'); if (!b || b.disabled || still.matches || b.matches('.wk,.bk,.sw,.fxsw')) return; const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, id = b.id;
+  if (id === 'bPlay' || id === 'bRec') shock({ currentTarget: b }, '50%');
+  requestAnimationFrame(() => {
+    let n = b; if (!b.isConnected) { n = document.elementFromPoint(x, y); n = n && n.closest('button'); if (!n) return; } const q = n.getBoundingClientRect(); if (Math.abs(q.width - r.width) > 12 || Math.abs(q.left - r.left) > 12 || Math.abs(q.top - r.top) > 12) return;
+    const wide = r.width > 170; n.animate([{ scale: wide ? 0.975 : 0.91 }, { scale: wide ? 1.008 : 1.06, offset: 0.45 }, { scale: 1 }], { duration: 300, easing: 'ease-out' }); const i = n.querySelector('svg'), t = TWIST[id] || (n.closest('#tabs') && HOP); if (i && t) i.animate(t, { duration: id === 'bLoop' ? 480 : 380, easing: 'ease-in-out' });
+  });
+}, true);
+document.addEventListener('touchstart', () => {}, { passive: true }); // without this an iPhone never shows a button as pressed
+const sheetWay = () => sheetName === 'menu' && !isDesk && !atHome() ? 'left' : isDesk ? 'up' : atHome() ? 'shrink' : innerHeight < innerWidth ? 'right' : 'down';
+let flung = false;
+function toast(m, act) { const e = h('div', { class: act ? 'act' : '' }, m, act ? h('button', { onclick: () => { bye(e, 'up'); e.remove(); act[1](); } }, act[0]) : null); $('#toasts').append(e); while ($('#toasts').children.length > 2) $('#toasts').firstChild.remove(); setTimeout(() => { bye(e, 'up', 220); e.remove(); }, act ? 6000 : 4500); }
 function veil(t, p) { $('#veil').hidden = !t; if (!t) return; $('#veilT').textContent = t; if (p == null) $('#veilP').removeAttribute('value'); else $('#veilP').value = p; }
 /* Panels. On a computer, Effects and Mixer live in a dock under the timeline and everything else opens as a small
    window on top of it. On a phone they all share one sheet above the controls. */
 const isOpen = n => sheetName === n || dockName === n, DOCKED = ['fx', 'mix', 'tune', 'pitch'], docks = n => isDesk && DOCKED.includes(n);
 function hide(n) { if (dockName === n) setDock(null); else sheet(null); }
 function sheet(name) { if (docks(name)) { if (sheetName) popup(null); return setDock(name); } if (!name && !sheetName && dockName) return setDock(null); popup(name); }
-function setDock(name, quiet) { const was = dockName, d = $('#dock'); dockName = name; if (name !== 'fx') fxAdd = false; refreshSheet(); if (name && !was && !quiet) { d.classList.remove('enter'); void d.offsetWidth; d.classList.add('enter'); } if (!quiet) store.set('dock', name || 'none'); drawTabs(); requestAnimationFrame(drawLanes); }
+function setDock(name, quiet) { const was = dockName, d = $('#dock'); if (!name && was && !quiet) bye(d, 'down', 200); dockName = name; if (name !== 'fx') fxAdd = false; refreshSheet(); if (name && name !== was && !quiet) arrive(d, was ? 'swap' : 'enter'); if (!quiet) store.set('dock', name || 'none'); drawTabs(); requestAnimationFrame(drawLanes); }
 // Saving a preset and yes/no questions are side steps: their X, Back, Esc and Cancel return to the panel underneath.
 const SIDE = { psave: 1, ask: 1 }; let backTo = null;
 function leave() { const b = SIDE[sheetName] && backTo; sheet(b || null); }
-function popup(name) { if (SIDE[name]) { if (!SIDE[sheetName]) backTo = sheetName; } else backTo = null; const keep = name && (SIDE[name] || SIDE[sheetName]); if (sheetName === 'mic' && name !== 'mic' && liveMic && !rec && !busy) liveMic.stop().catch(() => {}); const was = sheetName, S = $('#sheet'); sheetName = name; S.scrollTop = 0; if (name !== 'fx' && !dockName && !keep) fxAdd = fxBrowse = false; refreshSheet(); S.dataset.name = name || ''; if (name && name !== was) { S.classList.remove('enter', 'swap'); void S.offsetWidth; S.classList.add(was ? 'swap' : 'enter'); } if (name === 'mic') openMeter(); drawTabs(); $('#scrim').hidden = !(name === 'menu' && !isDesk); requestAnimationFrame(() => { drawLanes(); const e = DOCKED.includes(name) && !isDesk && document.querySelector('.head.sel'); if (e) e.scrollIntoView({ block: 'nearest' }); }); }
+function popup(name) { if (SIDE[name]) { if (!SIDE[sheetName]) backTo = sheetName; } else backTo = null; const keep = name && (SIDE[name] || SIDE[sheetName]); if (sheetName === 'mic' && name !== 'mic' && liveMic && !rec && !busy) liveMic.stop().catch(() => {}); const was = sheetName, S = $('#sheet'); if (was && !name && !flung) { bye(S, sheetWay(), isDesk ? 150 : 210); bye($('#scrim'), 'fade', 210); } sheetName = name; S.scrollTop = 0; if (name !== 'fx' && !dockName && !keep) fxAdd = fxBrowse = false; refreshSheet(); S.dataset.name = name || ''; if (name && name !== was) arrive(S, was ? 'swap' : 'enter'); if (name === 'mic') openMeter(); drawTabs(); $('#scrim').hidden = !(name === 'menu' && !isDesk); requestAnimationFrame(() => { drawLanes(); showSel(); }); }
 function fill(s, kids) { const keep = [s, ...s.querySelectorAll('.chips,.rack,.strip,.pcards,.chs')].map(e => [e.scrollLeft, e.scrollTop]); s.replaceChildren(...[kids].flat(9).filter(Boolean)); [s, ...s.querySelectorAll('.chips,.rack,.strip,.pcards,.chs')].forEach((e, i) => { if (keep[i]) [e.scrollLeft, e.scrollTop] = keep[i]; }); }
 function refreshSheet() {
   if (!isOpen('fx')) { closeFxPop(); closePresetPop(); }
@@ -3226,7 +3261,7 @@ function tapTempo() {
   snap(); P.bpm = clamp(Math.round(60000 * (taps.length - 1) / (n - taps[0])), 40, 240); syncGraphs(true); changed();
 }
 // a ring spreads from the pad on every tap; it lives on the page so redrawing the panel doesn't cut it short
-function shock(e) { const b = e.currentTarget.getBoundingClientRect(), s = h('i', { class: 'shock', css: `left:${b.left + b.width / 2}px;top:${b.top + b.height / 2}px;width:${b.width}px;height:${b.height}px` }), s2 = s.cloneNode(); s2.classList.add('late'); document.body.append(s, s2); setTimeout(() => { s.remove(); s2.remove(); }, 800); }
+function shock(e, round) { const b = e.currentTarget.getBoundingClientRect(), s = h('i', { class: 'shock', css: `left:${b.left + b.width / 2}px;top:${b.top + b.height / 2}px;width:${b.width}px;height:${b.height}px;${round ? 'border-radius:' + round : ''}` }), s2 = s.cloneNode(); s2.classList.add('late'); document.body.append(s, s2); setTimeout(() => { s.remove(); s2.remove(); }, 800); }
 async function copyText(s) { try { await navigator.clipboard.writeText(s); } catch (e) { const a = h('textarea', {}, s); document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); } toast('Copied.'); }
 /* Moving songs from the page opened as a file to the one the starter serves. They have separate storage, so this page
    opens the other one and hands the songs over as song files. The other page asks before it takes them. */
@@ -3333,7 +3368,7 @@ addEventListener('keydown', e => { if (e.target.matches('input[type=text],select
 { const s = $('#sheet'); let g = null;
   s.addEventListener('pointerdown', e => { if (isDesk || document.body.classList.contains('home') || e.pointerType !== 'touch' || innerHeight < innerWidth || g || !e.target.closest('#sheet>.sh') || e.target.closest('button,input,select')) return; g = { id: e.pointerId, y: e.clientY, d: 0, v: 0, ly: e.clientY, t: performance.now() }; s.classList.remove('enter'); });
   addEventListener('pointermove', e => { if (!g || e.pointerId !== g.id) return; const n = performance.now(), dt = Math.max(1, n - g.t); g.v += ((e.clientY - g.ly) / dt - g.v) * Math.min(1, dt / 30); g.ly = e.clientY; g.t = n; const d = e.clientY - g.y; g.d = d < 0 ? d * 0.12 : d; s.style.transition = 'none'; s.style.transform = `translateY(${g.d}px)`; });
-  const end = e => { if (!g || e.pointerId !== g.id) return; const { d, v, t } = g, go = e.type === 'pointerup' && (d > s.offsetHeight * 0.4 || (d > 12 && v > 0.45 && performance.now() - t < 80)); g = null; if (!d) return; s.style.transition = 'transform .2s cubic-bezier(.32,.72,0,1)'; s.style.transform = go ? 'translateY(100%)' : ''; const clear = () => { s.style.transition = s.style.transform = ''; }; if (go) setTimeout(() => { clear(); leave(); }, still.matches ? 0 : 170); else setTimeout(clear, 220); };
+  const end = e => { if (!g || e.pointerId !== g.id) return; const { d, v, t } = g, go = e.type === 'pointerup' && (d > s.offsetHeight * 0.4 || (d > 12 && v > 0.45 && performance.now() - t < 80)); g = null; if (!d) return; s.style.transition = 'transform .2s cubic-bezier(.32,.72,0,1)'; s.style.transform = go ? 'translateY(100%)' : ''; const clear = () => { s.style.transition = s.style.transform = ''; }; if (go) setTimeout(() => { clear(); flung = true; leave(); flung = false; }, still.matches ? 0 : 170); else setTimeout(clear, 220); };
   addEventListener('pointerup', end); addEventListener('pointercancel', end); }
 </script>
 </body></html>
