@@ -1384,6 +1384,7 @@ const addWorklets = ctx => ctx.audioWorklet.addModule(workletUrl || (workletUrl 
 let acReady;
 function audio() {
   if (!acReady) acReady = (async () => {
+    if (!webLive()) soundFor('playback');
     AC = new AudioContext({ sampleRate: SR, latencyHint: 'balanced' });
     await addWorklets(AC);
     master = AC.createGain(); masterAn = node(AC, 'Analyser', { fftSize: 2048 }); masterPre = node(AC, 'Analyser', { fftSize: 2048 }); master.connect(masterPre); // before the limiter, to see when the mix is too loud
@@ -1567,25 +1568,32 @@ function outputTap() {
 // A page opened from a file can be prompted on every request, so the page asks once and keeps that stream for the
 // session. `want` is what was asked for (a mic's key, or 'auto'): Chrome's names and ids are not reliable enough to
 // recognise a live mic by. It only asks again for a different mic, or if the mic was unplugged.
+// An iPhone plays through the quiet earpiece, at call volume, for as long as a page holds the mic. So there the mic is let
+// go as soon as a take ends, and the page says which kind of sound it wants (navigator.audioSession, Safari 16.4 and up).
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const soundFor = kind => { const s = IOS && navigator.audioSession; if (s) try { if (s.type !== kind) s.type = kind; } catch (e) { log('audio session ' + e.message); } };
 let webHeld = null, webTimer;
 const webLive = () => !!webHeld && webHeld.stream.getAudioTracks().some(t => t.readyState === 'live');
 const webAsk = (raw, id) => ({ audio: { ...(id ? { deviceId: { exact: id } } : {}), ...webClean(raw), channelCount: { ideal: 2 } } });
 const webClean = raw => ({ echoCancellation: false, noiseSuppression: !raw, autoGainControl: !raw });
 const webName = s => s.getAudioTracks()[0].label.replace(/^(Default|Communications) - /, '');
-const webDrop = () => { clearTimeout(webTimer); if (webHeld) webHeld.stream.getTracks().forEach(t => t.stop()); webHeld = null; };
-const webRest = () => { clearTimeout(webTimer); if (location.protocol !== 'file:') webTimer = setTimeout(webDrop, 60000); }; // websites are remembered by the browser, so the mic can be let go
+const webDrop = () => { clearTimeout(webTimer); if (webHeld) webHeld.stream.getTracks().forEach(t => t.stop()); webHeld = null; soundFor('playback'); };
+const webRest = () => { clearTimeout(webTimer); if (IOS) { webDrop(); if (AC && AC.state !== 'running') AC.resume().catch(() => {}); } else if (location.protocol !== 'file:') webTimer = setTimeout(webDrop, 60000); }; // websites are remembered by the browser, so the mic can be let go
 const micError = e => ({ NotAllowedError: 'Microphone access is blocked. Click the icon beside the address bar, allow the microphone, then try again.', NotFoundError: 'No microphone found. Plug one in and try again.',
   NotReadableError: 'Another app is using this microphone, or Windows is blocking it. Close other recording apps and try again.', OverconstrainedError: 'That microphone is no longer available. Pick it again in the mic list.' })[e.name] || e.message || String(e);
 async function webStream(want, raw, id) {
+  try { return await webGet(want, raw, id); } catch (e) { if (!webLive()) soundFor('playback'); throw e; }
+}
+async function webGet(want, raw, id) {
   clearTimeout(webTimer);
   if (webLive() && (webHeld.want === want || want === 'auto')) { /* 'auto' takes whatever is live; picking a mic lets go of the old one first */ if (webHeld.raw !== raw) { webHeld.raw = raw; await webHeld.stream.getAudioTracks()[0].applyConstraints(webClean(raw)).catch(() => {}); } return webHeld.stream; }
   const ask = i => navigator.mediaDevices.getUserMedia(webAsk(raw, i)), gone = e => { if (e.name !== 'OverconstrainedError' && e.name !== 'NotFoundError') throw e; return null; };
-  let s = id ? await ask(id).catch(gone) : null;
+  soundFor('play-and-record'); let s = id ? await ask(id).catch(gone) : null;
   if (!s) {
     s = await ask(); const label = want.replace(/^web:/, '');
     if (want !== 'auto' && webName(s) !== label) { const d = (await navigator.mediaDevices.enumerateDevices()).find(d => d.kind === 'audioinput' && d.deviceId && d.label === label), t = d && d.deviceId !== id && await ask(d.deviceId).catch(gone); if (t) { s.getTracks().forEach(x => x.stop()); s = t; } }
   }
-  webDrop(); webHeld = { stream: s, want, raw }; return s;
+  if (webHeld) webHeld.stream.getTracks().forEach(t => t.stop()); /* not webDrop: 'playback' would cut off the mic that was just opened */ webHeld = { stream: s, want, raw }; return s;
 }
 async function openWeb(mic, input, raw, write) {
   await audio();
@@ -1598,13 +1606,12 @@ async function openWeb(mic, input, raw, write) {
   const lat = stream.getAudioTracks()[0].getSettings().latency || 0;
   stream.getAudioTracks()[0].onended = () => liveMic === m &&  onMicLost('The microphone was disconnected.');
   m.stop = async () => {
-    await wait(write ? 150 : 0); w.port.postMessage('die'); src.disconnect(); webRest();
+    await wait(write ? 150 : 0); const out = AC.outputLatency || AC.baseLatency || 0; w.port.postMessage('die'); src.disconnect(); webRest();
     if (liveMic === m) liveMic = null;
     if (!write) return null;
     if (!chunks.length) throw new Error('Nothing was recorded.');
     const C = chunks[0].b.length, S = chunks[0].b[0].length, buf = new AudioBuffer({ length: chunks.length * S, numberOfChannels: C, sampleRate: SR });
     chunks.forEach((k, i) => k.b.forEach((d, c) => buf.copyToChannel(d, c, i * S)));
-    const out = AC.outputLatency || AC.baseLatency || 0;
     return { buf, timeOf: t => t + out + lat - chunks[0].t };
   };
   return m;
