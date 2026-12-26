@@ -352,7 +352,7 @@ input[type=range]:focus-visible{outline:0}@media (hover:hover){input[type=range]
 .fad:focus-visible{outline:0}@media (hover:hover){.fad:hover .kn{border-color:var(--rim2)}}
 .gr{width:4px;background:var(--g0);box-shadow:0 0 0 1px var(--edge)}
 .sc{position:absolute;left:9px;width:26px;top:11px;bottom:11px;background:repeating-linear-gradient(to bottom,var(--g5) 0 1px,transparent 1px calc((100% - 1px)/6));-webkit-mask:linear-gradient(90deg,#000 6px,transparent 0 20px,#000 0)}.sc:after{content:"";position:absolute;left:0;right:0;top:calc((100% - 1px)/6);height:1px;background:var(--rim2)}
-.fad .vu{width:6px;background:var(--g0);box-shadow:0 0 0 1px var(--edge)}.fad .vu:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(to top,transparent 0 3px,#000 3px 4px);pointer-events:none}.fad .vu b{box-shadow:none}
+.fad .vu{width:6px;background:var(--g0);box-shadow:0 0 0 1px var(--edge)}.fad .vu:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(to top,transparent 0 3px,var(--g1) 3px 4px);pointer-events:none}.fad .vu b{box-shadow:none}
 /* switches */
 .sw:before{background:var(--groove);box-shadow:inset 0 0 0 1px var(--g5)}.sw:after{background:var(--cap);box-shadow:0 0 0 1px var(--rim2),0 1px 4px #000}.sw.on:before{background:var(--accent);box-shadow:none}.sw.on:after{background:var(--mark);box-shadow:0 1px 4px rgb(0 0 0/calc(.5*var(--sk)))}
 .fxsw{background:var(--groove);box-shadow:inset 0 0 0 1px var(--g5)}.fxsw:before{background:var(--cap);box-shadow:0 0 0 1px var(--rim2)}.fxsw.on{box-shadow:none}.fxsw.on:before{box-shadow:0 1px 4px rgb(0 0 0/calc(.4*var(--sk)))}
@@ -487,6 +487,13 @@ body:not(.desk) #addRow{padding-bottom:52px}body:not(.desk) #app:has(>#sheet:is(
 .ices button:disabled{opacity:.45}.ices .on i{color:var(--teal)}.ices small{display:block}
 .iced{display:grid;justify-items:center;align-content:center;gap:8px;padding:22px 18px 26px;text-align:center}.iced svg{width:34px;height:34px;color:var(--teal)}.iced p{margin:0 0 6px;max-width:340px;color:var(--dim)}
 #dock .iced{width:100%;height:100%}
+.ms{width:56px;flex:none}.ms button{width:26px;min-width:0;padding:0}
+/* track settings */
+.trio button{display:flex;align-items:center;justify-content:center;gap:7px;box-shadow:inset 0 0 0 1px var(--line)}.trio em{font:700 11px/18px Inter;min-width:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:var(--onac)}
+.sws{grid-column:2/4;display:grid;grid-template-columns:repeat(8,1fr);gap:8px 6px;justify-items:center}.sws button{position:relative;width:26px;height:26px;border-radius:50%;background:var(--c)}.sws button:before{content:"";position:absolute;inset:-4px -5px}.sws .on{box-shadow:0 0 0 2px var(--g1),0 0 0 4px var(--text)}.row.dots{padding:10px 0;align-items:start}.row.dots>span:first-child{padding-top:4px}
+.tacts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.tacts button{display:grid;justify-items:center;align-content:center;gap:5px;height:60px;border-radius:13px;background:var(--g2);box-shadow:inset 0 0 0 1px var(--line);font-size:12px;font-weight:600;white-space:nowrap}.tacts svg{width:19px;height:19px}.tacts button:disabled{opacity:.35}.tacts .bad{color:var(--rec);background:color-mix(in srgb,var(--rec) 11%,var(--g1));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rec) 38%,transparent)}.tacts.one{grid-template-columns:1fr}.tacts.one button{display:flex;align-items:center;justify-content:center;gap:8px;height:44px;font-size:13.5px}
+@media (hover:hover){.tacts button:not(.bad):not(:disabled):hover{background:var(--g3)}}
+body:not(.desk) #sheet[data-name=track] .row:not(.dots){min-height:40px}body:not(.desk) .row.dots{padding:6px 0}body:not(.desk) .tacts{margin-top:8px;padding-top:12px}
 </style></head><body class="home">
 <div id="splash"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="capG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap1)"/><stop offset="1" style="stop-color:var(--cap2)"/></linearGradient><linearGradient id="capR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--rim2)"/><stop offset=".5" style="stop-color:var(--rim)"/><stop offset="1" style="stop-color:var(--edge)"/></linearGradient><linearGradient id="capC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap2)"/><stop offset="1" style="stop-color:var(--cap1)"/></linearGradient></defs></svg>
@@ -1044,7 +1051,7 @@ if (typeof self !== 'undefined' && typeof document === 'undefined') { let held =
   } catch (x) { self.postMessage({ job, error: x.message }); }
 }; }
 </script>
-<script>const VERSION = '0.19.1';
+<script>const VERSION = '0.19.2';
 /* Themes. A theme is a set of colours, given to the styles as --names and to the drawings as TH.
    g0..g5 = surfaces from the timeline up; accent = what is selected or being set; teal = sound (playing, meters);
    on... = text on that colour; cap1, cap2, rim, mark = the knobs and faders; tapes = the first row of track colours.
@@ -1109,6 +1116,8 @@ const ICON = {
   mic: '<path stroke="none" fill="currentColor" fill-rule="evenodd" d="M17.21 3.93 L16.47 3.51 L14.71 6.02 L16.10 7.00 L17.86 4.48ZM14.80 3.07 L14.09 3.08 L13.62 3.13 L13.16 3.24 L12.50 3.48 L12.08 3.69 L11.71 3.93 L13.97 5.51 L15.59 3.20ZM10.52 5.11 L10.10 5.85 L12.54 7.55 L13.45 6.24 L11.00 4.53ZM13.27 8.07 L14.67 9.05 L15.58 7.73 L14.19 6.76ZM9.66 7.76 L9.69 8.46 L9.83 9.15 L10.07 9.82 L10.46 10.52 L12.02 8.29 L9.79 6.73 L9.69 7.29ZM11.70 11.79 L12.44 12.22 L14.15 9.78 L12.76 8.81 L11.05 11.24ZM19.26 7.97 L19.22 7.26 L19.08 6.57 L18.84 5.90 L18.45 5.21 L16.84 7.51 L19.09 9.10 L19.22 8.44ZM16.32 8.25 L15.40 9.56 L17.84 11.27 L18.39 10.61 L18.77 9.97ZM14.12 12.65 L14.82 12.65 L15.29 12.59 L15.75 12.48 L16.41 12.24 L17.11 11.86 L14.89 10.30 L13.33 12.53ZM9.58 10.34 L9.41 10.31 L9.18 10.35 L9.02 10.44 L8.90 10.56 L8.16 11.65 L8.11 11.94 L8.15 12.11 L8.23 12.26 L8.36 12.38 L12.34 15.17 L12.51 15.23 L12.68 15.24 L12.85 15.20 L13.01 15.12 L13.13 14.99 L13.87 13.90 L13.92 13.62 L13.88 13.44 L13.80 13.29 L13.67 13.17 L9.74 10.42ZM4.76 19.19 L4.77 19.48 L4.91 19.72 L6.48 20.83 L6.63 20.91 L6.80 20.94 L6.97 20.92 L7.13 20.85 L7.26 20.74 L11.82 15.81 L11.91 15.65 L11.94 15.47 L11.92 15.29 L11.85 15.13 L11.69 14.96 L8.69 12.86 L8.40 12.78 L8.11 12.85 L7.97 12.96 L7.86 13.11 L4.81 19.03Z"></path>',
   theme: '<path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.250a1.750 1.750 0 0 0-1.400 2.800l.3.4a1.750 1.750 0 0 1-1.400 2.800z"/><g class="f"><circle cx="13.500" cy="6.500" r="1.300"/><circle cx="17.500" cy="10.500" r="1.300"/><circle cx="6.500" cy="12.500" r="1.300"/><circle cx="8.500" cy="7.500" r="1.300"/></g>',
   // SaiTracks' own
+  up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+  down: '<path d="M12 5v14M6 13l6 6 6-6"/>',
   freeze: '<path d="m10 20-1.250-2.500L6 18M10 4 8.750 6.500 6 6M14 20l1.250-2.500L18 18M14 4l1.250 2.500L18 6M17 21l-3-6h-4M17 3l-3 6 1.500 3M2 12h6.500L10 9M20 10l-1.500 2 1.500 2M22 12h-6.500L14 15M4 10l1.500 2L4 14M7 21l3-6-1.500-3M7 3l3 6h4"/>',
   follow: '<path d="M12 3v18M6 8l-4 4 4 4M18 8l4 4-4 4"/>',
   cNotes: '<path class="w" d="M3 17h5M10 12h5M16.500 7H21"/>',
@@ -2897,6 +2906,11 @@ function carve(t, a, b) {
 }
 const GRID_NAME = { bar: 'bar', beat: 'beat', half: 'half beat', quarter: 'quarter beat' }, gridLen = k => k === 'bar' ? bar() : k === 'half' ? beat() / 2 : k === 'quarter' ? beat() / 4 : beat();
 function snapTime(t) { const g = P.snap === 'off' ? 0 : gridLen(P.grid); return g ? Math.round(t / g) * g : t; }
+function copyTrack(t) { // clips, effects, tune and every setting, right below the original
+  snap(); const n = clone(t), base = t.name.replace(/ copy( \d+)?$/, '').slice(0, 17); let name = base + ' copy', k = 2; while (P.tracks.some(x => x.name === name)) name = base + ' copy ' + k++;
+  n.id = uid(); n.name = name; n.solo = false; n.clips.forEach(c => { c.id = uid(); }); n.fx.forEach(f => { f.id = uid(); }); if (n.tune) n.tune.id = uid();
+  P.tracks.splice(P.tracks.indexOf(t) + 1, 0, n); if (isBaked(t)) baked.set(n.id, { ...baked.get(t.id) }); sel = { track: n.id, clip: null }; syncGraphs(); changed(); requestAnimationFrame(showSel); toast(name + ' added below.', ['Undo', undo]);
+}
 function addTrack(quiet) { if (!quiet) snap(); let n = P.tracks.length + 1; while (P.tracks.some(t => t.name === 'Track ' + n)) n++; const t = newTrack('Track ' + n, TAPES[P.tracks.length % TAPES.length]); P.tracks.push(t); sel = { track: t.id, clip: null }; syncGraphs(); changed(); setTimeout(() => $('#tl').scrollTop = 1e6); return t; }
 function addBus() {
   snap(); const n = P.buses.length, b = { ...newTrack(n ? 'Bus ' + (n + 1) : 'Vocal bus', TAPES[(7 + 7 * n) % TAPES.length]) }; delete b.clips; P.buses.push(b);
@@ -3098,7 +3112,7 @@ function drawHeads() {
   const known = new Set([...document.querySelectorAll('.head')].map(e => e.dataset.id)), first = !known.size;
   $('#heads').replaceChildren(...[...P.tracks, ...P.buses].map(t => h('div', { class: cls('head', !sel.none && t.id === (sel.bus || sel.track) && 'sel', isBus(t) && 'bus', t.mute && 'muted', t.solo && 'soloed', iceState(t), !first && !known.has(t.id) && 'in'), css: '--c:' + t.color, 'data-id': t.id },
     h('div', { class: 'tape', css: '--c:' + t.color }, // the icon opens the track's settings, the name can be typed over
-      h('button', { class: 'ti', title: isBus(t) ? 'Track settings' : 'Track settings. Drag to move the track', 'aria-label': t.name + ', settings', onclick: () => { const same = (sel.bus || sel.track) === t.id && sheetName === 'track'; pickChan(t); drawAll(); sheet(same ? null : 'track'); } }, ico(isBus(t) ? 'bus' : trackIcon(t))),
+      h('button', { class: 'ti', title: isBus(t) ? 'Track settings' : 'Track settings. Drag to move the track', 'aria-label': t.name + ', settings', onclick: () => { const here = !sel.none && (sel.bus || sel.track) === t.id, same = here && sheetName === 'track'; pickChan(t); drawAll(); if (!here && STAY()) return refreshSheet(); sheet(same ? null : 'track'); } }, ico(isBus(t) ? 'bus' : trackIcon(t))),
       h('span', { class: 'no' }, isBus(t) ? 'B' + (P.buses.indexOf(t) + 1) : String(P.tracks.indexOf(t) + 1).padStart(2, '0')),
       h('button', { class: 'tname', title: 'Click to rename', 'aria-label': 'Rename ' + t.name, onclick: () => { if (rec) return; if (sheetName === 'track') sheet(null); pickChan(t); drawAll(); refreshSheet(); renameTrack(t); } }, h('span', {}, t.name)),
       h('button', { class: 'tm', title: 'Track settings', 'aria-label': 'Settings for ' + t.name, onclick: () => { const same = (sel.bus || sel.track) === t.id && sheetName === 'track'; pickChan(t); drawAll(); sheet(same ? null : 'track'); } }, ico('dots'))),
@@ -3291,6 +3305,7 @@ cv.addEventListener('pointermove', e => {
   else c.dur = clamp((free(e) ? o.start + o.dur + d : snapTime(o.start + o.dur + d)) - o.start, 0.05, max - o.offset);
   drawLanes();
 });
+const STAY = () => ['fx', 'tune', 'mix', 'freeze'].includes(sheetName); // panels that follow the track you press instead of closing
 const endPtr = e => {
   if (!ptrs.delete(e.pointerId) || !drag) return; const d = drag; clearTimeout(d.wait); lower(); if (ptrs.size) { drag = { mode: 'none' }; return; } drag = null; clearInterval(d.tick); if (d.mode === 'none' || d.mode === 'pinch' || d.mid) return;
   if (d.mode === 'box' && d.moved) return setPicked(picked());
@@ -3304,12 +3319,12 @@ const endPtr = e => {
   if (d.moved || d.caught || e.type === 'pointercancel') return; if (d.held) { lastTap = { t: 0 }; return drawAll(); }
   if (!d.c && e.pointerType === 'touch') tapped = { t: performance.now(), x: d.x, y: d.y };
   if (d.c && (e.ctrlKey || e.metaKey)) { const l = picked(); return setPicked(l.includes(d.c.id) ? l.filter(x => x !== d.c.id) : [...l, d.c.id]); }
-  const was = sheetName === 'track', bus = !d.t && P.buses[Math.floor(d.y / HEAD_H) - P.tracks.length]; if (bus) { pickChan(bus); if (was || members(bus).length) sheet(was ? null : sheetName); else sheet('track'); return drawAll(); }
+  const was = sheetName === 'track', bus = !d.t && P.buses[Math.floor(d.y / HEAD_H) - P.tracks.length]; if (bus) { pickChan(bus); if (was || members(bus).length || STAY()) sheet(was ? null : sheetName); else sheet('track'); return drawAll(); }
   const touch = e.pointerType === 'touch', part = d.c && onStrip(d.c, d.x, d.y, touch); // on touch the first tap only selects, so a keyboard never pops up by surprise
   if (part && (!touch || d.c.id === sel.clip)) { sel = { track: d.t.id, clip: d.c.id }; lastTap = { t: 0 }; if (part === 'dots') { drawAll(); return sheet('clip'); } if (sheetName === 'track' || sheetName === 'clip') sheet(null); refreshSheet(); drawAll(); return renameClip(d.t, d.c); }
   const now = performance.now(), twice = d.c && lastTap.id === d.c.id && now - lastTap.t < 380; lastTap = { id: d.c && d.c.id, t: twice ? 0 : now };
   if (twice) { sel = { track: d.t.id, clip: d.c.id }; drawAll(); return sheet('clip'); }
-  if (d.c) { const p = T(d.x); sel = { track: d.t.id, clip: d.c.id }; if (!playing) seek(clamp(free(e) ? p : snapTime(p), d.c.start, d.c.start + d.c.dur)); } else { selectNone(); if (!playing) seek(free(e) ? T(d.x) : snapTime(T(d.x))); } // while playing, only the ruler moves the playhead
+  if (d.c) { const p = T(d.x); sel = { track: d.t.id, clip: d.c.id }; if (!playing) seek(clamp(free(e) ? p : snapTime(p), d.c.start, d.c.start + d.c.dur)); } else { if (d.t) sel = { track: d.t.id, clip: null }; else selectNone(); if (!playing) seek(free(e) ? T(d.x) : snapTime(T(d.x))); } // while playing, only the ruler moves the playhead
   if (was || (sheetName === 'clip' && !sel.clip)) sheet(null); refreshSheet(); drawAll();
 };
 cv.addEventListener('pointermove', e => { if (drag || e.pointerType === 'touch' || !P) return; const [x, y] = local(e), k = hit(x, y), p = k.c && onStrip(k.c, x, y), w = k.c ? k.c.dur * view.pps : 0, z = Math.min(24, w / 3); { const id = k.c ? k.c.id : null; if (id !== hoverClip) { hoverClip = id; drawLanes(); } } cv.style.cursor = !k.c ? '' : onFade(k.c, x, y) ? 'ew-resize' : p === 'name' ? 'text' : p === 'dots' ? 'pointer' : k.c.id === sel.clip && (x < X(k.c.start) + z || x > X(k.c.start + k.c.dur) - z) ? 'ew-resize' : 'grab'; });
@@ -3318,6 +3333,7 @@ cv.addEventListener('pointerleave', () => { if (hoverClip && !drag) { hoverClip 
 $('#tl').addEventListener('scroll', drawLanes, { passive: true });
 for (const k of ['wheel', 'touchmove']) $('#tl').addEventListener(k, () => endNaming(), { passive: true }); // up and down too
 $('#tl').addEventListener('wheel', e => { if (e.ctrlKey) { e.preventDefault(); const x = local(e)[0], t = T(x); P.bars = null; zoomTo(clamp((zoom ? zoom.pps : view.pps) * Math.exp(-e.deltaY / 300), 2, 600), t, Math.max(1, x)); } else if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) { e.preventDefault(); view.x = Math.max(0, view.x + (e.deltaX || e.deltaY) / view.pps); drawLanes(); } }, { passive: false });
+$('#heads').addEventListener('click', e => { const el = e.target.closest('.head'); if (!el || rec || e.target.closest('button,input,.dial,.dbv')) return; const t = [...P.tracks, ...P.buses].find(t => t.id === el.dataset.id); if (t) { pickChan(t); drawAll(); refreshSheet(); } });
 $('#tl').addEventListener('click', e => { if (rec || !['tl', 'lanes', 'cvWrap', 'heads', 'addRow'].includes(e.target.id)) return; if (sheetName === 'track' || sheetName === 'clip') sheet(null); selectNone(); drawAll(); });
 let rd = null;
 // Ruler: drag to move along the song, click to put the playhead there. The loop's ends and the playhead's own circle can be dragged too.
@@ -3445,19 +3461,20 @@ const SHEETS = {
   pitch: () => pitchPanel(),
   track() {
     const t = chan(); if (!t) return [title('Track')]; const bus = isBus(t), i = P.tracks.indexOf(t);
-    const dot = (c, n) => h('button', { css: `flex:1;height:30px;border-radius:7px;background:${c};${c === t.color ? 'outline:2px solid var(--text);outline-offset:2px' : ''}`, 'aria-label': 'Track colour ' + (n + 1), onclick: () => { snap(); t.color = c; save(); drawAll(); refreshSheet(); } });
-    const cols = h('div', { class: 'row', css: 'padding:6px 0' }, h('span', {}, 'Colour'), h('div', { css: 'grid-column:2/4;display:grid;gap:9px' }, h('div', { css: 'display:flex;gap:6px' }, TAPES.map(dot)), h('div', { css: 'display:flex;gap:6px' }, MORE_TAPES.map((c, n) => dot(c, n + TAPES.length))), h('div', { css: 'display:flex;gap:6px' }, DEEP_TAPES.map((c, n) => dot(c, n + TAPES.length * 2)))));
+    const dot = (c, n) => h('button', { class: c === t.color ? 'on' : '', css: '--c:' + c, 'aria-pressed': String(c === t.color), 'aria-label': 'Track colour ' + (n + 1), onclick: () => { snap(); t.color = c; save(); drawAll(); refreshSheet(); } });
+    const act = (icon, n, f, off, c = '') => h('button', { class: c, disabled: !!off, onclick: f }, ico(icon), h('span', {}, n));
+    const cols = h('div', { class: 'row dots' }, h('span', {}, 'Colour'), h('div', { class: 'sws' }, [...TAPES, ...MORE_TAPES, ...DEEP_TAPES].map(dot)));
     const name = h('label', { class: 'row' }, h('span', {}, 'Name'), h('input', { type: 'text', value: t.name, maxlength: 24, css: 'grid-column:2/4', onfocus: () => snap(), oninput: e => { t.name = e.target.value || (bus ? 'Bus' : 'Track'); save(); drawHeads(); } }));
     const send = (x, id) => { snap(); x.bus = id; syncGraphs(); changed(); };
     if (bus) return [title(tape(t)), lab('Tracks in this bus'), P.tracks.length ? h('div', { class: 'picktracks' }, P.tracks.map(x => { const on = x.bus === t.id, other = !on && busOf(x); return h('button', { class: on ? 'on' : '', css: '--c:' + x.color, role: 'checkbox', 'aria-checked': String(on), onclick: () => send(x, on ? null : t.id) }, h('i', {}, ico(on ? 'check' : 'plus')), h('span', {}, x.name, other ? h('small', {}, 'In ' + other.name) : null)); })) : h('p', { class: 'note' }, 'Add a track first.'),
       h('div', { class: 'acts' }, btn(t.fx.length ? 'Bus effects (' + t.fx.length + ')' : 'Add bus effects', () => sheet('fx'))), volS(t), panS(t), name, cols,
-      h('div', { class: 'acts' }, btn('Delete bus', () => { snap(); P.tracks.forEach(x => { if (x.bus === t.id) x.bus = null; }); P.buses = P.buses.filter(x => x !== t); sel.bus = null; sheet(null); syncGraphs(); changed(); toast(t.name + ' deleted. Its tracks play straight to the song.', ['Undo', undo]); }, 'bad'))];
+      h('div', { class: 'tacts one' }, act('cDelete', 'Delete bus', () => { snap(); P.tracks.forEach(x => { if (x.bus === t.id) x.bus = null; }); P.buses = P.buses.filter(x => x !== t); sel.bus = null; sheet(null); syncGraphs(); changed(); toast(t.name + ' deleted. Its tracks play straight to the song.', ['Undo', undo]); }, false, 'bad'))];
     const tg = (k, n) => h('button', { class: cls(k === 'mute' ? 'm' : 's', t[k] && 'on'), 'aria-pressed': String(!!t[k]), onclick: () => { snap(); t[k] = !t[k]; applyMix(); save(); drawAll(); refreshSheet(); } }, n);
     const nv = h('div', { class: 'line', hidden: !t.semi }, h('span', {}, 'Natural voice', h('small', {}, 'Keeps a singer sounding like themselves. Turn off for instruments.')), sw(natOf(t), () => { snap(); setSemi(t, t.semi, !natOf(t)); refreshSheet(); }, 'Natural voice'));
-    return [title(tape(t)), h('div', { class: 'trio' }, tg('mute', 'Mute'), tg('solo', 'Solo'), h('button', { onclick: () => sheet('fx') }, 'Effects' + (liveFx(t).length ? ' (' + liveFx(t).length + ')' : ''))), name, volS(t), panS(t), slider(SEMI, t.semi || 0, v => { setSemi(t, v); nv.hidden = !v; }, t.color), nv, P.buses.length ? choose({ n: 'Goes to', opts: [['', 'Song'], ...P.buses.map(b => [b.id, b.name])] }, t.bus || '', v => { t.bus = v || null; syncGraphs(); changed(); }) : null, cols,
-      ice.has(t.id) || iceable(t) ? h('div', { class: 'line' }, h('span', {}, 'Freeze', h('small', {}, 'Plays with the effects already mixed in, so your device works less')), sw(ice.has(t.id), () => freeze([t], !ice.has(t.id)), 'Freeze')) : null,
-      h('div', { class: 'acts' }, i ? btn('Move up', () => { snap(); P.tracks.splice(i - 1, 0, P.tracks.splice(i, 1)[0]); changed(); }, 'q') : null, i < P.tracks.length - 1 ? btn('Move down', () => { snap(); P.tracks.splice(i + 1, 0, P.tracks.splice(i, 1)[0]); changed(); }, 'q') : null,
-        btn('Delete track', () => { snap(); P.tracks.splice(i, 1); sel = { track: P.tracks.length ? P.tracks[Math.min(i, P.tracks.length - 1)].id : null, clip: null }; sheet(null); syncGraphs(); changed(); toast(t.name + ' deleted.', ['Undo', undo]); }, 'bad'))];
+    return [title(tape(t)), h('div', { class: 'trio' }, tg('mute', 'Mute'), tg('solo', 'Solo'), h('button', { onclick: () => sheet('fx') }, 'Effects', liveFx(t).length ? h('em', {}, String(liveFx(t).length)) : null)), name, volS(t), panS(t), slider(SEMI, t.semi || 0, v => { setSemi(t, v); nv.hidden = !v; }, t.color), nv, P.buses.length ? choose({ n: 'Goes to', opts: [['', 'Song'], ...P.buses.map(b => [b.id, b.name])] }, t.bus || '', v => { t.bus = v || null; syncGraphs(); changed(); }) : null, cols,
+      ice.has(t.id) || iceable(t) ? h('div', { class: 'line' }, h('span', {}, 'Freeze', h('small', {}, 'Lighter on your device while playing')), sw(ice.has(t.id), () => freeze([t], !ice.has(t.id)), 'Freeze')) : null,
+      h('div', { class: 'tacts' }, act('cCopy', 'Duplicate', () => copyTrack(t)), act('up', 'Move up', () => { snap(); P.tracks.splice(i - 1, 0, P.tracks.splice(i, 1)[0]); changed(); }, !i), act('down', 'Move down', () => { snap(); P.tracks.splice(i + 1, 0, P.tracks.splice(i, 1)[0]); changed(); }, i === P.tracks.length - 1),
+        act('cDelete', 'Delete', () => { snap(); P.tracks.splice(i, 1); sel = { track: P.tracks.length ? P.tracks[Math.min(i, P.tracks.length - 1)].id : null, clip: null }; sheet(null); syncGraphs(); changed(); toast(t.name + ' deleted.', ['Undo', undo]); }, false, 'bad'))];
   },
   mix: () => [title('Mixer', h('button', { class: cls('ic', ice.size && 'icy'), title: 'Freeze tracks', 'aria-label': 'Freeze tracks', onclick: () => sheet('freeze') }, ico('freeze'))), mixer()],
   freeze() {
