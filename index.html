@@ -497,6 +497,9 @@ body:not(.desk) #sheet[data-name=track] .row:not(.dots){min-height:40px}body:not
 html.tall,html.tall body,html.tall #app{height:var(--full)}html.tall :is(#home,#modal,#veil,#scrim),html.tall body:not(.desk) #sheet[data-name=menu]{bottom:auto!important;height:var(--full)}
 #app{padding-bottom:max(0px,calc(env(safe-area-inset-bottom) - 12px))}
 .blr{display:grid;gap:8px}.blr>div{display:grid;gap:3px;padding:10px 12px;border-radius:12px;background:var(--g2);box-shadow:inset 0 0 0 1px var(--line)}.blr>div>b{font-weight:600}.blr small{color:var(--dim);font-size:12.5px;line-height:1.45}.blr small b{color:var(--text);font-weight:600}.blr .ok b{color:var(--accent)}.blr .none b{color:var(--rec)}
+.db .dials.two,.panel .dials.two{display:grid!important;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:10px 0;width:100%;justify-items:center}.panel .dials.two .dial{flex:none;width:100%;max-width:none;margin:0}.panel .dials.two .dial span.n,.panel .dials.two .dial .v{white-space:nowrap}
+body:not(.desk) .panel .dials.two{gap:3px 0;margin-top:3px!important}body:not(.desk) .panel .dials.two .dial svg{width:32px!important;height:32px!important;margin-bottom:-2px}body:not(.desk) .panel .dials.two .dial span.n{font-size:11px}body:not(.desk) .panel .dials.two .dial .v{font-size:10px;letter-spacing:-.5px}
+.dials [hidden]{display:none!important}
 </style></head><body class="home">
 <div id="splash"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="capG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap1)"/><stop offset="1" style="stop-color:var(--cap2)"/></linearGradient><linearGradient id="capR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--rim2)"/><stop offset=".5" style="stop-color:var(--rim)"/><stop offset="1" style="stop-color:var(--edge)"/></linearGradient><linearGradient id="capC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap2)"/><stop offset="1" style="stop-color:var(--cap1)"/></linearGradient></defs></svg>
@@ -907,6 +910,106 @@ registerProcessor('sai-echo', class extends Pair {
     this.l = l * dry + a * g; this.r = r * dry + b * g;
   }
 });
+
+/* ---------- pitch, filter and space effects ---------- */
+// plays a line back faster or slower through two overlapping windows
+class Grain {
+  constructor(line, win, ph = 0) { this.d = line; this.W = win * sampleRate; this.p = ph; }
+  run(ratio, base = 0) { let p = this.p + (1 - ratio) / this.W; p -= Math.floor(p); this.p = p; const q = (p + 0.5) % 1, y = Math.min(1, Math.max(0, (Math.min(p, 1 - p) - 0.15) / 0.2)), a = y * y * (3 - 2 * y); return this.d.at(base + p * this.W) * a + this.d.at(base + q * this.W) * (1 - a); }
+}
+// One reading point that runs faster or slower than the sound. When it runs out of room it jumps to the place where the wave
+// lines up best, so a held note stays a clean note.
+class Shift {
+  constructor(line, room) { this.d = line; this.hi = room; this.at = room * 0.5; this.old = 0; this.f = 1; this.F = 380; }
+  jump(dir) { // dir 1: further back, -1: closer
+    const L = this.d, a = this.at, lo = Math.round(this.hi * 0.3), top = Math.round(this.hi * 0.92); let best = -2, J = top;
+    const cor = (j, st) => { let x = 0, y = 1e-9, z = 1e-9; for (let i = 0; i < 640; i += st) { const u = L.at(a + i | 0), v = L.at((a | 0) + dir * j + i); x += u * v; y += u * u; z += v * v; } return x / Math.sqrt(y * z) + j / top * 0.02; };
+    for (let j = lo; j <= top; j += 4) { const c = cor(j, 5); if (c > best) { best = c; J = j; } } const m = J; best = -2; for (let j = m - 4; j <= m + 4; j++) { const c = cor(j, 2); if (c > best) { best = c; J = j; } }
+    this.old = a; this.at = a + dir * J; this.f = 0;
+  }
+  run(ratio) {
+    const s = 1 - ratio; this.at += s; if (this.f < 1) { this.old += s; this.f = Math.min(1, this.f + 1 / this.F); } else if (s < 0 && this.at < 6 - this.F * s) this.jump(1); else if (s > 0 && this.at > this.hi * 1.15) this.jump(-1);
+    const y = this.d.at(this.at); return this.f < 1 ? y * this.f + this.d.at(Math.max(0, this.old)) * (1 - this.f) : y;
+  }
+}
+registerProcessor('sai-pitch', class extends Pair {
+  constructor(o) { super(o); this.d = [new Line(8192), new Line(8192)]; this.v = this.d.map(d => [new Shift(d, 2300), new Shift(d, 2600)]); }
+  one(l, r) {
+    this.d[0].put(l); this.d[1].put(r); const a = Math.pow(2, this.g('a') / 12), b = Math.pow(2, this.g('b') / 12), lv = this.g('two') / 100, m = this.g('mix'), wet = Math.min(1, m / 50), dry = Math.min(1, 2 - m / 50), go = (x, v) => x * dry + wet * (v[0].run(a) + (lv > 0.001 ? lv * v[1].run(b) : 0));
+    this.l = go(l, this.v[0]); this.r = go(r, this.v[1]);
+  }
+});
+// Vibrato: the whole sound drifts up and down in pitch. Depth is in cents at any speed.
+const VIB = 384;
+registerProcessor('sai-vib', class extends Pair {
+  constructor(o) { super(o); this.d = [new Line(2048), new Line(2048)]; this.ph = 0; }
+  one(l, r) { const hz = this.g('rate'); this.ph = (this.ph + hz / sampleRate) % 1; const a = Math.min(VIB - 8, (Math.pow(2, this.g('depth') / 1200) - 1) / (TAU * hz) * sampleRate), w = this.g('wide') / 400; this.d[0].put(l); this.d[1].put(r); this.l = this.d[0].at(VIB + a * Math.sin(TAU * this.ph)); this.r = this.d[1].at(VIB + a * Math.sin(TAU * (this.ph + w))); }
+});
+// Auto wah: a ringing filter that opens with your volume, with a steady sweep, or both
+registerProcessor('sai-wah', class extends Pair {
+  constructor(o) { super(o); this.z = [[0, 0], [0, 0]]; this.e = this.ph = this.n = 0; this.G = 0.1; this.up = 1 - coef(4); this.dn = 1 - coef(140); }
+  run(x, c, k, ty) { const z = this.z[c], G = this.G, v1 = (z[0] + G * (x - z[1])) / (1 + G * (G + k)), v2 = z[1] + G * v1; z[0] = 2 * v1 - z[0]; z[1] = 2 * v2 - z[1]; if (Math.abs(z[0]) < 1e-20) z[0] = 0; if (Math.abs(z[1]) < 1e-20) z[1] = 0; return ty === 'band' ? v1 * k * 2.6 : ty === 'high' ? x - k * v1 - v2 : v2; }
+  one(l, r) {
+    const a = Math.max(Math.abs(l), Math.abs(r)); this.e += (a - this.e) * (a > this.e ? this.up : this.dn); this.ph = (this.ph + this.g('rate') / sampleRate) % 1; const sens = this.g('sens'), dep = this.g('depth'), res = this.g('res') / 100, dr = this.g('drive') / 100, m = this.g('mix') / 100, f0 = this.g('freq');
+    if (!(this.n++ & 7)) { const oct = sens / 100 * 5 * Math.min(1, this.e * 2.2) * (this.p.dir === 'down' ? -1 : 1) + dep / 100 * 2.2 * Math.sin(TAU * this.ph); this.G = Math.tan(Math.PI * Math.min(14000, Math.max(40, f0 * Math.pow(2, oct))) / sampleRate); }
+    const k = 1 / (0.7 + res * 6), t = 1 / (1 + res * 0.5), go = (x, c) => { const y = this.run(dr > 0.001 ? Math.tanh(x * (1 + dr * 6)) / (1 + dr * 2.5) : x, c, k, this.p.kind) * t; return x + (y - x) * m; }; this.l = go(l, 0); this.r = go(r, 1);
+  }
+  tell() { return { ph: this.ph }; }
+});
+// Chopper: cuts the sound on and off in note lengths. The pattern starts over whenever sound begins after a gap, so it stays on the beat.
+registerProcessor('sai-chop', class extends Pair {
+  constructor(o) { super(o); this.t = 0; this.k = 1; this.q = 1e9; }
+  one(l, r) { const loud = Math.max(Math.abs(l), Math.abs(r)); if (loud > 1e-3) { if (this.q > 0.15 * sampleRate) this.t = 0; this.q = 0; } else this.q++; const N = this.p.sec * sampleRate; this.t = (this.t + 1) % N; const on = this.t < N * this.p.len / 100 ? 1 : 0; this.k += (on - this.k) * (1 - coef(1 + this.p.soft * 0.25)); const g = 1 - this.g('depth') / 100 * (1 - this.k); this.l = l * g; this.r = r * g; }
+});
+// Reverse: every stretch of the song length you pick is played backwards right after it happened
+registerProcessor('sai-reverse', class extends Pair {
+  constructor(o) { super(o); this.d = [0, 0].map(() => new Line(sampleRate * 6.2)); this.k = 0; this.N = Math.round(this.p.sec * sampleRate); }
+  one(l, r) { this.d[0].put(l); this.d[1].put(r); if (this.k >= this.N) { this.k = 0; this.N = Math.round(this.p.sec * sampleRate); } const k = this.k++, F = Math.min(this.N / 4, 0.012 * sampleRate), e = Math.min(1, k / F, (this.N - k) / F), m = this.g('mix'), wet = Math.min(1, m / 50) * e, dry = Math.min(1, 2 - m / 50); this.l = l * dry + this.d[0].at(2 * k + 1) * wet; this.r = r * dry + this.d[1].at(2 * k + 1) * wet; }
+});
+// Shimmer: a long, soft space whose echoes climb an octave each time round
+const SHIM = [31.7, 37.9, 43.1, 49.3, 56.3, 63.1, 71.9, 83.3];
+registerProcessor('sai-shimmer', class extends Pair {
+  constructor(o) { super(o); this.L = SHIM.map(ms => new Line(ms * sampleRate / 1000 + 64)); this.z = new Float64Array(8); this.y = new Float64Array(8); this.up = new Line(16384); this.gr = new Grain(this.up, 0.12); this.h = [new Bq('hp', 200), new Bq('hp', 200), new Bq('hp', 260)]; this.ph = 0; this.G = new Float64Array(8); }
+  block() { const T = Math.max(0.3, this.p.tail); let s = 0; for (let i = 0; i < 8; i++) { this.G[i] = Math.pow(10, -3 * SHIM[i] / 1000 / T); s += this.G[i] * this.G[i]; } this.room = Math.sqrt(1 - s / 8); this.lp = 1 - Math.exp(-TAU * this.p.tone / sampleRate); }
+  one(l, r) {
+    this.ph = (this.ph + 0.31 / sampleRate) % 1; const md = this.g('mod') / 100 * 22, am = this.g('amt') / 100, m = this.g('mix'), wet = Math.min(1, m / 50), dry = Math.min(1, 2 - m / 50), y = this.y; let sum = 0;
+    for (let i = 0; i < 8; i++) { const v = this.L[i].at(SHIM[i] * sampleRate / 1000 - 26 + md * Math.sin(TAU * (this.ph * (1 + i * 0.13) + i / 8))); this.z[i] += this.lp * (v - this.z[i]); if (Math.abs(this.z[i]) < 1e-20) this.z[i] = 0; y[i] = this.z[i] * this.G[i]; sum += y[i]; }
+    this.up.put(sum * 0.35); const hi = am > 0.001 ? Math.tanh(this.h[2].run(this.gr.run(2)) * am * this.room * 1.1) : 0, a = this.h[0].run(l) * 0.5, b = this.h[1].run(r) * 0.5; sum *= 0.25; for (let i = 0; i < 8; i++) this.L[i].put((i & 1 ? b : a) + hi - sum + y[i]);
+    const k = this.room * 1.25 * wet; this.l = l * dry + (y[0] - y[2] + y[4] - y[6]) * k; this.r = r * dry + (y[1] - y[3] + y[5] - y[7]) * k;
+  }
+});
+// Spring: loops whose low notes travel slower than the high ones, which gives the drip of a real spring
+registerProcessor('sai-spring', class extends Pair {
+  constructor(o) { super(o); this.S = [[37.1, 0], [45.7, 0], [39.9, 1], [48.3, 1]].map(([ms, side]) => ({ d: new Line(ms * sampleRate / 1000 + 8), n: ms * sampleRate / 1000, ms, side, x: new Float64Array(33), y: new Float64Array(33), lp: 0, hp: new Bq('hp', 110) })); }
+  block() { this.lpk = 1 - Math.exp(-TAU * this.p.tone / sampleRate); for (const s of this.S) s.g = Math.pow(10, -3 * (s.ms + 6) / 1000 / Math.max(0.2, this.p.tail)); }
+  one(l, r) {
+    const m = this.g('mix'), wet = Math.min(1, m / 50), dry = Math.min(1, 2 - m / 50), c = 0.3 + this.g('drip') / 100 * 0.42; let A = 0, B = 0;
+    for (const s of this.S) { let v = s.d.at(s.n); s.lp += this.lpk * (v - s.lp); v = s.lp; for (let i = 0; i < 32; i++) { const o = -c * v + s.x[i] + c * s.y[i]; s.x[i] = v; s.y[i] = Math.abs(o) < 1e-20 ? 0 : o; v = o; } s.d.put(s.hp.run(s.side ? r : l) * 0.5 - v * s.g); if (s.side) B += v; else A += v; }
+    this.l = l * dry + (A + 0.3 * B) * wet * 0.62; this.r = r * dry + (B + 0.3 * A) * wet * 0.62;
+  }
+});
+// Squeal killer: finds a single ringing note (no overtones, holding still) and cuts just that
+class Dip { constructor() { this.x1 = this.x2 = this.y1 = this.y2 = 0; this.db = 0; this.f = 1000; } set(f, db) { this.f = f; this.db = db; const w = TAU * f / sampleRate, A = Math.pow(10, db / 40), al = Math.sin(w) / 36, c = Math.cos(w), a0 = 1 + al / A; this.b0 = (1 + al * A) / a0; this.b1 = -2 * c / a0; this.b2 = (1 - al * A) / a0; this.a2 = (1 - al / A) / a0; } run(x) { const y = this.b0 * x + this.b1 * (this.x1 - this.y1) + this.b2 * this.x2 - this.a2 * this.y2; this.x2 = this.x1; this.x1 = x; this.y2 = this.y1; this.y1 = Math.abs(y) < 1e-20 ? 0 : y; return y; } }
+const FN = 2048;
+registerProcessor('sai-squeal', class extends Pair {
+  constructor(o) { super(o); this.b = new Float32Array(FN); this.n = 0; this.re = new Float64Array(FN); this.im = new Float64Array(FN); this.mag = new Float64Array(FN / 2); this.win = Float64Array.from({ length: FN }, (_, i) => 0.5 - 0.5 * Math.cos(TAU * i / FN)); this.seen = []; this.k = [0, 1, 2].map(() => ({ q: [new Dip(), new Dip()], f: 0, db: 0, to: 0, idle: 0 })); }
+  look() {
+    const N = FN, re = this.re, im = this.im, M = this.mag; for (let i = 0; i < N; i++) { let j = 0; for (let k = 1, x = i; k < N; k <<= 1, x >>= 1) j = j << 1 | x & 1; re[j] = this.b[i] * this.win[i]; im[j] = 0; }
+    for (let s = 2; s <= N; s <<= 1) { const h = s / 2; for (let k = 0; k < h; k++) { const w = -TAU * k / s, c = Math.cos(w), d = Math.sin(w); for (let i = k; i < N; i += s) { const j = i + h, a = re[j] * c - im[j] * d, e = re[j] * d + im[j] * c; re[j] = re[i] - a; im[j] = im[i] - e; re[i] += a; im[i] += e; } } }
+    let tot = 0; for (let i = 0; i < N / 2; i++) { M[i] = Math.hypot(re[i], im[i]); tot += M[i]; } const near = f => { const i = Math.round(f); let v = 0; for (let j = Math.max(1, i - 3); j <= Math.min(N / 2 - 1, i + 3); j++) v = Math.max(v, M[j]); return v; }, now = [], avg = tot / (N / 2);
+    for (let i = Math.ceil(400 * N / sampleRate); i < 9000 * N / sampleRate; i++) if (M[i] > M[i - 1] && M[i] >= M[i + 1] && M[i] > 0.4 && M[i] > avg * 14 && ![2, 3, 0.5, 1 / 3, 1.5, 2 / 3].some(k => near(i * k) > M[i] * 0.06)) { const d = 0.5 * (M[i - 1] - M[i + 1]) / (M[i - 1] - 2 * M[i] + M[i + 1]); now.push(i + d); }
+    this.seen = now.map(f => { const o = this.seen.find(x => Math.abs(x.f - f) < 1); return { f, n: o ? o.n + 1 : 1 }; });
+    for (const k of this.k) { const s = k.to && this.seen.find(x => Math.abs(x.f - k.f) < 1.5); if (s) k.idle = 0; else if (k.to && ++k.idle > 24) k.to = 0; }
+    for (const s of this.seen) if (s.n >= 4 && !this.k.some(k => k.to && Math.abs(k.f - s.f) < 1.5)) { const k = this.k.find(k => !k.to && k.db > -0.5); if (k) { k.f = s.f; k.to = 1; k.idle = 0; } }
+  }
+  block() { for (const k of this.k) { const t = k.to ? -this.p.amt * 0.36 : 0; k.db += (t - k.db) * 0.08; if (k.f && (k.db < -0.05 || k.on)) { k.on = k.db < -0.05; for (const q of k.q) q.set(k.f * sampleRate / FN, k.db); } } }
+  one(l, r) { this.b[this.n++] = (l + r) / 2; if (this.n === FN) { this.n = 0; this.look(); } for (const k of this.k) if (k.on) { l = k.q[0].run(l); r = k.q[1].run(r); } this.l = l; this.r = r; }
+});
+// turns input 0 down while input 1 is loud: a reverb that steps back while you sing
+registerProcessor('sai-duck', class extends Fx {
+  constructor(o) { super(o); this.e = 0; this.d = this.p.duck; }
+  process(inp, out) { const I = inp[0], K = inp[1], O = out[0], up = 1 - coef(5), dn = 1 - coef(320); for (let i = 0; i < O[0].length; i++) { let a = 0; for (let c = 0; c < K.length; c++) a = Math.max(a, Math.abs(K[c][i])); this.e += (a - this.e) * (a > this.e ? up : dn); this.d += (this.p.duck - this.d) * 0.001; const g = lin(-0.2 * this.d * Math.max(0, Math.min(1, (20 * Math.log10(this.e + 1e-6) + 42) / 22))); for (let c = 0; c < O.length; c++) O[c][i] = I.length ? (I[c] || I[0])[i] * g : 0; } return this.alive; }
+});
 </script>
 <script type="text/plain" id="pitchwork">/* Runs in background workers. Jobs:
    find(x)          -> the sung pitch every HOP samples, and the notes it is made of
@@ -1054,7 +1157,7 @@ if (typeof self !== 'undefined' && typeof document === 'undefined') { let held =
   } catch (x) { self.postMessage({ job, error: x.message }); }
 }; }
 </script>
-<script>const VERSION = '0.20.0';
+<script>const VERSION = '0.21.0';
 /* Themes. A theme is a set of colours, given to the styles as --names and to the drawings as TH.
    g0..g5 = surfaces from the timeline up; accent = what is selected or being set; teal = sound (playing, meters);
    on... = text on that colour; cap1, cap2, rim, mark = the knobs and faders; tapes = the first row of track colours.
@@ -1119,6 +1222,9 @@ const ICON = {
   mic: '<path stroke="none" fill="currentColor" fill-rule="evenodd" d="M17.21 3.93 L16.47 3.51 L14.71 6.02 L16.10 7.00 L17.86 4.48ZM14.80 3.07 L14.09 3.08 L13.62 3.13 L13.16 3.24 L12.50 3.48 L12.08 3.69 L11.71 3.93 L13.97 5.51 L15.59 3.20ZM10.52 5.11 L10.10 5.85 L12.54 7.55 L13.45 6.24 L11.00 4.53ZM13.27 8.07 L14.67 9.05 L15.58 7.73 L14.19 6.76ZM9.66 7.76 L9.69 8.46 L9.83 9.15 L10.07 9.82 L10.46 10.52 L12.02 8.29 L9.79 6.73 L9.69 7.29ZM11.70 11.79 L12.44 12.22 L14.15 9.78 L12.76 8.81 L11.05 11.24ZM19.26 7.97 L19.22 7.26 L19.08 6.57 L18.84 5.90 L18.45 5.21 L16.84 7.51 L19.09 9.10 L19.22 8.44ZM16.32 8.25 L15.40 9.56 L17.84 11.27 L18.39 10.61 L18.77 9.97ZM14.12 12.65 L14.82 12.65 L15.29 12.59 L15.75 12.48 L16.41 12.24 L17.11 11.86 L14.89 10.30 L13.33 12.53ZM9.58 10.34 L9.41 10.31 L9.18 10.35 L9.02 10.44 L8.90 10.56 L8.16 11.65 L8.11 11.94 L8.15 12.11 L8.23 12.26 L8.36 12.38 L12.34 15.17 L12.51 15.23 L12.68 15.24 L12.85 15.20 L13.01 15.12 L13.13 14.99 L13.87 13.90 L13.92 13.62 L13.88 13.44 L13.80 13.29 L13.67 13.17 L9.74 10.42ZM4.76 19.19 L4.77 19.48 L4.91 19.72 L6.48 20.83 L6.63 20.91 L6.80 20.94 L6.97 20.92 L7.13 20.85 L7.26 20.74 L11.82 15.81 L11.91 15.65 L11.94 15.47 L11.92 15.29 L11.85 15.13 L11.69 14.96 L8.69 12.86 L8.40 12.78 L8.11 12.85 L7.97 12.96 L7.86 13.11 L4.81 19.03Z"></path>',
   theme: '<path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.250a1.750 1.750 0 0 0-1.400 2.800l.3.4a1.750 1.750 0 0 1-1.400 2.800z"/><g class="f"><circle cx="13.500" cy="6.500" r="1.300"/><circle cx="17.500" cy="10.500" r="1.300"/><circle cx="6.500" cy="12.500" r="1.300"/><circle cx="8.500" cy="7.500" r="1.300"/></g>',
   // SaiTracks' own
+  peq: '<path d="M2 12h4c3 0 2-7 5-7s2 14 5 14 2-7 6-7"/>' + dot_(11, 5, 1.8) + dot_(16, 19, 1.8), amp: '<rect x="3" y="4" width="18" height="16" rx="2.500"/><path d="M3 9h18"/><circle cx="12" cy="14.500" r="3"/>' + dot_(7, 6.500, 1) + dot_(11, 6.500, 1), squeal: '<path d="M2 14h5l2-3 3 9 3-9 2 3h5M9 3l6 5M15 3L9 8"/>',
+  wah: '<path d="M3 19h18M4 15L19 7l1.500 3L6 18"/>' + dot_(9, 13, 1.5), chop: '<path d="M2 18V7h4v11h4V7h4v11h4V7h4v11"/>', vib: '<path d="M2 12c1.500-6 3-6 4.500 0s3 6 4.500 0 3-6 4.500 0 3 6 4.500 0"/>' + dot_(21, 6, 1.5), pitch: '<path d="M7 20V8M3.500 11.500L7 8l3.500 3.500M17 4v12M13.500 12.500L17 16l3.500-3.500"/>',
+  shimmer: '<path d="M4 20c4 0 6-3 8-8s4-8 8-8M5 6v4M3 8h4M17 14v5M14.500 16.500h5"/>', spring: '<path d="M2 12h2l2-6 3 12 3-12 3 12 3-12 2 6h2"/>', reverse: '<path d="M20 12a8 8 0 1 1-2.500-5.800M20 3v4h-4M13 9l-4 3 4 3z"/>',
   up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
   down: '<path d="M12 5v14M6 13l6 6 6-6"/>',
   freeze: '<path d="m10 20-1.250-2.500L6 18M10 4 8.750 6.500 6 6M14 20l1.250-2.500L18 18M14 4l1.250 2.500L18 6M17 21l-3-6h-4M17 3l-3 6 1.500 3M2 12h6.500L10 9M20 10l-1.500 2 1.500 2M22 12h-6.500L14 15M4 10l1.500 2L4 14M7 21l3-6-1.500-3M7 3l3 6h4"/>',
@@ -1219,6 +1325,7 @@ const NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const ctl = (k, n, min, max, def, unit = '', step = 1, log) => ({ k, n, min, max, def, unit, step, log });
 const pick = (k, n, opts, def) => ({ k, n, opts, def });
 const DELAYS = [['slap', 'Slap 110 ms'], ['0.25', '1/16'], ['0.5', '1/8'], ['0.75', '1/8 dotted'], ['1', '1/4'], ['1.5', '1/4 dotted'], ['2', '1/2']];
+const delayOf = (p, bpm) => p.time === 'ms' ? (p.ms || 350) / 1000 : delaySec(p.time, bpm); // a delay's own time: note lengths, or free in ms
 const delaySec = (t, bpm) => t === 'slap' ? 0.11 : +t * 60 / bpm;
 
 // drive shapes: warm is even on both sides, tube leans to one side (adds the octave), crunch has a hard corner, fuzz is nearly a square
@@ -1307,6 +1414,13 @@ function wetDry(ctx) {
   return { i, wet, out, mix: (m, live) => { setP(ctx, dry.gain, Math.min(1, 2 - m / 50), live); setP(ctx, wet.gain, Math.min(1, m / 50), live); } };
 }
 
+// a worklet that is told its note length in seconds
+const timed = (name, max) => (ctx, p, bpm) => { const full = q => ({ ...clone(q), sec: Math.max(0.02, Math.min(max, delaySec(q.time, bpm))) }), n = simpleWorklet(name)(ctx, full(p)); return { ...n, set: q => n.in.port.postMessage(full(q)) }; };
+const CHOPS = [['1', '1/4'], ['0.5', '1/8'], ['0.33333', '1/8 triplet'], ['0.25', '1/16'], ['0.16667', '1/16 triplet'], ['0.125', '1/32']], REVS = [['0.25', '1/16'], ['0.33333', '1/8 triplet'], ['0.5', '1/8'], ['1', '1/4'], ['2', '1/2'], ['4', '1 bar']];
+// tight: lows taken out before the drive, push: a bump before it, from + drive * amt: how hard, out: level match
+const AMPS = { clean: { n: 'Clean', curve: 'warm', from: 0, amt: 0.35, tight: 50, at: 2500, push: 2, out: -6 }, tweed: { n: 'Tweed', curve: 'tube', from: 8, amt: 0.6, tight: 70, at: 900, push: 3, out: -11 }, crunch: { n: 'Crunch', curve: 'crunch', from: 8, amt: 0.62, tight: 90, at: 800, push: 4, out: -14 }, lead: { n: 'High gain', curve: 'crunch', from: 38, amt: 0.62, tight: 140, at: 1100, push: 7, out: -15.5 }, metal: { n: 'Modern metal', curve: 'fuzz', from: 24, amt: 0.6, tight: 190, at: 1500, push: 8, out: -14.5 }, bass: { n: 'Bass', curve: 'tube', from: 0, amt: 0.5, tight: 28, at: 500, push: 2, out: -8 }, scream: { n: 'Screamer pedal', curve: 'tube', from: 8, amt: 0.7, tight: 320, at: 750, push: 8, out: -10.5 }, blues: { n: 'Blues pedal', curve: 'crunch', from: 0, amt: 0.6, tight: 120, at: 1200, push: 2, out: -12 }, fuzz: { n: 'Fuzz pedal', curve: 'fuzz', from: 30, amt: 0.7, tight: 60, at: 600, push: 2, out: -14.5 } };
+const CABS = { none: { n: 'No cabinet', lo: 20, f1: 120, g1: 0, f2: 2500, g2: 0, hi: 20000 }, c112: { n: 'Small 1x12', lo: 95, f1: 170, g1: 2.5, f2: 3000, g2: 4, hi: 5600 }, c212: { n: 'Open 2x12', lo: 80, f1: 140, g1: 3, f2: 3400, g2: 5, hi: 6200 }, v412: { n: 'Vintage 4x12', lo: 75, f1: 120, g1: 4, f2: 2500, g2: 5, hi: 5000 }, m412: { n: 'Modern 4x12', lo: 65, f1: 105, g1: 5, f2: 3300, g2: 4, hi: 5400 }, b810: { n: 'Bass 8x10', lo: 42, f1: 90, g1: 4, f2: 1800, g2: 3, hi: 4200 } };
+
 const FX = {
   gate: { name: 'Gate', about: 'Silences room noise between phrases',
     ctl: [ctl('thr', 'Threshold', -80, -10, -48, 'dB'), ctl('rel', 'Release', 20, 500, 120, 'ms')], make: simpleWorklet('sai-gate') },
@@ -1352,22 +1466,23 @@ const FX = {
       const set = (q, live) => { setP(ctx, osc[0].frequency, q.rate, live); setP(ctx, osc[1].frequency, q.rate * 0.71, live); parts.forEach(x => setP(ctx, x.g.gain, x.s * 0.006 * q.depth / 100 / Math.max(1, Math.sqrt(q.rate)), live, 0.12)); wide.set(q.wide / 100, live); m.mix(q.mix, live); };
       set(p); osc.forEach(o => o.start()); return { in: m.i, out: m.out, set: q => set(q, true), kill: () => osc.forEach(o => o.stop()) };
     } },
-  delay: { name: 'Delay', about: 'Echoes that follow the song tempo', tail: (p, bpm) => Math.min(10, delaySec(p.time, bpm) * (1 + Math.log(0.001) / Math.log(Math.max(0.02, p.fb / 100)))),
-    ctl: [pick('time', 'Time', DELAYS, '0.5'), pick('style', 'Style', [['clean', 'Clean'], ['pong', 'Ping-pong'], ['wide', 'Wide'], ['tape', 'Tape']], 'clean'), ctl('fb', 'Repeats', 0, 85, 30, '%'), ctl('cut', 'Low cut', 20, 1000, 120, 'Hz', 1, 1), ctl('tone', 'Tone', 800, 12000, 4500, 'Hz', 1, 1), ctl('duck', 'Duck', 0, 100, 0, '%'), ctl('mix', 'Mix', 0, 100, 20, '%')],
+  delay: { name: 'Delay', about: 'Echoes that follow the song tempo', tail: (p, bpm) => Math.min(10, delayOf(p, bpm) * (1 + Math.log(0.001) / Math.log(Math.max(0.02, p.fb / 100)))),
+    ctl: [pick('time', 'Time', [...DELAYS, ['ms', 'Free']], '0.5'), pick('style', 'Style', [['clean', 'Clean'], ['pong', 'Ping-pong'], ['wide', 'Wide'], ['tape', 'Tape']], 'clean'), ctl('fb', 'Repeats', 0, 85, 30, '%'), ctl('cut', 'Low cut', 20, 1000, 120, 'Hz', 1, 1), ctl('tone', 'Tone', 800, 12000, 4500, 'Hz', 1, 1), ctl('duck', 'Duck', 0, 100, 0, '%'), ctl('ms', 'Free time', 10, 2000, 350, 'ms', 1, 1), ctl('mix', 'Mix', 0, 100, 20, '%')],
     make(ctx, p, bpm) {
-      const full = q => ({ ...clone(q), sec: Math.min(5, delaySec(q.time, bpm)) }), w = worklet(ctx, 'sai-echo', full(p));
+      const full = q => ({ ...clone(q), sec: Math.min(5, delayOf(q, bpm)) }), w = worklet(ctx, 'sai-echo', full(p));
       return { in: w, out: w, set: q => w.port.postMessage(full(q)), kill: () => w.port.postMessage('die') };
     } },
   reverb: { name: 'Reverb', about: 'Puts the sound in a room or hall', tail: p => verbLen(p),
-    ctl: [pick('kind', 'Space', Object.entries(SPACES).map(([k, s]) => [k, s.n]), 'hall'), ctl('size', 'Decay', 0.3, 8, 1.6, 's', 0.1), ctl('pre', 'Pre-delay', 0, 200, 15, 'ms'), ctl('tone', 'Tone', 1500, 14000, 7000, 'Hz', 100, 1), ctl('cut', 'Low cut', 20, 800, 180, 'Hz', 1, 1), ctl('wide', 'Width', 0, 150, 100, '%'), ctl('mix', 'Mix', 0, 100, 22, '%')],
+    ctl: [pick('kind', 'Space', Object.entries(SPACES).map(([k, s]) => [k, s.n]), 'hall'), ctl('size', 'Decay', 0.3, 8, 1.6, 's', 0.1), ctl('pre', 'Pre-delay', 0, 200, 15, 'ms'), ctl('tone', 'Tone', 1500, 14000, 7000, 'Hz', 100, 1), ctl('cut', 'Low cut', 20, 800, 180, 'Hz', 1, 1), ctl('wide', 'Width', 0, 150, 100, '%'), ctl('duck', 'Duck', 0, 100, 0, '%'), ctl('mix', 'Mix', 0, 100, 22, '%')],
     make(ctx, p) {
       const m = wetDry(ctx), hp = node(ctx, 'BiquadFilter', { type: 'highpass' }), feed = sides(ctx), wide = sides(ctx); hp.Q.value = -3; // a sound panned to one side still lights up the whole space
-      feed.set(0.3); m.i.connect(hp).connect(feed.in); wide.out.connect(m.wet);
+      feed.set(0.3); m.i.connect(hp).connect(feed.in); wide.out.connect(m.wet); let dk = null;
+      const duck = v => { if (!dk && v > 0) { dk = new AudioWorkletNode(ctx, 'sai-duck', { numberOfInputs: 2, outputChannelCount: [2], processorOptions: { duck: v } }); wide.out.disconnect(); wide.out.connect(dk, 0, 0); m.i.connect(dk, 0, 1); dk.connect(m.wet); } else if (dk) dk.port.postMessage({ duck: v }); }; // only there once it is used
       let cv, key, timer;
       const load = (q, live) => { const b = impulse(q); if (b === key) return; key = b; const n = ctx.createConvolver(), g = ctx.createGain(); n.normalize = false; n.buffer = b; feed.out.connect(n).connect(g).connect(wide.in); if (cv) { g.gain.value = 0; g.gain.setTargetAtTime(1, ctx.currentTime, 0.05); const o = cv; o.g.gain.setTargetAtTime(0, ctx.currentTime, 0.05); setTimeout(() => { feed.out.disconnect(o.n); o.g.disconnect(); }, 500); } cv = { n, g }; };
-      const set = (q, live) => { setP(ctx, hp.frequency, q.cut, live); wide.set(q.wide / 100, live); m.mix(q.mix, live); };
+      const set = (q, live) => { setP(ctx, hp.frequency, q.cut, live); wide.set(q.wide / 100, live); m.mix(q.mix, live); duck(q.duck || 0); };
       load(p); set(p);
-      return { in: m.i, out: m.out, set: q => { set(q, true); clearTimeout(timer); const c = clone(q); timer = setTimeout(() => load(c), 180); } };
+      return { in: m.i, out: m.out, kill: () => { if (dk) dk.port.postMessage('die'); }, set: q => { set(q, true); clearTimeout(timer); const c = clone(q); timer = setTimeout(() => load(c), 180); } };
     } },
   deess: { name: 'De-esser', about: 'Softens sharp S and T sounds',
     ctl: [ctl('thr', 'Threshold', -60, -6, -32, 'dB'), ctl('freq', 'Above', 3000, 10000, 5800, 'Hz', 100, 1), { ...ctl('range', 'Most cut', 1, 24, 9, 'dB'), plain: true }], make: simpleWorklet('sai-deess') },
@@ -1397,9 +1512,43 @@ const FX = {
     ctl: [ctl('rate', 'Speed', 0.1, 16, 5, 'Hz', 0.1, 1), ctl('depth', 'Depth', 0, 100, 55, '%'), ctl('shape', 'Hardness', 0, 100, 10, '%')], make: simpleWorklet('sai-trem') },
   pan: { name: 'Auto pan', about: 'Moves from side to side',
     ctl: [ctl('rate', 'Speed', 0.05, 10, 0.5, 'Hz', 0.05, 1), ctl('depth', 'Depth', 0, 100, 65, '%'), ctl('shape', 'Hardness', 0, 100, 0, '%')], make: (ctx, p) => simpleWorklet('sai-trem')(ctx, { ...p, pan: true }) },
+  peq: { name: 'Parametric EQ', about: 'Three movable bands and two cuts',
+    ctl: [ctl('cut', 'Low cut', 20, 2000, 20, 'Hz', 1, 1), pick('t1', 'Band 1', [['peak', 'Bell'], ['shelf', 'Low shelf']], 'peak'), ctl('f1', 'Freq 1', 20, 20000, 200, 'Hz', 1, 1), ctl('g1', 'Gain 1', -24, 24, 0, 'dB', 0.5), ctl('w1', 'Width 1', 0.1, 4, 1, 'oct', 0.05, 1), ctl('f2', 'Freq 2', 20, 20000, 1200, 'Hz', 1, 1), ctl('g2', 'Gain 2', -24, 24, 0, 'dB', 0.5), ctl('w2', 'Width 2', 0.1, 4, 1, 'oct', 0.05, 1), pick('t3', 'Band 3', [['peak', 'Bell'], ['shelf', 'High shelf']], 'peak'), ctl('f3', 'Freq 3', 20, 20000, 6000, 'Hz', 1, 1), ctl('g3', 'Gain 3', -24, 24, 0, 'dB', 0.5), ctl('w3', 'Width 3', 0.1, 4, 1, 'oct', 0.05, 1), ctl('top', 'High cut', 500, 20000, 20000, 'Hz', 1, 1)],
+    make(ctx, p) {
+      const f = ['highpass', 'peaking', 'peaking', 'peaking', 'lowpass'].map(type => node(ctx, 'BiquadFilter', { type })); f.reduce((a, b) => a.connect(b));
+      const set = (q, live) => { setP(ctx, f[0].frequency, q.cut, live); setP(ctx, f[4].frequency, q.top, live); f[1].type = q.t1 === 'shelf' ? 'lowshelf' : 'peaking'; f[3].type = q.t3 === 'shelf' ? 'highshelf' : 'peaking'; for (const i of [1, 2, 3]) { setP(ctx, f[i].frequency, q['f' + i], live); setP(ctx, f[i].gain, q['g' + i], live); const w = Math.pow(2, q['w' + i]); setP(ctx, f[i].Q, Math.sqrt(w) / (w - 1), live); } };
+      set(p); return { in: f[0], out: f[4], set: q => set(q, true) };
+    } },
+  amp: { lat: 192 / SR, name: 'Amp and pedals', about: 'Guitar amps, pedals and speaker cabinets',
+    ctl: [pick('kind', 'Type', Object.entries(AMPS).map(([k, a]) => [k, a.n]), 'crunch'), pick('cab', 'Cabinet', Object.entries(CABS).map(([k, c]) => [k, c.n]), 'v412'), pick('mic', 'Mic', [['mid', 'Middle'], ['edge', 'Edge']], 'mid'), ctl('drive', 'Drive', 0, 100, 45, '%'), ctl('bass', 'Bass', -12, 12, 0, 'dB', 0.5), ctl('mid', 'Mid', -12, 12, 0, 'dB', 0.5), ctl('treb', 'Treble', -12, 12, 0, 'dB', 0.5), ctl('pres', 'Presence', -12, 12, 0, 'dB', 0.5), ctl('lvl', 'Level', -24, 6, 0, 'dB', 0.5)],
+    make(ctx, p) {
+      const F = type => node(ctx, 'BiquadFilter', { type }), pre = F('highpass'), push = F('peaking'), sh = node(ctx, 'WaveShaper', { oversample: '4x' }), dc = F('highpass'), tone = [F('lowshelf'), F('peaking'), F('highshelf'), F('peaking')], cab = [F('highpass'), F('peaking'), F('peaking'), F('lowpass'), F('lowpass')], g = ctx.createGain(); dc.frequency.value = 12;
+      tone[0].frequency.value = 140; tone[1].frequency.value = 750; tone[1].Q.value = 0.7; tone[2].frequency.value = 2600; tone[3].frequency.value = 4200; tone[3].Q.value = 0.8; [pre, push, sh, dc, ...tone, ...cab, g].reduce((a, b) => a.connect(b)); let last = '';
+      const set = (q, live) => {
+        const A = AMPS[q.kind] || AMPS.crunch, C = CABS[q.cab] || CABS.none, k = q.kind + q.drive; setP(ctx, pre.frequency, A.tight, live); push.frequency.value = A.at; push.Q.value = 0.6; setP(ctx, push.gain, A.push, live);
+        if (k !== last) { last = k; const c = new Float32Array(4097), f = driveCurve(A.curve, A.from + q.drive * A.amt); for (let n = 0; n < 4097; n++) c[n] = f(n / 2048 - 1); sh.curve = null; sh.curve = c; }
+        ['bass', 'mid', 'treb', 'pres'].forEach((n, i) => setP(ctx, tone[i].gain, q[n], live)); setP(ctx, cab[0].frequency, C.lo, live); setP(ctx, cab[1].frequency, C.f1, live); cab[1].Q.value = 1.1; setP(ctx, cab[1].gain, C.g1, live); setP(ctx, cab[2].frequency, C.f2, live); cab[2].Q.value = 1.4; setP(ctx, cab[2].gain, C.g2 - (q.mic === 'edge' && C.g2 ? 2.5 : 0), live); const hi = C.hi * (q.mic === 'edge' && C.g2 ? 0.72 : 1); setP(ctx, cab[3].frequency, hi, live); setP(ctx, cab[4].frequency, Math.min(20000, hi * 1.15), live); setP(ctx, g.gain, db2(q.lvl + A.out), live);
+      };
+      set(p); return { in: pre, out: g, lat: 192 / SR, set: q => set(q, true) };
+    } },
+  squeal: { name: 'Squeal killer', about: 'Finds a ringing feedback note and cuts it', ctl: [ctl('amt', 'Amount', 0, 100, 60, '%')], make: simpleWorklet('sai-squeal') },
+  wah: { name: 'Auto wah', about: 'A filter that moves with your playing',
+    ctl: [pick('kind', 'Filter', [['low', 'Low-pass'], ['band', 'Wah'], ['high', 'High-pass']], 'band'), pick('dir', 'Moves', [['up', 'Up'], ['down', 'Down']], 'up'), ctl('freq', 'Start', 80, 10000, 420, 'Hz', 1, 1), ctl('res', 'Resonance', 0, 100, 40, '%'), ctl('sens', 'Follow', 0, 100, 60, '%'), ctl('rate', 'Sweep', 0.05, 12, 1, 'Hz', 0.05, 1), ctl('depth', 'Range', 0, 100, 0, '%'), ctl('drive', 'Drive', 0, 100, 0, '%'), ctl('mix', 'Mix', 0, 100, 100, '%')], make: simpleWorklet('sai-wah') },
+  chop: { name: 'Chopper', about: 'Cuts the sound on and off in time',
+    ctl: [pick('time', 'Time', CHOPS, '0.25'), ctl('depth', 'Depth', 0, 100, 100, '%'), ctl('len', 'Length', 10, 90, 50, '%'), ctl('soft', 'Softness', 0, 100, 10, '%')], make: timed('sai-chop', 4) },
+  vib: { name: 'Vibrato', about: 'Pitch that wavers up and down', lat: 384 / SR,
+    ctl: [ctl('rate', 'Speed', 0.5, 12, 5.5, 'Hz', 0.1, 1), ctl('depth', 'Depth', 0, 100, 25, 'ct'), ctl('wide', 'Width', 0, 100, 0, '%')], make: simpleWorklet('sai-vib', 384 / SR) },
+  pitch: { name: 'Pitch shifter', about: 'Adds higher or lower copies of the sound', tail: 0.1,
+    ctl: [ctl('a', 'Voice 1', -24, 24, 12, 'st'), ctl('b', 'Voice 2', -24, 24, 7, 'st'), ctl('two', 'Voice 2 level', 0, 100, 0, '%'), ctl('mix', 'Mix', 0, 100, 35, '%')], make: simpleWorklet('sai-pitch') },
+  shimmer: { name: 'Shimmer', about: 'A dreamy space that climbs in pitch', tail: p => Math.min(14, p.tail * (1 + p.amt / 150)),
+    ctl: [ctl('tail', 'Tail', 0.5, 12, 4, 's', 0.1, 1), ctl('amt', 'Shimmer', 0, 100, 50, '%'), ctl('mod', 'Movement', 0, 100, 35, '%'), ctl('tone', 'Tone', 1500, 14000, 7000, 'Hz', 100, 1), ctl('mix', 'Mix', 0, 100, 25, '%')], make: simpleWorklet('sai-shimmer') },
+  spring: { name: 'Spring reverb', about: 'The splashy tank inside old amps', tail: p => p.tail,
+    ctl: [ctl('tail', 'Tail', 0.4, 5, 1.8, 's', 0.1), ctl('drip', 'Drip', 0, 100, 60, '%'), ctl('tone', 'Tone', 1000, 8000, 4200, 'Hz', 100, 1), ctl('mix', 'Mix', 0, 100, 22, '%')], make: simpleWorklet('sai-spring') },
+  reverse: { name: 'Reverse', about: 'Plays each moment backwards after it', tail: (p, bpm) => 2 * Math.min(3, delaySec(p.time, bpm)),
+    ctl: [pick('time', 'Length', REVS, '1'), ctl('mix', 'Mix', 0, 100, 35, '%')], make: timed('sai-reverse', 3) },
 };
 // how the effects are grouped when you add one
-const FX_GROUPS = [['Tone', ['eq', 'geq', 'drive', 'tape', 'excite', 'lofi']], ['Dynamics', ['comp', 'gate', 'deess', 'multi', 'punch', 'limit']], ['Stereo', ['width', 'dim', 'double', 'chorus']], ['Movement', ['phaser', 'flanger', 'trem', 'pan']], ['Space', ['delay', 'reverb']]];
+const FX_GROUPS = [['Tone', ['eq', 'peq', 'geq', 'drive', 'amp', 'tape', 'excite', 'lofi']], ['Dynamics', ['comp', 'gate', 'deess', 'multi', 'punch', 'limit', 'squeal']], ['Stereo', ['width', 'dim', 'double', 'chorus']], ['Movement', ['phaser', 'flanger', 'vib', 'wah', 'trem', 'pan', 'chop', 'pitch']], ['Space', ['delay', 'reverb', 'shimmer', 'spring', 'reverse']]];
 const fxDefaults = type => Object.fromEntries(FX[type].ctl.map(c => [c.k, c.def]));
 // fills in whatever a preset or an older song leaves out; a short reverb with no space named is a room
 const fxFill = (type, p) => Object.assign(fxDefaults(type), type === 'reverb' && p && !p.kind && p.size <= 1 ? { kind: 'room' } : null, p);
@@ -1409,6 +1558,14 @@ const fxTail = (f, bpm) => { const t = FX[f.type].tail; return typeof t === 'fun
 
 // ready settings for a single effect: anything not named goes back to its default. The graphic EQ has its own shapes.
 const FX_PRESETS = {
+  amp: [['Clean sparkle', { kind: 'clean', cab: 'c212', drive: 25, treb: 2 }], ['Warm tweed', { kind: 'tweed', cab: 'c112', drive: 40 }], ['Classic rock', { kind: 'crunch', cab: 'v412', drive: 55, mid: 2 }], ['Solo', { kind: 'lead', cab: 'v412', drive: 60, mid: 3, pres: 2 }], ['Heavy rhythm', { kind: 'metal', cab: 'm412', drive: 55, bass: 3, mid: -3, treb: 2 }], ['Bass rig', { kind: 'bass', cab: 'b810', drive: 35 }], ['Pedal only', { kind: 'scream', cab: 'none', drive: 45 }]],
+  wah: [['Funky', { kind: 'band', freq: 380, res: 55, sens: 75 }], ['Slow sweep', { kind: 'low', freq: 1200, res: 35, sens: 0, rate: 0.2, depth: 80 }], ['Quack', { kind: 'band', freq: 700, res: 75, sens: 85 }], ['Closing', { kind: 'low', dir: 'down', freq: 6000, res: 30, sens: 60 }]],
+  chop: [['Sixteenths', { time: '0.25' }], ['Eighths', { time: '0.5' }], ['Stutter', { time: '0.125', len: 40 }], ['Gentle pulse', { time: '0.5', depth: 45, soft: 80 }]],
+  pitch: [['Octave up', { a: 12, mix: 30 }], ['Octave down', { a: -12, mix: 35 }], ['Fifth and octave', { a: 7, b: 12, two: 70, mix: 35 }], ['Deep voice', { a: -5, mix: 100 }], ['Chipmunk', { a: 7, mix: 100 }]],
+  vib: [['Gentle', { rate: 5, depth: 15 }], ['Singer', { rate: 5.8, depth: 40 }], ['Warped record', { rate: 0.6, depth: 45 }], ['Wide', { rate: 4, depth: 25, wide: 100 }]],
+  shimmer: [['Halo', { tail: 4, amt: 40, mix: 22 }], ['Angels', { tail: 8, amt: 80, mix: 35 }], ['Soft cloud', { tail: 6, amt: 15, tone: 4000, mix: 28 }]],
+  spring: [['Amp tank', { tail: 1.6, mix: 18 }], ['Surf', { tail: 3, drip: 90, mix: 38 }], ['Dub', { tail: 4.5, drip: 75, tone: 3000, mix: 45 }]],
+  reverse: [['Ghost words', { time: '1', mix: 35 }], ['Backwards only', { time: '1', mix: 100 }], ['Fast flips', { time: '0.25', mix: 50 }]],
   reverb: [['Bathroom', { kind: 'room', size: 0.9, pre: 2, tone: 12500, cut: 250, mix: 30 }], ['Vocal booth', { kind: 'room', size: 0.3, pre: 0, tone: 4500, wide: 70, mix: 12 }], ['Small room', { kind: 'room', size: 0.5, pre: 4, tone: 7000, mix: 20 }], ['Live room', { kind: 'chamber', size: 1.1, pre: 10, tone: 8500, mix: 22 }], ['Pop vocal plate', { kind: 'plate', size: 1.7, pre: 28, tone: 11000, cut: 260, wide: 115, mix: 20 }], ['Bright plate', { kind: 'plate', size: 2.4, pre: 12, tone: 14000, cut: 320, wide: 120, mix: 24 }], ['Echo chamber', { kind: 'chamber', size: 1.9, pre: 22, tone: 6000, mix: 26 }], ['Concert hall', { kind: 'hall', size: 2.4, pre: 24, tone: 7000, mix: 26 }], ['Large hall', { kind: 'hall', size: 4.2, pre: 38, tone: 6000, cut: 200, wide: 115, mix: 32 }], ['Church', { kind: 'cathedral', size: 6, pre: 45, tone: 4200, cut: 160, mix: 38 }], ['Dreamy', { kind: 'cathedral', size: 7.5, pre: 60, tone: 10000, cut: 350, wide: 140, mix: 50 }]],
   delay: [['Slapback', { time: 'slap', style: 'tape', fb: 5, tone: 5000, mix: 24 }], ['Eighth notes', { time: '0.5', fb: 30, mix: 20 }], ['Quarter notes', { time: '1', fb: 32, mix: 20 }], ['Vocal throw', { time: '1', style: 'wide', fb: 38, cut: 300, tone: 5000, duck: 70, mix: 26 }], ['Ping-pong', { time: '0.5', style: 'pong', fb: 48, cut: 200, tone: 6000, mix: 26 }], ['Dotted groove', { time: '0.75', style: 'pong', fb: 38, mix: 24 }], ['Tape echo', { time: '0.75', style: 'tape', fb: 55, cut: 180, tone: 3200, mix: 28 }], ['Long trails', { time: '1', style: 'wide', fb: 66, cut: 220, duck: 40, mix: 28 }]],
   comp: [['Gentle vocal', { style: 'smooth', thr: -24, ratio: 3, att: 10, rel: 160, gain: 3 }], ['Up-front vocal', { thr: -28, ratio: 5, att: 4, rel: 110, gain: 8 }], ['Rap', { thr: -30, ratio: 7, att: 2, rel: 80, gain: 10 }], ['Drum punch', { style: 'punch', thr: -20, ratio: 4, att: 25, rel: 90, gain: 4 }], ['Crushed blend', { style: 'punch', thr: -40, ratio: 12, att: 1, rel: 60, gain: 14, mix: 35 }], ['Steady bass', { thr: -26, ratio: 5, att: 10, rel: 180, gain: 6 }], ['Glue', { style: 'glue', thr: -18, ratio: 2, att: 30, rel: 220, gain: 2 }]],
@@ -1930,7 +2087,7 @@ function peTick() {
 /* ---------- effects panel: chain strip, dials and live displays ---------- */
 let fxAdd = false, fxBrowse = false; const vizzes = new Map(); // one display per effect on screen: {cv, c, f, col, dials}
 
-function setFxParam(c, f, k, v) { f.p[k] = v; fxParam(c, f); const b = document.querySelector(`[data-fxp="${f.id}"] span`); if (b) b.textContent = fxPresetName(f); const z = vizzes.get(f.id); if (z && z.dials[k]) z.dials[k](); }
+function setFxParam(c, f, k, v) { f.p[k] = v; fxParam(c, f); const b = document.querySelector(`[data-fxp="${f.id}"] span`); if (b) b.textContent = fxPresetName(f); const z = vizzes.get(f.id); if (z && z.dials[k]) z.dials[k](); if (z && k === 'time' && z.lay) z.lay(); }
 // f holds the value in f.p[d.k]; set and text are only needed outside the effects (the mixer's pan)
 function dial(c, f, d, col, set = v => setFxParam(c, f, d.k, v), text = v => fmt(v, d)) {
   const mid = d.min < 0 && d.max > 0 ? -d.min / (d.max - d.min) : 0;
@@ -1989,9 +2146,11 @@ function mixBar(c, f, d) {
 }
 function fxBody(c, f) {
   const d = FX[f.type], cvs = h('canvas', { class: 'viz' }), dials = {}, z = { c, f, col: RED, cv: cvs, dials, seen: '' }; vizzes.set(f.id, z); if (!plain(f)) vizTouch(cvs, c, f, z);
-  const md = plain(f) && d.ctl.find(x => x.k === 'mix'), mb = md && mixBar(c, f, md); if (mb) dials.mix = mb[1];
-  const turn = f.type === 'geq' ? [] : d.ctl.filter(x => x.k !== STYLE[f.type] && !(mb && x.k === 'mix')).map(x => { const [e, show] = x.opts ? listDial(c, f, x) : dial(c, f, x, RED); dials[x.k] = show; return e; });
-  return [plain(f) ? (mb ? mb[0] : null) : cvs, turn.length ? h('div', { class: cls('dials', turn.length > (plain(f) ? 3 : 2) && 'zig') }, turn) : null];
+  const many = d.ctl.filter(x => x.k !== STYLE[f.type] && x.k !== 'mix' && x.k !== 'ms').length > 5, md = plain(f) && !many && d.ctl.find(x => x.k === 'mix'), // two rows of knobs leave no room for the Mix slider: there it is a knob
+    mb = md && mixBar(c, f, md); if (mb) dials.mix = mb[1];
+  let free = null; const turn = f.type === 'geq' ? [] : d.ctl.filter(x => x.k !== STYLE[f.type] && !(mb && x.k === 'mix')).map(x => { const [e, show] = x.opts ? listDial(c, f, x) : dial(c, f, x, RED); dials[x.k] = show; if (f.type === 'delay' && x.k === 'ms') free = e; return e; });
+  const box = turn.length ? h('div', {}, turn) : null; z.lay = () => { if (free) free.hidden = f.p.time !== 'ms'; if (!box) return; const n = turn.filter(e => !e.hidden).length; box.className = cls('dials', n > (plain(f) ? 5 : 6) ? 'two' : n > (plain(f) ? 3 : 2) && 'zig'); box.style.setProperty('--n', Math.ceil(n / 2)); }; z.lay(); // the free time only shows when it is in use
+  return [plain(f) ? (mb ? mb[0] : null) : cvs, box];
 }
 const moveKeys = (c, f, i) => e => { const s = e.shiftKey && { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (s && c.fx[i + s]) { e.preventDefault(); e.stopPropagation(); moveFx(c, i, i + s); const n = document.querySelector(`[data-id="${f.id}"]`); (n.querySelector('.dh') || n).focus(); } };
 
@@ -2155,7 +2314,7 @@ function drawOne(vizz) {
   } else if (f.type === 'chorus') {
     const t = playing ? AC.currentTime * p.rate : 0, wv = (s, o) => { line(x => H / 2 + Math.sin((x / w * 2 + t) * 2 * Math.PI + o) * s * p.depth / 100 * (H / 2 - 14)); g.strokeStyle = col; g.globalAlpha = 0.35 + 0.65 * p.mix / 100; g.lineWidth = 2; g.stroke(); g.globalAlpha = 1; }; g.beginPath(); g.moveTo(0, H / 2); g.lineTo(w, H / 2); g.stroke(); wv(1, 0); wv(-1, 0);
   } else if (f.type === 'delay') { // left ear above the line, right ear below
-    const d = delaySec(p.time, P.bpm), S = Math.max(1.2, d * 6), x = t => 14 + t / S * (w - 28), cy = (H - 14) / 2 + 2, R = cy - 8, b = (t, a, k, up, dn) => { const q = Math.max(1.5, a * R); g.fillStyle = k; g.beginPath(); g.roundRect(x(t), cy - (up ? q : 0), 7, (up ? q : 0) + (dn ? q : 0), 3.5); g.fill(); };
+    const d = delayOf(p, P.bpm), S = Math.max(1.2, d * 6), x = t => 14 + t / S * (w - 28), cy = (H - 14) / 2 + 2, R = cy - 8, b = (t, a, k, up, dn) => { const q = Math.max(1.5, a * R); g.fillStyle = k; g.beginPath(); g.roundRect(x(t), cy - (up ? q : 0), 7, (up ? q : 0) + (dn ? q : 0), 3.5); g.fill(); };
     g.fillStyle = TH.w(.1); g.fillRect(14, cy - .5, w - 28, 1); b(0, 1, TH.text, 1, 1); let a = Math.min(1, p.mix / 50);
     for (let i = 1; i * d < S; i++) { const odd = i % 2; if (p.style === 'pong') b(i * d, a, col, odd, !odd); else if (p.style === 'wide') { b(i * d, a, col, 1, 0); b(i * d + 0.05 * S / 6, a, col, 0, 1); } else b(i * d, a, col, 1, 1); a *= p.fb / 100; }
     g.fillStyle = TH.dim; g.textAlign = 'left'; g.fillText('Voice', 14, H - 4); g.textAlign = 'right'; g.fillText(Math.round(d * 1000) + ' ms', w - 14, H - 4);
@@ -2498,17 +2657,20 @@ function exportSheet() {
 const BL_BEATS = { whole: 4, half: 2, quarter: 1, eighth: 0.5, sixteenth: 0.25, thirtysecond: 0.125 };
 function blBeats(n) { const m = /^(whole|half|quarter|eighth|sixteenth|thirty.?second)Note(Triplet|Dotted)?/i.exec(String(n || '')); return m ? BL_BEATS[m[1].toLowerCase().replace(/[^a-z]/g, '')] * (/trip/i.test(m[2] || '') ? 2 / 3 : m[2] ? 1.5 : 1) : null; }
 const blSec = (unit, beats, sec, bpm) => { const b = blBeats(beats); return /beat|sync/i.test(String(unit || '')) && b ? b * 60 / bpm : +sec || (b ? b * 60 / bpm : 0.3); };
-const blTime = (sec, bpm) => DELAYS.map(([k]) => [k, Math.abs(Math.log(delaySec(k, bpm) / Math.max(0.02, sec)))]).sort((a, b) => a[1] - b[1])[0][0];
+const blTime = (sec, bpm) => { const b = DELAYS.find(([k]) => k !== 'slap' && Math.abs(delaySec(k, bpm) / Math.max(0.01, sec) - 1) < 0.012); return b ? { time: b[0] } : { time: 'ms', ms: sec * 1000 }; }; // a note length when it is one, else the exact time
+const blNote = (list, sec, bpm) => list.map(([k]) => [k, Math.abs(Math.log(delaySec(k, bpm) / Math.max(0.02, sec)))]).sort((a, b) => a[1] - b[1])[0][0];
 const blWet = (wet, dry = 1) => { const r = wet / Math.max(0.01, dry); return r <= 1 ? 50 * r : 100 - 50 / r; }, blMix = w => blWet(w, 1 - Math.min(0.99, w)); // our Mix keeps the clean sound full up to the middle
 const blLift = (thr, ratio) => 0.6 * Math.max(0, -thr) * (1 - 1 / Math.max(1, ratio)); // browsers' own compressor makes up this much
-const blPeaks = l => { const g = {}; GEQ.forEach((f, i) => { g['b' + i] = l.reduce((n, [hz, db, oct]) => n + db * Math.exp(-Math.pow(Math.log2(f / hz) / Math.max(0.5, oct), 2)), 0); }); return g; };
-const blEcho = (p, bpm, sec, o) => [['delay', { time: blTime(sec, bpm), ...o }]];
+const blEcho = (p, bpm, sec, o) => [['delay', { ...blTime(sec, bpm), ...o }]];
 const BL = {
   expGate: p => ({ ok: [['gate', { thr: p.threshold, rel: p.release * 1000 }]] }),
   bossGE7: p => ({ ok: [['geq', { b1: (p.gainAt100Hz || 0) * 0.4, b2: p.gainAt100Hz, b3: p.gainAt200Hz, b4: p.gainAt400Hz, b5: p.gainAt800Hz, b6: p.gainAt1600Hz, b7: p.gainAt3200Hz, b8: p.gainAt6400Hz, b9: (p.gainAt6400Hz || 0) * 0.4 }]], trim: p.level }),
-  threeBandEq: p => ({ ok: [['eq', { low: p.lowGain, midf: p.midFreq, mid: p.midGain, high: p.highGain }]] }),
-  visualEq: p => { const l = [], o = {}; for (let i = 0; i < 12; i++) { const f = +p[`filter${i}Freq`], g = +p[`filter${i}Gain`] || 0, ty = String(p[`filter${i}Type`]); if (!f || String(p[`filter${i}Active`]) === 'false') continue; if (/high.?pass|hpf|low.?cut/i.test(ty)) o.cut = f; else if (/low.?pass|lpf|high.?cut/i.test(ty)) o.top = f; else if (/low.?shelf/i.test(ty)) for (const h of GEQ) h <= f && l.push([h, g, 0.5]); else if (/high.?shelf/i.test(ty)) for (const h of GEQ) h >= f && l.push([h, g, 0.5]); else l.push([f, g, +p[`filter${i}Bandwidth`] || 1]); } return { near: [...(l.some(x => x[1]) ? [['geq', blPeaks(l)]] : []), ...(o.cut || o.top ? [['eq', o]] : [])] }; },
-  filter: p => { const f = p.frequency, g = p.gain || 0, k = String(p.filterType); return { ok: [['eq', /high.?pass|hpf/i.test(k) ? { cut: f } : /low.?pass|lpf/i.test(k) ? { top: f } : /band/i.test(k) ? { cut: f * 0.7, top: f * 1.4 } : /low.?shelf/i.test(k) ? { low: g } : /high.?shelf/i.test(k) ? { high: g } : { midf: f, mid: g }]] }; },
+  threeBandEq: p => ({ ok: [['peq', { t1: 'shelf', f1: p.lowFreq || 220, g1: p.lowGain, f2: p.midFreq, g2: p.midGain, w2: 1.4 / (p.midQ || 1), t3: 'shelf', f3: p.highFreq || 7000, g3: p.highGain }]] }),
+  visualEq: p => { // its bands go into as many parametric EQs as they need
+    const o = {}, l = []; for (let i = 0; i < 12; i++) { const f = +p[`filter${i}Freq`], g = +p[`filter${i}Gain`] || 0, ty = String(p[`filter${i}Type`]); if (!f || String(p[`filter${i}Active`]) === 'false') continue; if (/high.?pass|hpf|low.?cut/i.test(ty)) o.cut = f; else if (/low.?pass|lpf|high.?cut/i.test(ty)) o.top = f; else if (g) l.push({ f, g, w: +p[`filter${i}Bandwidth`] || 1, k: /low.?shelf/i.test(ty) ? 'lo' : /high.?shelf/i.test(ty) ? 'hi' : 'pk' }); }
+    const sets = [], put = b => { let q = sets.find(q => b.k === 'lo' ? !q[1] : b.k === 'hi' ? !q[3] : [2, 1, 3].some(n => !q[n])); if (!q) sets.push(q = {}); q[b.k === 'lo' ? 1 : b.k === 'hi' ? 3 : [2, 1, 3].find(n => !q[n])] = b; }; l.filter(b => b.k !== 'pk').forEach(put); l.filter(b => b.k === 'pk').forEach(put); if (!sets.length) sets.push({});
+    return { ok: sets.map((q, i) => { const x = i ? {} : { ...o }; for (const n in q) { x['f' + n] = q[n].f; x['g' + n] = q[n].g; x['w' + n] = q[n].w; if (n !== '2') x['t' + n] = q[n].k === 'pk' ? 'peak' : 'shelf'; } return ['peq', x]; }) }; },
+  filter: p => { const f = p.frequency, g = p.gain || 0, k = String(p.filterType), w = clamp(1.4 / Math.max(0.35, p.q || 0.7), 0.1, 4); return { ok: [['peq', /high.?pass|hpf/i.test(k) ? { cut: f } : /low.?pass|lpf/i.test(k) ? { top: f } : /band/i.test(k) ? { cut: f * Math.pow(2, -w / 2), top: f * Math.pow(2, w / 2) } : /low.?shelf/i.test(k) ? { t1: 'shelf', f1: f, g1: g } : /high.?shelf/i.test(k) ? { t3: 'shelf', f3: f, g3: g } : { f2: f, g2: g, w2: w }]] }; },
   compressor: p => ({ ok: [['comp', { thr: p.threshold, ratio: p.ratio, att: p.attack * 1000, rel: p.release * 1000, gain: blLift(p.threshold, p.ratio) }]] }),
   backCompr: p => ({ near: [['comp', { style: 'glue', thr: p.threshold - 28, ratio: p.ratio, att: p.attack * 1000, rel: p.release * 1000, gain: p.makeupGain }]] }),
   la2aCompr: p => ({ near: [['comp', { style: 'smooth', thr: -8 - p.threshold * 0.7, ratio: p.mode === 'limit' ? 10 : 3, att: 10, rel: 300, gain: p.makeupGain }]] }),
@@ -2527,25 +2689,46 @@ const BL = {
   simpleStudioReverb: p => ({ near: [['reverb', { kind: p.size < 3 ? 'room' : p.size < 7 ? 'chamber' : 'hall', size: 0.4 + p.size * 0.38, tone: 2500 + p.color * 1050, mix: p.mix * 3.2 }]] }),
   reverbHybrid: p => ({ near: [['reverb', { ...blSpace(p.irType), size: 0.4 + p.roomSize * 0.4, tone: p.dampening, wide: 40 + p.spread * 12, mix: blMix(p.dryWetMix) }]] }),
   univerb: p => ({ near: [['reverb', { ...blSpace(p.irType), mix: blMix(p.dryWetMix) }]] }),
-  springReverb2: p => ({ near: [['reverb', { kind: 'plate', size: { short: 0.9, medium: 1.6, long: 2.6 }[p.mode] || 1.6, tone: 5000, mix: p.intensity * 0.45 }]] }),
+  springReverb2: p => ({ ok: [['spring', { tail: { short: 1, medium: 1.9, long: 3.4 }[p.mode] || 1.9, mix: p.intensity * 0.5 }]] }),
   oneKnobRoom: p => ({ near: [['reverb', { kind: 'room', size: 0.5, mix: p.intensity * 0.3 }]] }),
   dimensionD: p => ({ ok: [['dim', { mode: String(clamp(+p.preset || 2, 1, 4)) }]] }),
   chorus: p => ({ ok: [['chorus', { rate: p.rate, depth: p.depth * 100, mix: 45 }]] }), bossCE5: p => ({ near: [['chorus', { rate: p.speed, depth: p.depth * 10, mix: p.wet * 6 }]] }),
-  bossVB2: p => ({ near: [['chorus', { rate: p.speed, depth: p.amount, wide: 0, mix: 100 }]] }),
+  bossVB2: p => ({ ok: [['vib', { rate: p.speed, depth: p.amount }]] }),
   phaser: p => ({ ok: [['phaser', { rate: p.rate }]] }), ehSmallStone: p => ({ near: [['phaser', { rate: p.speed * 0.2, fb: p.resonance === 'high' ? 65 : 25 }]] }),
   tremolo: p => ({ ok: [['trem', { rate: p.rate, depth: p.depth * 100 }]] }),
   autoPan: (p, b) => ({ ok: [['pan', { rate: /beat/i.test(p.rateUnitSelection) && blBeats(p.rateBeats) ? b / 60 / blBeats(p.rateBeats) : p.rateHz, depth: p.spread * 100 }]] }),
   overdrive: p => ({ near: [['drive', { kind: 'tube', amt: p.amount * 10, tone: p.tone }]] }),
-  tubeScreamer: p => ({ near: [['drive', { kind: 'tube', amt: 12 + p.drive * 7, tone: 2500 + (p.tone ?? 5) * 700 }]] }),
-  bossBD2: p => ({ near: [['drive', { kind: 'crunch', amt: 8 + p.drive * 7, tone: 8000 }]] }),
-  genericAmp: p => ({ near: [['drive', { kind: 'crunch', amt: p.drive * 7, tone: 5200, lvl: -5 }], ['eq', { cut: 80, low: ((p.bass ?? 5) - 5) * 1.8, midf: 800, mid: ((p.mid ?? 5) - 5) * 1.8, high: ((p.treble ?? 5) - 5) * 1.8 }]] }),
-  guitarCab: () => ({ near: [['eq', { cut: 85, midf: 2800, mid: 3, top: 5200 }]] }),
+  tubeScreamer: p => ({ ok: [['amp', { kind: 'scream', cab: 'none', drive: p.drive * 10, treb: ((p.tone ?? 5) - 5) * 1.6, mid: ((p.mid ?? 5) - 5) * 1.4, lvl: ((p.level ?? 6) - 6) * 1.2 }]] }),
+  bossBD2: p => ({ ok: [['amp', { kind: 'blues', cab: 'none', drive: p.drive * 10, mid: ((p.mid ?? 5) - 5) * 1.2, treb: ((p.tone ?? 5) - 5) * 1.6, lvl: ((p.level ?? 6) - 6) * 1.2 }]] }),
+  genericAmp: p => { const n = String(p.staticModel || p.model || p.irType || ''), k = /bass|ampeg|svt/i.test(n) ? ['bass', 'b810'] : /rect|mesa|5150|metal|engl|soldano|diezel/i.test(n) ? ['metal', 'm412'] : /tweed|deluxe|champ/i.test(n) ? ['tweed', 'c112'] : /twin|clean|jazz|jc|ac30|vox/i.test(n) ? ['clean', 'c212'] : /lead|jcm|high/i.test(n) ? ['lead', 'v412'] : ['crunch', 'v412'], t = v => ((v ?? 5) - 5) * 2; return { near: [['amp', { kind: k[0], cab: p.irType ? k[1] : 'none', drive: (p.drive ?? p.gain ?? 5) * 10, bass: t(p.bass), mid: t(p.mid), treb: t(p.treble), pres: t(p.presence) }]] }; },
+  guitarCab: p => { const n = String(p.cabModel || p.irType || ''); return { near: [['amp', { kind: 'clean', drive: 0, cab: /8x10|ampeg|bass|15/i.test(n) ? 'b810' : /mesa|rect|modern/i.test(n) ? 'm412' : /4x12/i.test(n) ? 'v412' : /1x12|tweed|champ/i.test(n) ? 'c112' : 'c212', mic: /off/i.test(p.micPosition) ? 'edge' : 'mid' }]] }; },
   tapeSimulator: p => ({ near: [['tape', { drive: p.drive * 20, tone: 5000 + (p.speed || 19) * 330, wob: (p.wow || 0) * 0.5 }]], trim: p.level }),
   lofi: p => ({ ok: [['lofi', { bits: p.bitDepth, rate: 48000 / Math.max(1, p.downsample), mix: p.dryWetMix * 100 }]] }),
   enhancer: p => ({ near: [p.mode === 'warm' ? ['tape', { drive: 20 + p.dryWetMix * 60, tone: 15000, wob: 0 }] : ['excite', { amt: p.dryWetMix * 80 }]] }), exciter: p => ({ near: [['excite', { freq: p.tune, amt: p.harmonics }]] }),
   stereoSpreader: p => ({ near: [['width', { width: 100 + (p.upperIntensity || 0) * 60, spread: (p.upperIntensity || 0) * 40 }]] }),
-  pitchShifter: p => p.mix >= 0.95 ? { ok: [], semi: p.shift } : null,
+  pitchShifter: p => Math.abs(p.shift || 0) < 0.01 ? { ok: [] } : { ok: [['pitch', { a: p.shift, two: 0, mix: p.mix >= 0.99 ? 100 : blMix(p.mix) }]] },
+  multiShifter: p => { const n = Object.keys(p).filter(k => /shift|semi|pitch|interval/i.test(k) && isFinite(p[k]) && Math.abs(p[k]) >= 1 && Math.abs(p[k]) <= 24).map(k => +p[k]); return { near: [['pitch', { a: n[0] ?? 12, b: n[1] ?? 7, two: n.length > 1 ? 80 : 0, mix: blMix(blAny(p, /mix|wet/i, 0.4)) }]] }; },
+  autoWah: p => ({ ok: [['wah', { kind: blKind(p.mode), dir: p.polarity === 'negative' ? 'down' : 'up', freq: 80 * Math.pow(40, (p.filter ?? 20) / 100), sens: p.sensitivity, rate: p.speed, depth: p.depth, res: 40 }]] }),
+  autoFilter: (p, b) => ({ ok: [['wah', { kind: blKind(p.filterType), freq: p.frequency, res: (p.resonance || 0) * 9, sens: (p.sensitivity || 0) * 10, drive: (p.drive || 0) * 9, rate: 1 / Math.max(0.05, /sync/i.test(p.lfoRateUnitSelection) ? blSec('beats', p.syncLfoRate, 0, b) : 1 / (p.lfoRate || 1)), depth: (p.lfoDepth || 0) * 100 }]] }),
+  antiSqueal: p => ({ ok: [['squeal', { amt: p.amount * 100 }]] }),
+  reverser: (p, b) => ({ ok: [['reverse', { time: blNote(REVS, blSec(p.intervalUnitSelection, p.intervalTimeBeats, p.intervalTimeSec, b), b), mix: blMix(p.dryWetMix) }]] }),
 };
+const blKind = k => /band|bpf/i.test(k) ? 'band' : /high|hpf/i.test(k) ? 'high' : 'low';
+// the first setting whose name fits, brought to 0..1
+const blAny = (p, re, def) => { const k = Object.keys(p).find(k => re.test(k) && isFinite(p[k]) && typeof p[k] === 'number'); if (!k) return def; const v = Math.abs(p[k]); return v <= 1 ? v : v <= 10 ? v / 10 : Math.min(1, v / 100); };
+/* Effects BandLab has that aren't in the catalogue: matched by what they are called, with whatever settings can be recognised. */
+const BL_GUESS = [
+  [/shimmer/i, p => [['shimmer', { tail: 1 + 9 * blAny(p, /tail|decay|size/i, 0.4), mod: 100 * blAny(p, /mod/i, 0.35), mix: blMix(blAny(p, /mix|wet|intens/i, 0.3)) }]]],
+  [/gater|chopper|stutter/i, (p, b) => { const k = Object.keys(p).find(k => typeof p[k] === 'string' && blBeats(p[k])); return [['chop', { time: blNote(CHOPS, k ? blBeats(p[k]) * 60 / b : 15 / b, b), depth: 100 * blAny(p, /depth|amount|mix/i, 1) }]]; }],
+  [/shaper|transient/i, p => { const n = re => { const k = Object.keys(p).find(k => re.test(k) && isFinite(p[k])); return k ? clamp(Math.abs(p[k]) <= 1 ? p[k] * 100 : p[k], -100, 100) : 0; }; return [['punch', { att: n(/trans|attack/i), sus: n(/sus/i) }]]; }],
+  [/oneKnob.*bright|brighter/i, p => { const a = blAny(p, /./, 0.5); return [['peq', { t3: 'shelf', f3: 6000, g3: a * 8 }], ['excite', { amt: a * 35 }]]; }], [/oneKnob.*echo/i, p => [['delay', { time: '0.5', fb: 30, cut: 250, duck: 50, mix: blAny(p, /./, 0.5) * 45 }]]],
+  [/oneKnob.*(punch|tight)/i, p => { const a = blAny(p, /./, 0.5); return [['comp', { style: 'punch', thr: -12 - a * 16, ratio: 4, att: 20, rel: 90, gain: a * 7 }], ['punch', { att: a * 45 }]]; }], [/toast|warm/i, p => [['tape', { drive: 15 + blAny(p, /./, 0.5) * 60, wob: 0, tone: 14000 }]]], [/oneKnob.*bass/i, p => [['peq', { t1: 'shelf', f1: 160, g1: blAny(p, /./, 0.5) * 9 }]]],
+  [/level?ler/i, p => { const a = blAny(p, /./, 0.5); return [['comp', { style: 'smooth', thr: -14 - a * 20, ratio: 3.5, att: 10, rel: 220, gain: a * 9 }]]; }], [/dirt/i, p => [['drive', { kind: 'tube', amt: blAny(p, /./, 0.5) * 75 }]]],
+  [/spring/i, p => [['spring', { mix: blMix(blAny(p, /mix|wet|intens/i, 0.25)) }]]], [/verb|room|hall|plate|space/i, p => [['reverb', { ...blSpace(JSON.stringify(p)), duck: /duck/i.test(Object.keys(p).join()) ? 100 * blAny(p, /duck|amount/i, 0) : 0, mix: blMix(blAny(p, /mix|wet|intens/i, 0.25)) }]]],
+  [/delay|echo/i, p => [['delay', { fb: 100 * blAny(p, /feed|regen|repeat/i, 0.3), mix: blMix(blAny(p, /mix|wet/i, 0.25)) }]]], [/flang/i, p => [['flanger', { depth: 100 * blAny(p, /depth|amount/i, 0.6), fb: 90 * blAny(p, /feed|reson/i, 0.45) }]]], [/chorus|ensemble/i, () => [['chorus', {}]]], [/phas/i, () => [['phaser', {}]]], [/vibrat/i, () => [['vib', {}]]], [/trem/i, () => [['trem', {}]]], [/wah|filter/i, () => [['wah', {}]]],
+  [/crush|bandit|lofi|bit/i, p => [['lofi', { bits: isFinite(p.bitDepth) ? p.bitDepth : 9, mix: 100 * blAny(p, /mix|wet/i, 1) }]]], [/octav|shifter|harmon/i, p => [['pitch', { a: 12, b: -12, two: 60, mix: blMix(blAny(p, /mix|wet/i, 0.35)) }]]], [/amp|head/i, () => [['amp', {}]]], [/cab/i, () => [['amp', { kind: 'clean', drive: 0 }]]],
+  [/fuzz|muff/i, p => [['amp', { kind: 'fuzz', cab: 'none', drive: 100 * blAny(p, /drive|gain|fuzz|sustain/i, 0.5) }]]], [/drive|distort|scream|satur|pedal/i, p => [['drive', { kind: 'crunch', amt: 100 * blAny(p, /drive|gain|amount|dist/i, 0.4) }]]], [/limit|maxim/i, () => [['limit', {}]]], [/compr|opto|la2a|1176/i, () => [['comp', {}]]], [/gate|denois|noise/i, () => [['gate', {}]]], [/esser/i, () => [['deess', {}]]], [/eq/i, () => []], [/widen|spread|stereo/i, () => [['width', {}]]], [/double/i, () => [['double', {}]]], [/pan/i, () => [['pan', {}]]], [/excit|enhanc/i, () => [['excite', {}]]], [/tape/i, () => [['tape', {}]]],
+];
 Object.assign(BL, { ddelayPlus2: BL.ddelayPlus, tubeScreamer2: BL.tubeScreamer, guitarAmp: BL.genericAmp, cabinet: BL.guitarCab });
 function blSpace(n) { n = String(n || ''); const long = /long|large|big/i.test(n), s = /plate/i.test(n) ? ['plate', 1.6] : /booth|closet|vocal/i.test(n) ? ['room', 0.35] : /church|cathedral|minster|abbey/i.test(n) ? ['cathedral', 5] : /stair|chamber|tunnel/i.test(n) ? ['chamber', 1.6] : /room|class|studio|drum/i.test(n) ? ['room', 0.7] : ['hall', 1.8]; return { kind: s[0], size: s[1] * (long ? 1.5 : 1) }; }
 const BL_NAMES = { expGate: 'Noise gate', bossGE7: 'GE-7 EQ', threeBandEq: '3-band EQ', visualEq: 'Visual EQ', filter: 'Filter', compressor: 'Compressor', backCompr: 'Bus compressor', la2aCompr: 'LA-2A style compressor', compr1176: '1176 style compressor', rossCompr: 'Ross style compressor', compander: 'Compander', multibandComp2: 'Multiband compressor', deEsser: 'De-esser', ddelay: 'Delay', ddelayPlus: 'Delay', ddelayPlus2: 'Delay', beatSyncDelay2: 'Beat delay', pingpongDelay: 'Ping-pong delay', delay: 'Delay', simpleStudioReverb: 'Studio reverb', reverbHybrid: 'Hybrid reverb', univerb: 'Reverb', springReverb2: 'Spring reverb', oneKnobRoom: 'Room', dimensionD: 'Dimension', bossCE5: 'CE-5 chorus', bossVB2: 'VB-2 vibrato', ehSmallStone: 'Phaser', autoPan: 'Auto pan', tapeSimulator: 'Tape', genericAmp: 'Guitar amp', guitarAmp: 'Guitar amp', guitarCab: 'Guitar cabinet', cabinet: 'Cabinet', pitchShifter: 'Pitch shifter', multiShifter: 'Multi shifter', autoWah: 'Auto wah', autoFilter: 'Auto filter', antiSqueal: 'Anti-squeal', stereoSpreader: 'Stereo spreader', gain2: 'Gain', reverser: 'Reverser', cleanLimiter: 'Limiter', masteringLimiter: 'Limiter' };
@@ -2553,12 +2736,12 @@ const blName = s => BL_NAMES[s] || String(s || 'Unknown').replace(/([a-z])([A-Z0
 const blFit = (type, p) => { const o = {}; for (const c of FX[type].ctl) { const v = p[c.k]; if (v == null || (!c.opts && !isFinite(v))) continue; o[c.k] = c.opts ? (c.opts.some(x => String(x[0]) === String(v)) ? v : c.def) : +clamp(Math.round(v / c.step) * c.step, c.min, c.max).toFixed(3); } return newFx(type, o); }; // every knob inside its range
 // -> {fx, trim, semi, ok, near, none}
 function blChain(list, bpm) {
-  const r = { fx: [], trim: 0, semi: 0, ok: [], near: [], none: [] };
+  const r = { fx: [], trim: 0, semi: 0, ok: [], near: [], none: [], odd: [] };
   for (const e of list || []) {
-    let m = null; try { m = BL[e.slug] && BL[e.slug](e.params || {}, bpm); } catch (x) { log('bandlab ' + e.slug + ' ' + x.message); }
+    let m = null; try { if (BL[e.slug]) m = BL[e.slug](e.params || {}, bpm); else { const q = BL_GUESS.find(x => x[0].test(e.slug || '')), l = q && q[1](e.params || {}, bpm); if (l && l.length) m = { near: l, guess: true }; } if (!BL[e.slug]) r.odd.push(e.slug); } catch (x) { log('bandlab ' + e.slug + ' ' + x.message); }
     if (!m) { if (!e.bypass) r.none.push(blName(e.slug)); continue; }
     const l = (m.ok || m.near).map(([k, p]) => blFit(k, p)); l.forEach(f => { f.on = !e.bypass; }); r.fx.push(...l); if (e.bypass) continue;
-    r.trim += +m.trim || 0; r.semi += +m.semi || 0; (m.ok ? r.ok : r.near).push(blName(e.slug)); if (Object.values(e.automation || {}).some(a => Array.isArray(a) && a.length)) r.moves = true;
+    r.trim += +m.trim || 0; r.semi += +m.semi || 0; (m.ok ? r.ok : r.near).push(blName(e.slug) + (m.guess ? ' (guessed)' : '')); if (Object.values(e.automation || {}).some(a => Array.isArray(a) && a.length)) r.moves = true;
   }
   return r;
 }
@@ -2577,7 +2760,7 @@ async function bandlabSong(d) {
   const bpm = clamp(Math.round(+d.bpm || 120), 30, 300), p = newProject(String(d.name || 'BandLab song').slice(0, 40)), rep = [], ids = {}, blobs = {}; p.bpm = bpm; p.beats = clamp(+d.beats || 4, 2, 12); p.tracks = [];
   for (const f of d.files) { blobs[f.id] = new Blob([f.buffer], { type: f.mime || 'audio/mp4' }); ids[f.id] = uid(); await DB.put('takes', { id: ids[f.id], kind: 'file', blob: blobs[f.id], name: f.name || 'BandLab', made: Date.now() }); }
   for (const [n, s] of d.tracks.entries()) {
-    veil('Bringing in ' + s.name, n / d.tracks.length); const t = newTrack(String(s.name || 'Track ' + (n + 1)).slice(0, 24), TAPES[n % TAPES.length]), c = blChain(s.baked ? [] : s.effects, bpm), note = { name: t.name, ok: c.ok, near: c.near, none: c.none, more: [] };
+    veil('Bringing in ' + s.name, n / d.tracks.length); const t = newTrack(String(s.name || 'Track ' + (n + 1)).slice(0, 24), TAPES[n % TAPES.length]), c = blChain(s.baked ? [] : s.effects, bpm), note = { name: t.name, ok: c.ok, near: c.near, none: c.none, more: [], odd: c.odd };
     const tune = s.baked ? null : blTune(s.autoPitch); if (tune) { (tune.same ? note.ok : note.near).unshift('AutoPitch'); delete tune.same; t.tune = tune; }
     for (const a of s.baked ? [] : s.sends || []) if (a.level > 0.01) { c.fx.push(blFit('reverb', { kind: 'hall', size: 1.8, mix: clamp(a.level, 0, 1) * 30 })); note.near.push('Shared reverb'); }
     const semis = s.clips.map(x => Math.round(+x.pitch || 0)), most = semis.length ? semis.slice().sort((a, b) => semis.filter(v => v === b).length - semis.filter(v => v === a).length)[0] : 0; if (semis.some(v => v !== most)) note.more.push('Some clips had their own pitch');
@@ -2739,7 +2922,7 @@ function fxParam(t, f) { save(); thaw(t); const g = graphs.get(t.id), n = g && g
 const baked = new Map(); let bakeT, baking = false, icing = null;
 const BAKE_MAX = (navigator.deviceMemory && navigator.deviceMemory <= 4) || matchMedia('(pointer:coarse)').matches ? 160e6 : 700e6;
 const liveFx = t => t.fxOn ? t.fx.filter(f => f.on) : [];
-const bakeKey = t => JSON.stringify([activeFx(t).map(f => [f.type, f.p]), liveFx(t).some(f => f.type === 'delay') ? P.bpm : 0, t.clips.map(c => [c.take, c.start, c.offset, c.dur, c.gain, c.fi, c.fo, tnKey(c, t)])]);
+const bakeKey = t => JSON.stringify([activeFx(t).map(f => [f.type, f.p]), liveFx(t).some(f => ['delay', 'chop', 'reverse'].includes(f.type)) ? P.bpm : 0, t.clips.map(c => [c.take, c.start, c.offset, c.dur, c.gain, c.fi, c.fo, tnKey(c, t)])]);
 const tailOf = t => liveFx(t).reduce((n, f) => n + fxTail(f, P.bpm), 0.15);
 const isBaked = t => { const b = baked.get(t.id); return !!b && b.key === bakeKey(t); };
 const useBaked = t => ice.has(t.id) ? !(rec && rec.track === t.id) && activeFx(t).length > 0 && isBaked(t) : !(rec && rec.track === t.id) && !((isOpen('fx') || isOpen('tune')) && chan() === t) && !(P.loop.on && !rec && liveFx(t).some(f => FX[f.type].tail)) && activeFx(t).length > 0 && isBaked(t);
@@ -2757,7 +2940,7 @@ function meltAll() { if (!ice.size) return; for (const id of ice) baked.delete(i
 const iced = t => h('div', { class: 'iced' }, ico('freeze'), h('b', {}, t.name + ' is frozen'), h('p', {}, 'Its effects are already mixed into the sound, so your device has less to do. Unfreeze it to change them.'), btn('Unfreeze', () => freeze([t], false)));
 // clips close enough to share an echo are rendered together. `sig` leaves out where the group sits in the song, so a group that only moved keeps its render
 function groupsOf(t) {
-  const tail = tailOf(t), out = [], fx = JSON.stringify([activeFx(t).map(f => [f.type, f.p]), liveFx(t).some(f => f.type === 'delay') ? P.bpm : 0]), n = x => Math.round(x * 1e5);
+  const tail = tailOf(t), out = [], fx = JSON.stringify([activeFx(t).map(f => [f.type, f.p]), liveFx(t).some(f => ['delay', 'chop', 'reverse'].includes(f.type)) ? P.bpm : 0]), n = x => Math.round(x * 1e5);
   for (const c of clone(t.clips).sort((a, b) => a.start - b.start)) { const g = out[out.length - 1]; if (g && c.start < g.end + tail) { g.clips.push(c); g.end = Math.max(g.end, c.start + c.dur); } else out.push({ start: c.start, end: c.start + c.dur, clips: [c] }); }
   for (const g of out) g.sig = fx + JSON.stringify(g.clips.map(c => [c.take, n(c.start - g.start), n(c.offset), n(c.dur), c.gain, c.fi, c.fo, tnKey(c, t)]));
   return out;
@@ -3597,7 +3780,8 @@ const SHEETS = {
     const r = blRep || { name: '', rep: [] }, line = (c, n, l) => l.length ? h('small', { class: c }, h('b', {}, n), ' ' + [...new Set(l)].join(', ')) : null;
     return [title('From BandLab'), h('p', { class: 'note' }, r.name + ' is in, with ' + P.tracks.length + (P.tracks.length === 1 ? ' track' : ' tracks') + '. BandLab\u2019s effects are its own, so these are the nearest settings here. Listen and adjust.'),
       h('div', { class: 'blr' }, r.rep.map(t => h('div', {}, h('b', {}, t.name), line('ok', 'Matched', t.ok), line('near', 'Close', t.near), line('none', 'No match', t.none), line('', 'Note', t.more), !t.ok.length && !t.near.length && !t.none.length && !t.more.length ? h('small', {}, 'No effects') : null))),
-      h('div', { class: 'acts' }, btn('Got it', () => sheet(null)))];
+      h('p', { class: 'note' }, r.rep.some(t => (t.odd || []).length) ? 'Some effects were new to SaiTracks. Copy the details and send them along, so they can be matched properly.' : 'If something sounds off, copy the details: they hold BandLab\u2019s exact settings.'),
+      h('div', { class: 'acts' }, btn('Got it', () => sheet(null)), btn('Copy details', () => { const t = JSON.stringify({ song: P.name, bpm: P.bpm, tracks: P.tracks.filter(t => t.bl).map(t => ({ name: t.name, ...t.bl })) }); navigator.clipboard.writeText(t).then(() => toast('Copied. Paste it wherever you need it.'), () => toast('Copying isn\u2019t allowed here.')); }, 'q'))];
   },
   freeze() {
     const can = P.tracks.filter(iceable), all = can.length > 0 && can.every(t => ice.has(t.id)), say = t => ({ frozen: 'Frozen', busy: icing && icing !== t.id ? 'Waiting' : 'Freezing\u2026' })[iceState(t)] || (!t.clips.length ? 'Empty' : iceable(t) ? activeFx(t).length + (activeFx(t).length === 1 ? ' effect' : ' effects') : 'No effects');
