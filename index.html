@@ -510,6 +510,19 @@ body:not(.desk) #tabs:has(>#clipBar:not([hidden]):not(.bye))>button{visibility:h
 #app:has(>#toasts>div)>#clock{opacity:0}body.lyr #app>#toasts,#app:has(>#sheet:is([data-name=song],[data-name=notes]):not([hidden]))>#toasts{grid-row:4}body.lyr #app:has(>#toasts>div)>#clock{opacity:1}
 #job{position:relative;font:600 12px/16px Inter;color:var(--text);padding-bottom:4px;min-width:66px;text-align:left}#job b{font-weight:600}#job[hidden]{display:none}#job:before,#job:after{content:"";position:absolute;left:0;bottom:0;height:3px;border-radius:2px;width:100%;background:var(--line)}#job:after{width:var(--p,0%);background:var(--accent)}
 .desk #clock:has(>#job:not([hidden]))>#tBpm{display:none}.desk #job{min-width:0;width:62px}
+/* the dashboard being built after the logo: --d is when each piece starts */
+#home.held .wrapin{visibility:hidden}#home.held *,#home.build .wrapin>*,#home.build .song{animation:none!important}
+#home.build{--o:cubic-bezier(.2,.9,.25,1);--pop:cubic-bezier(.3,1.7,.5,1)}
+#home.build .last{--d:110ms}#home.build .start{--d:180ms}#home.build .start:nth-child(2){--d:250ms}#home.build .start:nth-child(3){--d:320ms}#home.build .song{--d:calc(290ms + var(--i)*55ms)}
+#home.build :is(.last,.start,.song){position:relative;animation:bdPlate .34s var(--o) var(--d) backwards!important}
+#home.build :is(.last,.start,.song):before{content:"";position:absolute;inset:0;border:1.5px solid var(--accent);border-radius:inherit;pointer-events:none;opacity:0;animation:bdFrame .52s linear var(--d)}
+#home.build .song:after{content:"";position:absolute;inset:3px 0;border-radius:inherit;background:var(--g3);pointer-events:none;opacity:0;z-index:-1;animation:bdFrame .5s linear var(--d)}#home.build .song{z-index:0}
+#home.build .logo{animation:bdPop .34s var(--pop) backwards!important}#home.build .brand b{animation:bdWrite .3s var(--o) 70ms backwards!important}#home.build header button{animation:bdPop .32s var(--pop) 130ms backwards!important}#home.build header button:nth-of-type(2){animation-delay:180ms!important}#home.build header button:nth-of-type(3){animation-delay:230ms!important}
+#home.build .wrapin>:is(h1,h2){animation:bdWrite .32s var(--o) 230ms backwards!important}#home.build .wrapin>h1{animation-delay:90ms!important}
+#home.build :is(.last,.song) .cover,#home.build .start i{animation:bdPop .36s var(--pop) calc(var(--d) + 130ms) backwards!important}
+#home.build :is(.last>span,.start>span,.st)>*{animation:bdWrite .28s var(--o) calc(var(--d) + 190ms) backwards!important}#home.build :is(.last>span,.start>span,.st)>:nth-child(2){animation-delay:calc(var(--d) + 235ms)!important}#home.build .last>span>:nth-child(3){animation-delay:calc(var(--d) + 280ms)!important}
+#home.build :is(.sm,.sl,.more),#home.build .last>i{animation:bdPop .3s var(--pop) calc(var(--d) + 270ms) backwards!important}#home.build .last>i{animation-delay:calc(var(--d) + 330ms)!important}
+@keyframes bdPlate{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}@keyframes bdFrame{0%{opacity:1}45%{opacity:1}100%{opacity:0}}@keyframes bdPop{from{opacity:0;scale:.3}}@keyframes bdWrite{from{clip-path:inset(0 100% 0 0);translate:-6px 0}to{clip-path:inset(0 -2px 0 0);translate:0 0}}
 </style></head><body class="home">
 <div id="splash"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="capG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap1)"/><stop offset="1" style="stop-color:var(--cap2)"/></linearGradient><linearGradient id="capR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--rim2)"/><stop offset=".5" style="stop-color:var(--rim)"/><stop offset="1" style="stop-color:var(--edge)"/></linearGradient><linearGradient id="capC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap2)"/><stop offset="1" style="stop-color:var(--cap1)"/></linearGradient></defs></svg>
@@ -1167,7 +1180,7 @@ if (typeof self !== 'undefined' && typeof document === 'undefined') { let held =
   } catch (x) { self.postMessage({ job, error: x.message }); }
 }; }
 </script>
-<script>const VERSION = '0.23.0';
+<script>const VERSION = '0.23.1';
 /* Themes. A theme is a set of colours, given to the styles as --names and to the drawings as TH.
    g0..g5 = surfaces from the timeline up; accent = what is selected or being set; teal = sound (playing, meters);
    on... = text on that colour; cap1, cap2, rim, mark = the knobs and faders; tapes = the first row of track colours.
@@ -1319,7 +1332,7 @@ const LOGO_SRC = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(emblem
   const e = document.getElementById('splash'); if (location.hash) return e.remove(); const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const word = (w, c, n) => `<span class="${c}">${[...w].map((l, i) => `<i style="--n:${n + i}">${l}</i>`).join('')}</span>`;
   e.innerHTML = `<div class="sb">${emblem(false, true)}<div class="wm" role="img" aria-label="SaiTracks">${word('Sai', 'w1', 0)}${word('Tracks', 'w2', 3)}</div><svg class="ln" viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path pathLength="100" d="M2 10C8 2 12 2 18 10S30 18 36 10 46 -1 54 10 66 21 74 10 84 0 92 10 102 18 110 10 120 3 128 10 138 16 146 10 156 5 164 10 174 13 182 10 192 9 198 10"/></svg></div>`;
-  let over = false; const end = () => { if (over) return; over = true; e.classList.add('out'); setTimeout(() => e.remove(), calm ? 0 : 380); }; e.onpointerdown = end; setTimeout(end, calm ? 900 : 2250); e.classList.add('intro');
+  let over = false; const end = () => { if (over) return; over = true; e.classList.add('out'); setTimeout(() => dispatchEvent(new Event('introover')), calm ? 0 : 130); setTimeout(() => e.remove(), calm ? 0 : 380); }; e.onpointerdown = end; setTimeout(end, calm ? 900 : 2250); e.classList.add('intro');
 })();
 
 'use strict';
@@ -2584,6 +2597,13 @@ addEventListener('popstate', () => {
   if (atHome()) { if (st) { home(false); drawAll(); } return; } if (st) return;
   if (modal || rec || busy || (sheetName && !isDesk) || unsaved) history.pushState({ st: 1 }, ''); if (modal) return modal.done(); if (rec) return stopRec(); if (sheetName && !isDesk) return leave(); goHome();
 });
+/* Right after the logo the dashboard is put together in front of you, once: frames are drawn, covers snap in, words are written, buttons pop.
+   It waits behind the logo (`held`) until that leaves. */
+let built = false;
+function buildUp() {
+  const H = $('#home'), go = () => { if (!H.classList.contains('held')) return; H.className = 'build'; const end = () => { if (H.classList.contains('build')) H.className = 'still'; removeEventListener('pointerdown', end, true); }; setTimeout(end, 1500); addEventListener('pointerdown', end, true); }; // a touch finishes it at once
+  H.className = 'held'; const s = $('#splash'); if (s && !s.classList.contains('out')) addEventListener('introover', go, { once: true }); else requestAnimationFrame(go);
+}
 async function home(on, quiet) {
   const was = atHome(); document.body.classList.toggle('home', on); if (!N) { const st = history.state && history.state.st; if (!on && !st) history.pushState({ st: 1 }, ''); else if (on && st) { skipPop = true; history.back(); } } if (!on) { $('#home').replaceChildren(); drawLanes(); return; }
   if (playing) stop(); if (!quiet) sheet(null); if (P && ice.size) { meltAll(); bakeSoon(); } // leaving the song lifts every freeze
@@ -2593,7 +2613,7 @@ async function home(on, quiet) {
     return h('div', { class: 'song', css: '--i:' + Math.min(i, 8), 'data-id': p.id }, h('button', { class: 'open', onclick: () => openSong(p) }, cover(p), h('span', { class: 'st' }, h('b', {}, p.name), h('small', {}, ago(p.used))), h('span', { class: 'sm' }, n + (n === 1 ? ' track' : ' tracks')), h('span', { class: 'sm' }, p.bpm + ' BPM'), h('span', { class: 'sl' }, clock(len))), h('button', { class: 'ic more', 'aria-label': 'Options for ' + p.name, onclick: e => songMenu(e.currentTarget, p) }, ico('dots')));
   };
   const act = (i, t, s, f, main) => h('button', { class: cls('start', main && 'main'), onclick: f }, h('i', {}, ico(i)), h('span', {}, h('b', {}, t), h('small', {}, s)));
-  const y = $('#home').scrollTop; $('#home').className = quiet ? 'still' : '';
+  const y = $('#home').scrollTop; $('#home').className = quiet ? 'still' : ''; if (!built) { built = true; if (!still.matches) buildUp(); }
   const brand = h('div', { class: 'brand' }); brand.innerHTML = LOGO; brand.append(h('b', {}, 'SaiTracks'));
   $('#home').replaceChildren(h('div', { class: 'wrapin' },
     h('header', {}, brand, h('button', { class: 'ic', title: 'Theme', 'aria-label': 'Theme', onclick: () => sheet('theme') }, ico('theme')), fresh ? null : h('button', { class: 'btn q', onclick: () => $('#proj').click() }, ico('folder'), 'Open file'), fresh ? null : h('button', { class: 'btn', onclick: newSong }, ico('plus'), 'New song')),
@@ -4041,7 +4061,7 @@ document.addEventListener('visibilitychange', newVersion); setTimeout(newVersion
   if (N || (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices)) loadMics();
   if (isDesk) { const d = store.get('dock', innerHeight >= 760 ? 'fx' : 'none'); if (d === 'fx' || d === 'mix' || d === 'tune') setDock(d, true); } // a computer has room to show the effects from the start
   drawTransport(); drawTabs(); requestAnimationFrame(frame);
-  if (location.hash === '#studio') home(false); else home(true);
+  if (location.hash === '#studio') { built = true; home(false); } else home(true);
   await continueSession().catch(e => log('session ' + e.message));
   if (location.hash === '#move') takeSongs();
 })();
