@@ -495,7 +495,7 @@ body:not(.desk) #addRow{padding-bottom:52px}body:not(.desk) #app:has(>#sheet:is(
 @media (hover:hover){.tacts button:not(.bad):not(:disabled):hover{background:var(--g3)}}
 body:not(.desk) #sheet[data-name=track] .row:not(.dots){min-height:40px}body:not(.desk) .row.dots{padding:6px 0}body:not(.desk) .tacts{margin-top:8px;padding-top:12px}
 html.tall,html.tall body,html.tall #app{height:var(--full)}html.tall :is(#home,#modal,#veil,#scrim),html.tall body:not(.desk) #sheet[data-name=menu]{bottom:auto!important;height:var(--full)}
-#app{padding-bottom:max(0px,calc(env(safe-area-inset-bottom) - 12px))}
+#app{padding-bottom:0}#foot{padding-bottom:max(0px,calc(env(safe-area-inset-bottom) - 12px))} /* the footer itself reaches the edge, so a closing panel stays behind it */
 .blr{display:grid;gap:8px}.blr>div{display:grid;gap:3px;padding:10px 12px;border-radius:12px;background:var(--g2);box-shadow:inset 0 0 0 1px var(--line)}.blr>div>b{font-weight:600}.blr small{color:var(--dim);font-size:12.5px;line-height:1.45}.blr small b{color:var(--text);font-weight:600}.blr .ok b{color:var(--accent)}.blr .none b{color:var(--rec)}
 .db .dials.two,.panel .dials.two{display:grid!important;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:10px 0;width:100%;justify-items:center}.panel .dials.two .dial{flex:none;width:100%;max-width:none;margin:0}.panel .dials.two .dial span.n,.panel .dials.two .dial .v{white-space:nowrap}
 body:not(.desk) .panel .dials.two{gap:3px 0;margin-top:3px!important}body:not(.desk) .panel .dials.two .dial svg{width:32px!important;height:32px!important;margin-bottom:-2px}body:not(.desk) .panel .dials.two .dial span.n{font-size:11px}body:not(.desk) .panel .dials.two .dial .v{font-size:10px;letter-spacing:-.5px}
@@ -1162,7 +1162,7 @@ if (typeof self !== 'undefined' && typeof document === 'undefined') { let held =
   } catch (x) { self.postMessage({ job, error: x.message }); }
 }; }
 </script>
-<script>const VERSION = '0.22.0';
+<script>const VERSION = '0.22.1';
 /* Themes. A theme is a set of colours, given to the styles as --names and to the drawings as TH.
    g0..g5 = surfaces from the timeline up; accent = what is selected or being set; teal = sound (playing, meters);
    on... = text on that colour; cap1, cap2, rim, mark = the knobs and faders; tapes = the first row of track colours.
@@ -2632,7 +2632,7 @@ function menuSheet() {
     h('div', { class: 'ml' }, it('list', 'All songs', goHome), it('plus', 'New song', () => rec || newSong()), N ? null : it('folder', 'Open a song file', () => { sheet(null); $('#proj').click(); }), h('hr'),
       it('down2', 'Save and export', () => { SHEETS.o.done = null; SHEETS.o.tab = 'audio'; sheet('export'); }), N ? null : it('file', 'Save as a song file', () => { SHEETS.o.tab = 'file'; sheet('export'); }), it('wave', 'Import audio', () => { sheet(null); $('#file').click(); }), h('hr'),
       it('song', 'Tempo and song settings', () => sheet('song')), it('edit2', 'Lyrics and notes', () => sheet('notes')), it('grid', 'Background and grid', () => sheet('view')), it('theme', HAND ? 'Theme and size' : 'Theme', () => sheet('theme')), isDesk ? it('keys', 'Keyboard shortcuts', () => sheet('keys')) : null),
-    h('p', { class: 'note' }, 'Songs save by themselves every 15 minutes, or whenever you press Save.'), h('p', { class: 'note' }, 'SaiTracks ' + VERSION)];
+    h('p', { class: 'note' }, 'Songs save by themselves every 15 minutes, or whenever you press Save.'), h('p', { class: 'note', onclick: () => toast(screenNote()) }, 'SaiTracks ' + VERSION)];
 }
 
 /* ---------- save and export ---------- */
@@ -3927,8 +3927,16 @@ for (const [id, i] of [['bSongs', 'list'], ['bUndo', 'undo'], ['bRedo', 'redo'],
 const toggle = n => () => { if (rec && !docks(n)) return; isOpen(n) ? hide(n) : sheet(n); };
 $('#bSong').onclick = toggle('song'); $('#bMix').onclick = toggle('mix'); $('#bFx').onclick = toggle('fx'); $('#bTune').onclick = toggle('tune'); $('#bTempo').onclick = toggle('song'); $('#clock').onclick = () => isDesk && toggle('song')(); $('#bMic').onclick = toggle('mic'); $('#bExport').onclick = () => { if (rec) return; SHEETS.o.done = null; SHEETS.o.tab = 'audio'; toggle('export')(); };
 $('#vTracks').onclick = () => sheetName && sheet(null); $('#vSong').onclick = () => rec || sheet('song'); $('#vLyrics').onclick = $('#bLyr').onclick = () => { if (sheetName === 'notes' && isDesk) return sheet(null); if (sheetName !== 'notes') sheet('notes'); }; // lyrics can be opened while recording
-// iPhone Home Screen apps are told a height without the status bar although the page starts behind it (WebKit bug 254868): use the real screen
-if (IOS && navigator.standalone) { const tall = () => { const a = Math.min(screen.width, screen.height), b = Math.max(screen.width, screen.height), up = innerWidth < innerHeight, full = Math.round(innerWidth * (up ? b / a : a / b)), more = full - innerHeight, R = document.documentElement; if (more > 3 && more < 130) { R.style.setProperty('--full', full + 'px'); R.classList.add('tall'); } else if (Math.abs(more) <= 3) { R.classList.remove('tall'); R.style.removeProperty('--full'); } }; tall(); addEventListener('resize', () => { tall(); setTimeout(tall, 400); }); addEventListener('pageshow', tall); addEventListener('scroll', () => { if (scrollX || scrollY) scrollTo(0, 0); }); }
+/* iPhone Home Screen apps are given a height without the status bar although the page starts behind it (WebKit bug 254868).
+   The reported heights can't be trusted before or after the fix, so they aren't used: if the phone says the status bar lies over
+   the page (a safe area at the top), upright, the page is as tall as the screen. */
+let screenNote = () => innerWidth + 'x' + innerHeight + ', screen ' + screen.width + 'x' + screen.height;
+if (IOS && (navigator.standalone || matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches)) {
+  const R = document.documentElement, probe = h('div', { css: 'position:fixed;visibility:hidden;pointer-events:none;top:0;left:0;padding-top:env(safe-area-inset-top)' }); document.body.append(probe); let was = '';
+  const tall = () => { const a = Math.min(screen.width, screen.height), b = Math.max(screen.width, screen.height), up = !matchMedia('(orientation:landscape)').matches, over = probe.offsetHeight > 0, full = up && over ? Math.round(innerWidth * b / a) + 'px' : ''; if (full === was) return; was = full; R.classList.toggle('tall', !!full); if (full) R.style.setProperty('--full', full); else R.style.removeProperty('--full'); dirty = true; };
+  tall(); addEventListener('resize', () => { tall(); setTimeout(tall, 400); }); addEventListener('pageshow', tall); for (const t of [200, 1000, 3000]) setTimeout(tall, t); addEventListener('scroll', () => { if (scrollX || scrollY) scrollTo(0, 0); });
+  screenNote = () => innerWidth + 'x' + innerHeight + ', screen ' + screen.width + 'x' + screen.height + ', page ' + $('#app').offsetHeight + ', top ' + probe.offsetHeight + ', fix ' + (was || 'off');
+}
 { const D = document, R = D.documentElement, b = $('#bFull'), go = R.requestFullscreen || R.webkitRequestFullscreen, now = () => D.fullscreenElement || D.webkitFullscreenElement, alone = matchMedia('(display-mode:standalone)').matches || navigator.standalone;
   b.hidden = !!N || alone || (!go && !IOS); const mark = () => { b.replaceChildren(ico(now() ? 'unfull' : 'full')); b.title = now() ? 'Leave full screen' : 'Full screen'; b.setAttribute('aria-label', b.title); }; D.addEventListener('fullscreenchange', mark); D.addEventListener('webkitfullscreenchange', mark);
   b.onclick = () => { if (!go) return dialog('Full screen on iPhone', 'Safari only allows it for apps on your Home Screen. Tap Share, then Add to Home Screen, and open SaiTracks from there. That app keeps its own songs, so first save this one as a song file from the menu and open it there.', [['Got it', () => {}]]); const r = now() ? (D.exitFullscreen || D.webkitExitFullscreen).call(D) : go.call(R); if (r && r.catch) r.catch(() => toast('This browser did not allow full screen.')); }; }
