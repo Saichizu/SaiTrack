@@ -40,7 +40,7 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke
 #ruler{flex:1;min-width:0;touch-action:none}
 #bBars{position:absolute;right:6px;top:4px;height:24px;padding:0 10px;border-radius:8px;background:var(--g3);color:var(--dim);font-size:12px;font-weight:600;white-space:nowrap}#bBars.on{color:var(--text)}
 #lanes{display:flex}#heads{width:var(--head);flex:none;position:relative;z-index:2;border-right:1px solid var(--line);background:var(--g1)}
-#heads,#corner{transition:width .24s var(--out)}body.wide{--head:236px}
+#heads,#corner{transition:width .24s var(--out)}body.wide{--head:268px}
 #cvWrap{flex:1;min-width:0;position:relative}#cv{position:absolute;left:0;top:0;touch-action:pan-y}
 .head{height:var(--lane);border-bottom:1px solid var(--g0);padding:6px 10px 0 14px;position:relative}
 .head:before{content:"";position:absolute;left:0;top:0;bottom:1px;width:4px;background:var(--c)}
@@ -469,7 +469,13 @@ body.lyr #sheet>.sh{touch-action:none;cursor:ns-resize}#sheet.sizing,#sheet.sizi
 .unroll .head{animation:rowIn .38s var(--out) backwards;animation-delay:calc(60ms + var(--n,8)*38ms)}.unroll .head:nth-child(1){--n:0}.unroll .head:nth-child(2){--n:1}.unroll .head:nth-child(3){--n:2}.unroll .head:nth-child(4){--n:3}.unroll .head:nth-child(5){--n:4}.unroll .head:nth-child(6){--n:5}.unroll .head:nth-child(7){--n:6}.unroll #cv{animation:unroll .62s .08s var(--out) backwards}@keyframes unroll{from{clip-path:inset(0 100% 0 0);opacity:.3}to{clip-path:inset(0 0 0 0)}}
 #clipBar{animation:none}#clipBar:not(.bye){animation:fadeIn .16s}#clipBar button{animation:clipBtn .36s cubic-bezier(.25,1.5,.45,1) backwards}@keyframes clipBtn{from{opacity:0;translate:0 24px;scale:.6}}#clipBar>:nth-child(3){animation-delay:30ms}#clipBar>:nth-child(4){animation-delay:60ms}#clipBar>:nth-child(5){animation-delay:90ms}#clipBar>:nth-child(6){animation-delay:120ms}#clipBar>:nth-child(7){animation-delay:150ms}#clipBar>:nth-child(8){animation-delay:180ms}
 body:not(.desk) #clock{display:flex;align-items:baseline;gap:7px;width:auto;height:100%;align-items:center;padding:0 4px;font-size:14px}body:not(.desk):not(.wide) #clock{width:100%;justify-content:center;padding:0;font-size:11.5px;letter-spacing:-.4px}body:not(.desk):not(.wide) #tBar{display:none}body:not(.desk).wide #clock{margin-right:auto}
-body:not(.desk) #trans #bWide{width:44px;height:44px;margin:0;display:grid;place-items:center;color:var(--dim)}body:not(.desk) #trans #bWide svg{width:20px;height:20px}body:not(.desk).wide #trans #bWide{color:var(--accent)}#corner #clock{border-radius:0}body:not(.desk) #corner #clock{color:var(--text)}
+#corner #clock{border-radius:0}body:not(.desk) #corner #clock{color:var(--text)}
+body:not(.desk) #bWide{display:none}body:not(.desk) :is(#corner,#heads){touch-action:pan-y}body.pulling :is(#heads,#corner){transition:none}body:not(.desk) :is(#heads,.head){overflow:hidden}
+body:not(.desk) #corner{position:relative}body:not(.desk) #corner:after{content:"";position:absolute;right:2px;top:9px;bottom:9px;width:2px;border-radius:1px;background:var(--g5)}body.pulling #corner:after{background:var(--accent)}
+#sheet.calm>*{animation:none!important}.tz:disabled{opacity:.3}
+body.wide:not(.desk) .hp{display:block;position:absolute;right:15px;top:50%;margin-top:-19px;width:34px;height:34px}body.wide:not(.desk) .hp .dial,body.wide:not(.desk) .hp .dial svg{width:34px;height:34px}body.wide:not(.desk) .hp .dial:before{content:"";position:absolute;inset:-9px -11px}body.wide:not(.desk) .hb{padding-right:52px}body.wide:not(.desk) .dbv{right:64px}body.wide:not(.desk) .head .tape{padding-right:106px}body.wide:not(.desk) .hp:before,body.wide:not(.desk) .hp:after{bottom:-3px}
+body.wide:not(.desk) .hp .dial>.v{right:36px;bottom:9px}
+body.wide:not(.desk) .hb .fx{flex-basis:36px}body.wide:not(.desk) .hb{padding-right:50px}
 </style></head><body class="home">
 <div id="splash"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="capG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap1)"/><stop offset="1" style="stop-color:var(--cap2)"/></linearGradient><linearGradient id="capR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--rim2)"/><stop offset=".5" style="stop-color:var(--rim)"/><stop offset="1" style="stop-color:var(--edge)"/></linearGradient><linearGradient id="capC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap2)"/><stop offset="1" style="stop-color:var(--cap1)"/></linearGradient></defs></svg>
@@ -1027,7 +1033,7 @@ if (typeof self !== 'undefined' && typeof document === 'undefined') { let held =
   } catch (x) { self.postMessage({ job, error: x.message }); }
 }; }
 </script>
-<script>const VERSION = '0.18.1';
+<script>const VERSION = '0.18.2';
 /* Themes. A theme is a set of colours, given to the styles as --names and to the drawings as TH.
    g0..g5 = surfaces from the timeline up; accent = what is selected or being set; teal = sound (playing, meters);
    on... = text on that colour; cap1, cap2, rim, mark = the knobs and faders; tapes = the first row of track colours.
@@ -1954,7 +1960,7 @@ function listDial(c, f, x) {
 const SEEN = ['eq', 'geq', 'comp', 'gate', 'deess', 'multi', 'limit'], plain = f => !SEEN.includes(f.type);
 function mixBar(c, f, d) {
   const out = h('span', { class: 'v' }), r = h('input', { type: 'range', min: 0, max: 100, step: 1, 'aria-label': 'Mix' }), show = () => { r.value = f.p.mix; r.style.setProperty('--v', f.p.mix + '%'); if (!out.firstElementChild) out.textContent = f.p.mix + '%'; }; let held = false;
-  r.oninput = () => { if (!held) { snap(); held = true; } setFxParam(c, f, 'mix', +r.value); show(); }; r.onchange = () => { held = false; drawTop(); }; r.ondblclick = () => { snap(); setFxParam(c, f, 'mix', d.def); show(); drawTop(); };
+  r.oninput = () => { if (!held) { snap(); held = true; } setFxParam(c, f, 'mix', +r.value); show(); }; r.onchange = () => { held = false; drawTop(); }; r._home = () => { held = false; snap(); setFxParam(c, f, 'mix', d.def); show(); drawTop(); };
   typed(out, d, () => f.p.mix, v => { setFxParam(c, f, 'mix', v); show(); }); show(); return [h('div', { class: 'mixbar' }, h('b', {}, 'Mix'), r, out), show];
 }
 function fxBody(c, f) {
@@ -3063,11 +3069,18 @@ function drawTransport() { awake(!!(playing || rec));
   document.body.classList.toggle('playing', !!playing); if (!P) return; $('#bLoop').classList.toggle('on', P.loop.on); $('#bMetro').classList.toggle('on', P.metro);
 }
 // Volume on the track panel. Hidden while the panel is narrow (phones start that way); the arrow beside the ruler widens it.
+/* Two quick presses on any slider put it back to its default. Read from the presses themselves: rows get redrawn between them and phones send no double-click for sliders. */
+{ let last = null, due = null;
+  document.addEventListener('pointerdown', e => { const r = e.target; due = null; if (!r._home || e.button || !e.isPrimary) { last = null; return; } const n = performance.now(), name = r.getAttribute('aria-label'), l = last;
+    if (l && l.name === name && n - l.t < 400 && Math.hypot(e.clientX - l.x, e.clientY - l.y) < 24) { due = { r, x: e.clientX, y: e.clientY }; last = null; } else last = { name, t: n, x: e.clientX, y: e.clientY }; }, true);
+  document.addEventListener('pointermove', e => { const o = due || last; if (o && e.buttons && Math.hypot(e.clientX - o.x, e.clientY - o.y) > 10) due = last = null; }, true);
+  const up = () => { const d = due; due = null; if (d) setTimeout(() => d.r._home(), 30); }; // after the slider's own jump to the finger
+  document.addEventListener('pointerup', up, true); document.addEventListener('pointercancel', up, true); }
 function headVol(t) {
   const r = h('input', { type: 'range', class: 'hv', min: VOL.min, max: VOL.max, step: VOL.step, 'aria-label': 'Volume of ' + t.name, title: 'Volume. Double-click for 0 dB' }); let held = false;
   const put = v => { if (!held) { snap(); held = true; } t.vol = v; applyMix(); save(); };
   r.classList.add('db0'); r.style.setProperty('--z', (0 - VOL.min) / (VOL.max - VOL.min)); r.value = t.vol; r.style.setProperty('--v', (t.vol - VOL.min) / (VOL.max - VOL.min) * 100 + '%'); r.oninput = () => put(+r.value);
-  r.onchange = () => { held = false; drawTop(); if (sheetName === 'mix' || sheetName === 'track') refreshSheet(); }; r.ondblclick = () => { put(0); r.onchange(); }; return r;
+  r.onchange = () => { held = false; drawTop(); if (sheetName === 'mix' || sheetName === 'track') refreshSheet(); }; r._home = () => { held = false; put(VOL.def); r.onchange(); }; return r;
 }
 function headPan(t) {
   const [e] = dial(null, { p: t }, PAN, t.color, v => { t.pan = v; applyMix(); save(); }, showPan); e.setAttribute('aria-label', 'Pan of ' + t.name); e.title = 'Pan. Drag up or down, double-click for centre'; e.addEventListener('pointerup', () => { if (sheetName === 'track') refreshSheet(); }); return h('div', { class: 'hp' }, e);
@@ -3077,7 +3090,19 @@ function syncVols() {
   document.querySelectorAll('.fad').forEach(e => e._show && e._show()); // a closing panel's copy has none
 }
 const slim = () => !isDesk && !document.body.classList.contains('wide'); // phones: the track panel is just the icon until it is opened
-function setWide(on, keep) { document.body.classList.toggle('wide', on); $('#bWide').setAttribute('aria-expanded', String(on)); $('#bWide').setAttribute('aria-label', on ? 'Hide track volume' : 'Show track volume'); $('#bWide').title = on ? 'Hide volume' : 'Show volume'; if (keep) store.set('wide', on); drawLanes(); }
+/* Phone: the track panel is pulled open to the right and pushed shut to the left. It follows the finger, and a flick is enough. */
+const SLIM = 50, WIDE = 268; let pull = null;
+{ const T = $('#tl'), B = document.body, room = v => B.style.setProperty('--head', v + 'px');
+  T.addEventListener('pointerdown', e => { if (isDesk || pull || e.button || !e.isPrimary || !e.target.closest('#heads,#corner') || e.target.closest('input,.hv,.dial,.dbv')) return; pull = { id: e.pointerId, x: e.clientX, y: e.clientY, from: B.classList.contains('wide') ? WIDE : SLIM, v: 0, lx: e.clientX, lt: performance.now() }; });
+  addEventListener('pointermove', e => {
+    const p = pull; if (!p || e.pointerId !== p.id) return; const dx = e.clientX - p.x, n = performance.now(); if (lift && lift.on) { pull = null; return; }
+    if (!p.on) { if (Math.abs(e.clientY - p.y) > 12) { pull = null; return; } if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(e.clientY - p.y)) return; if (p.from === SLIM ? dx < 0 : dx > 0) return; p.on = true; p.v = dx / Math.max(8, n - p.lt); p.lx = e.clientX; p.lt = n; p.x += Math.sign(dx) * 8; if (lift) { clearTimeout(lift.wait); lift = null; } B.classList.add('pulling', 'wide'); }
+    if (n > p.lt) p.v += ((e.clientX - p.lx) / (n - p.lt) - p.v) * 0.5; p.lx = e.clientX; p.lt = n; p.w = clamp(p.from + e.clientX - p.x, SLIM, WIDE); room(p.w); });
+  const end = e => { const p = pull; if (!p || e.pointerId !== p.id) return; pull = null; if (!p.on) return; const open = e.type === 'pointercancel' ? p.from === WIDE : Math.abs(p.v) > 0.25 && performance.now() - p.lt < 90 ? p.v > 0 : p.w > SLIM + (WIDE - SLIM) * (p.from === WIDE ? 0.65 : 0.35);
+    B.classList.remove('pulling'); void B.offsetWidth; room(open ? WIDE : SLIM); const done = () => { B.style.removeProperty('--head'); setWide(open, true); }; still.matches ? done() : setTimeout(() => { if (!pull) done(); }, 250);
+    const eat = x => { x.stopPropagation(); x.preventDefault(); }; T.addEventListener('click', eat, true); setTimeout(() => T.removeEventListener('click', eat, true), 60); };
+  addEventListener('pointerup', end); addEventListener('pointercancel', end); }
+function setWide(on, keep) { document.body.classList.toggle('wide', on); $('#bWide').setAttribute('aria-expanded', String(on)); $('#bWide').setAttribute('aria-label', on ? 'Hide track volume' : 'Show track volume'); $('#bWide').title = on ? 'Hide volume' : 'Show volume'; if (!isDesk) { $('#clock').setAttribute('aria-expanded', String(on)); $('#clock').setAttribute('aria-label', on ? 'Time. Hide track volume' : 'Time. Show track volume'); } if (keep) store.set('wide', on); drawLanes(); }
 function setFollow(on, keep) { followOn = on; const b = $('#bFollow'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', 'Follow the playhead'); b.title = on ? 'Following the playhead' : 'Not following the playhead'; if (keep) { store.set('follow', on); toast(on ? 'The playhead stays in the middle while playing.' : 'The view stays put while playing.'); } }
 function drawTop() { $('#songName').textContent = P.name; $('#songInfo').textContent = P.bpm + ' BPM, ' + P.beats + '/4' + (keyName() ? ', ' + keyName() : ''); $('#tBpm').textContent = P.bpm + ' BPM' + (keyName() ? ' ' + keyName().slice(0, -2) : ''); $('#bUndo').disabled = !undoS.length; $('#bRedo').disabled = !redoS.length; const on = P.snap !== 'off', m = $('#bSnap'); m.classList.toggle('on', on); m.setAttribute('aria-pressed', String(on)); m.title = on ? 'Magnet on: snaps to the ' + GRID_NAME[P.grid] : 'Magnet off: moves freely'; }
 function drawClipBar() { const n = picked().length, b = $('#clipBar'), was = !b.hidden;
@@ -3262,7 +3287,7 @@ function bye(el, how, ms = 170) {
   for (const [k, v] of Object.entries({ position: 'fixed', inset: 'auto', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', display: getComputedStyle(el).display, 'max-height': 'none', margin: '0', transform: 'none', animation: 'none', 'pointer-events': 'none', 'transform-origin': el.style.transformOrigin || '50% 50%' })) g.style.setProperty(k, v, 'important');
   el.parentElement.append(g); g.scrollTop = el.scrollTop; const end = () => g.remove(); g.animate(BYE[how], { duration: ms, easing: how === 'down' || how === 'left' || how === 'right' ? 'cubic-bezier(.4,0,.8,.4)' : 'ease-out', fill: 'forwards' }).onfinish = end; setTimeout(end, ms + 120); return g;
 }
-function arrive(e, c) { e.classList.remove('enter', 'swap'); void e.offsetWidth; e.classList.add(c); clearTimeout(e.settle); e.settle = setTimeout(() => e.classList.remove('enter', 'swap'), 520);
+function arrive(e, c) { e.classList.remove('enter', 'swap', 'calm'); void e.offsetWidth; e.classList.add(c); clearTimeout(e.settle); e.settle = setTimeout(() => e.classList.remove('enter', 'swap'), 520);
   clearTimeout(e.land); e.classList.remove('over'); if (c === 'swap' || still.matches || atHome() || (e.id === 'sheet' && (isDesk || sheetName === 'menu' || PAGES.includes(sheetName) || innerHeight < innerWidth))) return; // the tracks keep their size until the panel covers them
   e.style.setProperty('--h', e.offsetHeight + 'px'); e.classList.add('over'); e.land = setTimeout(() => { e.classList.remove('over'); drawLanes(); showSel(); }, 350); }
 // lyrics on a phone: the tracks stay above them. Dragging the top edge of the lyrics gives the tracks more or less room, and they scroll.
@@ -3299,7 +3324,7 @@ function popup(name) { if (SIDE[name]) { if (!SIDE[sheetName]) backTo = sheetNam
 function fill(s, kids) { const keep = [s, ...s.querySelectorAll('.chips,.rack,.strip,.pcards,.chs')].map(e => [e.scrollLeft, e.scrollTop]); s.replaceChildren(...[kids].flat(9).filter(Boolean)); [s, ...s.querySelectorAll('.chips,.rack,.strip,.pcards,.chs')].forEach((e, i) => { if (keep[i]) [e.scrollLeft, e.scrollTop] = keep[i]; }); }
 function refreshSheet() {
   if (!isOpen('fx')) { closeFxPop(); closePresetPop(); }
-  const s = $('#sheet'), d = $('#dock'); s.hidden = !sheetName; d.hidden = !dockName;
+  const s = $('#sheet'), d = $('#dock'); s.hidden = !sheetName; d.hidden = !dockName; if (s.classList.contains('enter')) s.classList.add('calm'); // drawn again while still arriving: its rows must not come in twice
   if (sheetName) fill(s, SHEETS[sheetName]()); else s.replaceChildren();
   if (dockName) { fill(d, dockName === 'mix' ? mixer() : dockName === 'fx' ? fxDock() : SHEETS[dockName]()); d.className = 'd-' + dockName; d.prepend(h('div', { id: 'grab', title: 'Drag to resize' })); } else d.replaceChildren();
 }
@@ -3307,7 +3332,7 @@ function drawTabs() { for (const [id, n] of [['bTune', 'tune'], ['bFx', 'fx'], [
 // the same controls, placed where each screen wants them
 function layout() {
   const d = matchMedia('(min-width:900px) and (min-height:560px)').matches; if (d === isDesk && layout.done) return; layout.done = true; isDesk = d; HEAD_H = d ? 80 : 68; document.body.classList.toggle('desk', d);
-  if (d) { $('#trans').prepend($('#clock')); $('#corner').append($('#bWide')); $('#tM').append($('#trans')); $('#tR').insertBefore($('#bUndo'), $('#bSave')); $('#tR').insertBefore($('#bRedo'), $('#bSave')); $('#tR').prepend($('#micRow')); } else { $('#corner').prepend($('#clock')); $('#trans').prepend($('#bWide')); $('#tL').append($('#bUndo'), $('#bRedo')); $('#foot').prepend($('#trans')); $('#tabs').insertBefore($('#micRow'), $('#bTempo')); }
+  if (d) { $('#trans').prepend($('#clock')); $('#corner').append($('#bWide')); $('#tM').append($('#trans')); $('#tR').insertBefore($('#bUndo'), $('#bSave')); $('#tR').insertBefore($('#bRedo'), $('#bSave')); $('#tR').prepend($('#micRow')); } else { $('#corner').prepend($('#clock')); $('#corner').append($('#bWide')); $('#tL').append($('#bUndo'), $('#bRedo')); $('#foot').prepend($('#trans')); $('#tabs').insertBefore($('#micRow'), $('#bTempo')); }
   drawMic(); if (!P) return; const want = [sheetName, dockName]; if (sheetName) popup(null); if (dockName) setDock(null, true); const n = want[0] || want[1]; if (n && n !== 'ask') sheet(n);
 }
 addEventListener('resize', layout);
@@ -3340,7 +3365,7 @@ function slider(c, val, f, color, show = fmt) {
   const to = v => c.log ? Math.log(v / c.min) / Math.log(c.max / c.min) * 1000 : v, from = p => c.log ? clamp(Math.round(c.min * Math.pow(c.max / c.min, p / 1000) / c.step) * c.step, c.min, c.max) : +p;
   const out = h('span', {}, show(val, c)), r = h('input', { type: 'range', min: c.log ? 0 : c.min, max: c.log ? 1000 : c.max, step: c.log ? 1 : c.step, 'aria-label': c.n, css: color ? '--tc:' + color : '' });
   const at = v => (v - r.min) / (r.max - r.min) * 100, mid = c.min < 0 && c.max === -c.min ? 50 : 0, paint = () => { const v = at(r.value); r.style.setProperty('--lo', Math.min(mid, v) + '%'); r.style.setProperty('--v', Math.max(mid, v) + '%'); }; r.value = to(val); if (mid) r.classList.add('mid0'); if (c.k === 'vol') { r.classList.add('db0'); r.style.setProperty('--z', (0 - c.min) / (c.max - c.min)); } paint(); let held = false;
-  r.oninput = () => { if (!held) { snap(); held = true; } const v = from(r.value); out.textContent = show(v, c); paint(); f(v); }; r.onchange = () => { held = false; drawTop(); }; typed(out, c, () => from(r.value), v => { r.value = to(v); paint(); out.textContent = show(v, c); f(v); });
+  r.oninput = () => { if (!held) { snap(); held = true; } const v = from(r.value); out.textContent = show(v, c); paint(); f(v); }; r.onchange = () => { held = false; drawTop(); }; r._home = () => { snap(); held = false; r.value = to(c.def); paint(); out.textContent = show(c.def, c); f(c.def); drawTop(); }; typed(out, c, () => from(r.value), v => { r.value = to(v); paint(); out.textContent = show(v, c); f(v); });
   return h('label', { class: 'row' }, h('span', {}, c.n), r, out);
 }
 const choose = (c, val, f) => h('label', { class: 'row' }, h('span', {}, c.n), h('select', { onchange: e => { snap(); f(c.opts[e.target.selectedIndex][0]); } }, c.opts.map(([v, n]) => h('option', { selected: String(v) === String(val) }, n))));
@@ -3400,8 +3425,9 @@ const SHEETS = {
     lab('Key'), keyPicker(), h('p', { class: 'note' }, 'Tune uses this key on every track.'),
     h('div', { class: 'line' }, h('span', {}, 'Metronome'), sw(P.metro, () => { P.metro = !P.metro; save(); drawTransport(); refreshSheet(); }, 'Metronome'))],
   notes() {
-    const a = h('textarea', { class: 'notes', placeholder: 'Write or paste your lyrics here', 'aria-label': 'Lyrics and notes', oninput: e => { P.notes = e.target.value; save(); } }), z = v => { const n = clamp(v, 13, 34); store.set('lyr', n); a.style.fontSize = n + 'px'; }; a.value = P.notes || ''; z(store.get('lyr', isDesk ? 16 : 18));
-    return [title('Lyrics', h('button', { class: 'ic tz', 'aria-label': 'Smaller text', title: 'Smaller text', onclick: () => z(store.get('lyr', 16) - 2) }, 'A'), h('button', { class: 'ic tz big', 'aria-label': 'Bigger text', title: 'Bigger text', onclick: () => z(store.get('lyr', 16) + 2) }, 'A')), a];
+    const a = h('textarea', { class: 'notes', placeholder: 'Write or paste your lyrics here', 'aria-label': 'Lyrics and notes', oninput: e => { P.notes = e.target.value; save(); } }), lo = IOS ? 16 : 12, hi = 40, dflt = isDesk ? 16 : 18, by = d => h('button', { class: cls('ic tz', d > 0 && 'big'), 'aria-label': d > 0 ? 'Bigger text' : 'Smaller text', title: d > 0 ? 'Bigger text' : 'Smaller text', onclick: () => z(+store.get('lyr', dflt) + d) }, 'A'), less = by(-2), more = by(2);
+    const z = v => { const n = clamp(v, lo, hi); store.set('lyr', n); a.style.setProperty('font-size', n + 'px', 'important'); /* iPhones have a 16px rule for text boxes that would win otherwise; below 16 Safari zooms the page */ less.disabled = n <= lo; more.disabled = n >= hi; }; a.value = P.notes || ''; z(+store.get('lyr', dflt));
+    return [title('Lyrics', less, more), a];
   },
   export: () => exportSheet(),
   menu: () => menuSheet(),
@@ -3488,7 +3514,7 @@ async function doExport() {
 /* ---------- start ---------- */
 for (const [id, i] of [['bSongs', 'list'], ['bUndo', 'undo'], ['bRedo', 'redo'], ['bMix', 'mix'], ['bTune', 'tune'], ['bFx', 'chain'], ['bTempo', 'song'], ['bHome', 'home'], ['bLoop', 'loop'], ['bMetro', 'metro'], ['bMic', 'mic'], ['bSave', 'disk'], ['bExport', 'down2'], ['bAdd', 'plus'], ['bImport', 'folder'], ['bBus', 'bus'], ['vTracks', 'wave'], ['vLyrics', 'lyrics'], ['vSong', 'song'], ['bLyr', 'lyrics'], ['bFull', 'full']]) $('#' + id).prepend(ico(i));
 const toggle = n => () => { if (rec && !docks(n)) return; isOpen(n) ? hide(n) : sheet(n); };
-$('#bSong').onclick = toggle('song'); $('#bMix').onclick = toggle('mix'); $('#bFx').onclick = toggle('fx'); $('#bTune').onclick = toggle('tune'); $('#bTempo').onclick = $('#clock').onclick = toggle('song'); $('#bMic').onclick = toggle('mic'); $('#bExport').onclick = () => { if (rec) return; SHEETS.o.done = null; SHEETS.o.tab = 'audio'; toggle('export')(); };
+$('#bSong').onclick = toggle('song'); $('#bMix').onclick = toggle('mix'); $('#bFx').onclick = toggle('fx'); $('#bTune').onclick = toggle('tune'); $('#bTempo').onclick = toggle('song'); $('#clock').onclick = () => isDesk ? toggle('song')() : setWide(!document.body.classList.contains('wide'), true); $('#bMic').onclick = toggle('mic'); $('#bExport').onclick = () => { if (rec) return; SHEETS.o.done = null; SHEETS.o.tab = 'audio'; toggle('export')(); };
 $('#vTracks').onclick = () => sheetName && sheet(null); $('#vSong').onclick = () => rec || sheet('song'); $('#vLyrics').onclick = $('#bLyr').onclick = () => { if (sheetName === 'notes' && isDesk) return sheet(null); if (sheetName !== 'notes') sheet('notes'); }; // lyrics can be opened while recording
 { const D = document, R = D.documentElement, b = $('#bFull'), go = R.requestFullscreen || R.webkitRequestFullscreen, now = () => D.fullscreenElement || D.webkitFullscreenElement, alone = matchMedia('(display-mode:standalone)').matches || navigator.standalone;
   b.hidden = !!N || alone || (!go && !IOS); const mark = () => { b.replaceChildren(ico(now() ? 'unfull' : 'full')); b.title = now() ? 'Leave full screen' : 'Full screen'; b.setAttribute('aria-label', b.title); }; D.addEventListener('fullscreenchange', mark); D.addEventListener('webkitfullscreenchange', mark);
