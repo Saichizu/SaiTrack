@@ -1044,7 +1044,7 @@ if (typeof self !== 'undefined' && typeof document === 'undefined') { let held =
   } catch (x) { self.postMessage({ job, error: x.message }); }
 }; }
 </script>
-<script>const VERSION = '0.19.0';
+<script>const VERSION = '0.19.1';
 /* Themes. A theme is a set of colours, given to the styles as --names and to the drawings as TH.
    g0..g5 = surfaces from the timeline up; accent = what is selected or being set; teal = sound (playing, meters);
    on... = text on that colour; cap1, cap2, rim, mark = the knobs and faders; tapes = the first row of track colours.
@@ -2553,7 +2553,8 @@ const clearActs = () => document.querySelectorAll('#toasts .act').forEach(e => e
 function undo() { if (rec || !undoS.length) return; clearActs(); redoS.push(JSON.stringify(P)); restore(undoS.pop()); }
 function redo() { if (rec || !redoS.length) return; undoS.push(JSON.stringify(P)); restore(redoS.pop()); }
 // call after an edit that moves audio around
-function changed() { save(); syncPitch(); peDirty = true; if (playing && !rec) play(songPos()); drawAll(); refreshSheet(); }
+const keepIce = () => { if (ice.size) P.tracks.forEach(t => ice.has(t.id) && quickBake(t)); };
+function changed() { save(); keepIce(); syncPitch(); peDirty = true; if (playing && !rec) play(songPos()); drawAll(); refreshSheet(); }
 
 // brings a song made by an older version up to date
 function ready(P) { retint(P); const OLDP = { 'Hard tune': 'Trap vocal', 'Soft tune': 'Warm pop' }; for (const t of [...P.tracks, ...(P.buses || []), ...(P.main ? [P.main] : [])]) for (const f of t.fx || []) if (FX[f.type]) f.p = fxFill(f.type, f.p); for (const t of P.tracks) { t.preset = OLDP[t.preset] || t.preset; if (t.tune) t.tune.p = Object.assign(fxDefaults('tune'), t.tune.p); else { const f = t.fx.find(f => f.type === 'tune'); if (f) { t.fx = t.fx.filter(x => x !== f); t.tune = { ...f, p: Object.assign(fxDefaults('tune'), f.p), on: f.on && t.fxOn }; if (P.key == null && f.p.scale !== 'chromatic') { P.key = +f.p.key; P.scale = f.p.scale; } } } } P.main = P.main || { id: 'main', name: 'Whole song', color: TAPES[7], vol: 0, pan: 0, fx: [], fxOn: true }; P.buses = P.buses || []; P.grid = P.grid || (P.snap === 'bar' ? 'bar' : 'beat'); if (P.snap !== 'off') P.snap = 'on'; [...P.tracks, ...P.buses].forEach(t => { t.color = softer(t.color); }); P.tracks.forEach(t => { const i = OLD_TAPES.indexOf(t.color); if (i >= 0) t.color = MORE_TAPES[NEW_FOR_OLD[i]]; }); if (!P.pal) { P.pal = 2; [...P.tracks, ...P.buses].forEach((t, i) => { if (MORE_TAPES.includes(t.color)) t.color = TAPES[i % TAPES.length]; }); } return P; }
@@ -2610,7 +2611,7 @@ function fxParam(t, f) { save(); thaw(t); const g = graphs.get(t.id), n = g && g
 /* Tracks with effects are rendered once in the background while the song is stopped. Playback then uses that audio and
    the live effects are taken out completely. A track goes live again as soon as its clips or effects change, while its
    effects panel is open, and when looping with echoes (their tails must carry over the loop point). Buses stay live. */
-const baked = new Map(); let bakeT, baking = false;
+const baked = new Map(); let bakeT, baking = false, icing = null;
 const BAKE_MAX = (navigator.deviceMemory && navigator.deviceMemory <= 4) || matchMedia('(pointer:coarse)').matches ? 160e6 : 700e6;
 const liveFx = t => t.fxOn ? t.fx.filter(f => f.on) : [];
 const bakeKey = t => JSON.stringify([activeFx(t).map(f => [f.type, f.p]), liveFx(t).some(f => f.type === 'delay') ? P.bpm : 0, t.clips.map(c => [c.take, c.start, c.offset, c.dur, c.gain, c.fi, c.fo, tnKey(c, t)])]);
@@ -2629,22 +2630,43 @@ function freeze(list, on) {
 }
 function meltAll() { if (!ice.size) return; for (const id of ice) baked.delete(id); ice.clear(); }
 const iced = t => h('div', { class: 'iced' }, ico('freeze'), h('b', {}, t.name + ' is frozen'), h('p', {}, 'Its effects are already mixed into the sound, so your device has less to do. Unfreeze it to change them.'), btn('Unfreeze', () => freeze([t], false)));
+// clips close enough to share an echo are rendered together. `sig` leaves out where the group sits in the song, so a group that only moved keeps its render
+function groupsOf(t) {
+  const tail = tailOf(t), out = [], fx = JSON.stringify([activeFx(t).map(f => [f.type, f.p]), liveFx(t).some(f => f.type === 'delay') ? P.bpm : 0]), n = x => Math.round(x * 1e5);
+  for (const c of clone(t.clips).sort((a, b) => a.start - b.start)) { const g = out[out.length - 1]; if (g && c.start < g.end + tail) { g.clips.push(c); g.end = Math.max(g.end, c.start + c.dur); } else out.push({ start: c.start, end: c.start + c.dur, clips: [c] }); }
+  for (const g of out) g.sig = fx + JSON.stringify(g.clips.map(c => [c.take, n(c.start - g.start), n(c.offset), n(c.dur), c.gain, c.fi, c.fo, tnKey(c, t)]));
+  return out;
+}
+const doneParts = t => new Map(((baked.get(t.id) || {}).parts || []).map(p => [p.sig, p])), sizeOf = parts => [...new Set(parts.map(p => p.buf))].reduce((n, b) => n + b.length * b.numberOfChannels * 4, 0);
+// nothing new to render (clips were only moved or deleted): ready at once
+function quickBake(t) {
+  if (!iceable(t) || isBaked(t)) return; const have = doneParts(t), l = groupsOf(t); if (!have.size || !l.every(g => have.has(g.sig))) return;
+  const parts = l.map(g => ({ start: g.start, buf: have.get(g.sig).buf, sig: g.sig })); baked.set(t.id, { key: bakeKey(t), parts, bytes: sizeOf(parts) });
+}
+// a render that stops moving (Safari can do that) is given up instead of being waited for
+let iceDone = 0; const sayIce = () => document.querySelectorAll('.ices .now small').forEach(e => { e.textContent = 'Freezing\u2026 ' + Math.round(iceDone * 100) + '%'; });
+function watched(ctx, from, share) {
+  const len = ctx.length / SR; let last = -1, at = performance.now(), iv; const limit = 20000 + len * 1000;
+  return Promise.race([ctx.startRendering(), new Promise((_, no) => { iv = setInterval(() => { const p = ctx.currentTime, n = performance.now(); if (p !== last) { last = p; at = n; iceDone = from + share * clamp(p / len, 0, 1); sayIce(); } else if (n - at > limit && !document.hidden) no(new Error('stalled')); if (document.hidden) at = n; }, 300); })]).finally(() => clearInterval(iv));
+}
 async function bakeTrack(t) {
   await pitchReady([t]);
-  const key = bakeKey(t), tail = tailOf(t), fake = clone(t), groups = [], parts = [], song = P, bpm = P.bpm; let bytes = 0;
-  for (const c of fake.clips.sort((a, b) => a.start - b.start)) { const g = groups[groups.length - 1]; if (g && c.start < g.end + tail) { g.clips.push(c); g.end = Math.max(g.end, c.start + c.dur); } else groups.push({ start: c.start, end: c.start + c.dur, clips: [c] }); }
-  const need = groups.reduce((n, g) => n + (g.end - g.start + tail) * SR * 8, 0), others = () => [...baked].reduce((n, [id, b]) => n + (id === t.id ? 0 : b.bytes), 0), max = ice.has(t.id) ? ICE_MAX : BAKE_MAX;
+  const key = bakeKey(t), tail = tailOf(t), fake = clone(t), groups = groupsOf(t), have = doneParts(t), parts = [], song = P, bpm = P.bpm, todo = groups.filter(g => !have.has(g.sig)), all = todo.reduce((n, g) => n + g.end - g.start + tail, 0) || 1; let did = 0; iceDone = 0;
+  const need = groups.reduce((n, g) => n + (have.has(g.sig) ? sizeOf([have.get(g.sig)]) : (g.end - g.start + tail) * SR * 8), 0), others = () => [...baked].reduce((n, [id, b]) => n + (id === t.id ? 0 : b.bytes), 0), max = ice.has(t.id) ? ICE_MAX : BAKE_MAX;
   if (ice.has(t.id) && !playing && others() + need > max) for (const id of [...baked.keys()]) if (!ice.has(id)) baked.delete(id); // a track you froze goes before the automatic ones
-  if (others() + need > max) { baked.set(t.id, { key: 'skip ' + key, parts: [], bytes: 0 }); return; } // not enough memory to spare: this one stays live
+  if (others() + need > max) { baked.set(t.id, { key: 'skip ' + key, parts: [], bytes: 0, full: true }); return; } // not enough memory to spare: this one stays live
+  const here = () => P.id === song.id && P.tracks.find(x => x.id === t.id);
   for (const gr of groups) {
-    const lat = activeFx(fake).reduce((n, f) => n + (FX[f.type].lat || 0), 0), pre = Math.ceil((lat + 0.02) * SR), ctx = new OfflineAudioContext(2, pre + Math.ceil((gr.end - gr.start + tail) * SR), SR);
+    const old = have.get(gr.sig); if (old) { parts.push({ start: gr.start, buf: old.buf, sig: gr.sig }); continue; }
+    const now = here(); if (!now) return; if (bakeKey(now) !== key) break; // edited meanwhile: keep what is done and start over with the new clips
+    const lat = activeFx(fake).reduce((n, f) => n + (FX[f.type].lat || 0), 0), pre = Math.ceil((lat + 0.02) * SR), secs = gr.end - gr.start + tail, ctx = new OfflineAudioContext(2, pre + Math.ceil(secs * SR), SR);
     await addWorklets(ctx); const g = { input: ctx.createGain(), vol: stereo(ctx.createGain()) }; g.vol.connect(ctx.destination); buildChain(ctx, g, fake, bpm); scheduleClips(ctx, g.input, gr.clips, g.lat, gr.start, pre / SR, 1e9, null, fake);
-    const out = await ctx.startRendering(), L = out.getChannelData(0), R = out.getChannelData(1); let n = out.length, same = true; while (n > pre + 1 && Math.abs(L[n - 1]) < 1e-5 && Math.abs(R[n - 1]) < 1e-5) n--;
+    const out = await watched(ctx, did / all, secs / all), L = out.getChannelData(0), R = out.getChannelData(1); did += secs; let n = out.length, same = true; while (n > pre + 1 && Math.abs(L[n - 1]) < 1e-5 && Math.abs(R[n - 1]) < 1e-5) n--;
     for (let i = pre; i < n; i += 7) if (L[i] !== R[i]) { same = false; break; }
     const buf = new AudioBuffer({ length: n - pre, numberOfChannels: same ? 1 : 2, sampleRate: SR }); buf.copyToChannel(L.subarray(pre, n), 0); if (!same) buf.copyToChannel(R.subarray(pre, n), 1);
-    parts.push({ start: gr.start, buf }); bytes += buf.length * buf.numberOfChannels * 4;
+    parts.push({ start: gr.start, buf, sig: gr.sig });
   }
-  const now = P.id === song.id && P.tracks.find(x => x.id === t.id); if (now && bakeKey(now) === key) baked.set(t.id, { key, parts, bytes });
+  if (here()) { const g = graphs.get(t.id); if (parts.length === groups.length || !(playing && g && g.frozen)) baked.set(t.id, { key: parts.length === groups.length ? key : 'part', parts, bytes: sizeOf(parts) }); }
 }
 function bakeSoon(ms = 700) { clearTimeout(bakeT); bakeT = setTimeout(bakeAll, ms); }
 async function bakeAll() {
@@ -2654,16 +2676,16 @@ async function bakeAll() {
     for (;;) {
       const todo = t => t.clips.length && activeFx(t).length && !isBaked(t) && (baked.get(t.id) || {}).key !== 'skip ' + bakeKey(t), cold = P.tracks.find(t => ice.has(t.id) && todo(t));
       if (rec || (playing && !cold)) break; // stopping starts it again
-      if (busy || drag) { bakeSoon(); break; }
+      if (busy || (drag && drag.mode !== 'none')) { bakeSoon(); break; }
       const t = cold || P.tracks.find(todo); if (!t) break;
-      markBaked(t.id); await bakeTrack(t).catch(e => { log('bake ' + e.message); baked.set(t.id, { key: 'skip ' + bakeKey(t), parts: [], bytes: 0 }); });
-      if (ice.has(t.id)) { if (isBaked(t)) swap = true; else if ((baked.get(t.id) || {}).key === 'skip ' + bakeKey(t)) { ice.delete(t.id); toast('Not enough memory to freeze ' + t.name + '. It plays live, as before.'); } drawAll(); if (isOpen('freeze') || isOpen('mix')) refreshSheet(); }
+      if (ice.has(t.id)) { icing = t.id; if (isOpen('freeze')) refreshSheet(); } markBaked(t.id); await bakeTrack(t).catch(e => { log('bake ' + e.message); baked.set(t.id, { key: 'skip ' + bakeKey(t), parts: [], bytes: 0 }); });
+      if (ice.has(t.id)) { if (isBaked(t)) swap = true; else if ((baked.get(t.id) || {}).key === 'skip ' + bakeKey(t)) { const full = baked.get(t.id).full; ice.delete(t.id); toast((full ? 'Not enough memory to freeze ' + t.name : t.name + ' could not be frozen') + '. It plays live, as before.'); } drawAll(); if (isOpen('freeze') || isOpen('mix')) refreshSheet(); }
     }
-  } finally { baking = false; markBaked(); if (swap && playing && !rec) play(songPos()); if (P && !rec && P.tracks.some(t => iceState(t) === 'busy')) bakeSoon(); }
+  } finally { baking = false; icing = null; markBaked(); if (swap && playing && !rec) play(songPos()); if (P && !rec && P.tracks.some(t => iceState(t) === 'busy')) bakeSoon(); }
 }
 function markBaked(id) { document.querySelectorAll('.head').forEach(e => { const t = P.tracks.find(t => t.id === e.dataset.id), b = e.querySelector('.fx'), ok = !!t && activeFx(t).length > 0 && isBaked(t); b.classList.toggle('baking', !!id && e.dataset.id === id); b.classList.toggle('ready', ok); b.title = ok ? 'Effects are ready, so playback is light' : ''; }); }
 function setLive(t, live) { const g = graphs.get(t.id); if (!g || live === !g.frozen) return; g.frozen = !live; buildChain(AC, g, live ? t : { ...t, fxOn: false, tune: null }, P.bpm); }
-const prepare = () => P.tracks.forEach(t => setLive(t, !useBaked(t)));
+const prepare = () => { keepIce(); P.tracks.forEach(t => setLive(t, !useBaked(t))); };
 function thaw(t) { if (t && ice.has(t.id) && isBaked(t)) return; const g = t && graphs.get(t.id); if (!g || !g.frozen) return; setLive(t, true); if (playing) switchTrack(t); }
 // swaps one track's sound mid-song without touching the others
 function switchTrack(t) {
@@ -3292,6 +3314,7 @@ const endPtr = e => {
 };
 cv.addEventListener('pointermove', e => { if (drag || e.pointerType === 'touch' || !P) return; const [x, y] = local(e), k = hit(x, y), p = k.c && onStrip(k.c, x, y), w = k.c ? k.c.dur * view.pps : 0, z = Math.min(24, w / 3); { const id = k.c ? k.c.id : null; if (id !== hoverClip) { hoverClip = id; drawLanes(); } } cv.style.cursor = !k.c ? '' : onFade(k.c, x, y) ? 'ew-resize' : p === 'name' ? 'text' : p === 'dots' ? 'pointer' : k.c.id === sel.clip && (x < X(k.c.start) + z || x > X(k.c.start + k.c.dur) - z) ? 'ew-resize' : 'grab'; });
 cv.addEventListener('pointerleave', () => { if (hoverClip && !drag) { hoverClip = null; drawLanes(); } }); cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
+{ const lost = e => { if (!e.touches.length) setTimeout(() => { for (const id of [...ptrs.keys()]) endPtr({ type: 'pointercancel', pointerId: id }); }, 60); }; addEventListener('touchend', lost); addEventListener('touchcancel', lost); } // iPhones can lose the lift of a finger; without this the app would think a drag is still going
 $('#tl').addEventListener('scroll', drawLanes, { passive: true });
 for (const k of ['wheel', 'touchmove']) $('#tl').addEventListener(k, () => endNaming(), { passive: true }); // up and down too
 $('#tl').addEventListener('wheel', e => { if (e.ctrlKey) { e.preventDefault(); const x = local(e)[0], t = T(x); P.bars = null; zoomTo(clamp((zoom ? zoom.pps : view.pps) * Math.exp(-e.deltaY / 300), 2, 600), t, Math.max(1, x)); } else if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) { e.preventDefault(); view.x = Math.max(0, view.x + (e.deltaX || e.deltaY) / view.pps); drawLanes(); } }, { passive: false });
@@ -3438,9 +3461,9 @@ const SHEETS = {
   },
   mix: () => [title('Mixer', h('button', { class: cls('ic', ice.size && 'icy'), title: 'Freeze tracks', 'aria-label': 'Freeze tracks', onclick: () => sheet('freeze') }, ico('freeze'))), mixer()],
   freeze() {
-    const can = P.tracks.filter(iceable), all = can.length > 0 && can.every(t => ice.has(t.id)), say = t => ({ frozen: 'Frozen', busy: 'Freezing\u2026' })[iceState(t)] || (!t.clips.length ? 'Empty' : iceable(t) ? activeFx(t).length + (activeFx(t).length === 1 ? ' effect' : ' effects') : 'No effects');
+    const can = P.tracks.filter(iceable), all = can.length > 0 && can.every(t => ice.has(t.id)), say = t => ({ frozen: 'Frozen', busy: icing && icing !== t.id ? 'Waiting' : 'Freezing\u2026' })[iceState(t)] || (!t.clips.length ? 'Empty' : iceable(t) ? activeFx(t).length + (activeFx(t).length === 1 ? ' effect' : ' effects') : 'No effects');
     return [title('Freeze tracks'), h('p', { class: 'note' }, 'Frozen tracks play with their effects already mixed in, so your device works less. You can still move clips and change volume and pan. Everything unfreezes when you leave the song.'),
-      P.tracks.length ? h('div', { class: 'picktracks ices' }, P.tracks.map(t => { const on = ice.has(t.id); return h('button', { class: cls(on && 'on', iceState(t)), css: '--c:' + t.color, role: 'checkbox', 'aria-checked': String(on), disabled: !on && !iceable(t), onclick: () => freeze([t], !on) }, h('i', {}, ico('freeze')), h('span', {}, t.name, h('small', {}, say(t)))); })) : h('p', { class: 'note' }, 'Add a track first.'),
+      P.tracks.length ? h('div', { class: 'picktracks ices' }, P.tracks.map(t => { const on = ice.has(t.id); return h('button', { class: cls(on && 'on', iceState(t), icing === t.id && iceState(t) === 'busy' && 'now'), css: '--c:' + t.color, role: 'checkbox', 'aria-checked': String(on), disabled: !on && !iceable(t), onclick: () => freeze([t], !on) }, h('i', {}, ico('freeze')), h('span', {}, t.name, h('small', {}, say(t)))); })) : h('p', { class: 'note' }, 'Add a track first.'),
       can.length > 1 || ice.size > 1 ? h('div', { class: 'acts' }, btn(all ? 'Unfreeze all' : 'Freeze all', () => all ? freeze(P.tracks, false) : freeze(can, true), all ? 'q' : '')) : null];
   },
   clip() {
