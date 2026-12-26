@@ -1167,7 +1167,7 @@ if (typeof self !== 'undefined' && typeof document === 'undefined') { let held =
   } catch (x) { self.postMessage({ job, error: x.message }); }
 }; }
 </script>
-<script>const VERSION = '0.22.3';
+<script>const VERSION = '0.23.0';
 /* Themes. A theme is a set of colours, given to the styles as --names and to the drawings as TH.
    g0..g5 = surfaces from the timeline up; accent = what is selected or being set; teal = sound (playing, meters);
    on... = text on that colour; cap1, cap2, rim, mark = the knobs and faders; tapes = the first row of track colours.
@@ -1728,14 +1728,23 @@ function trackGraph(ctx, track, dest, bpm) {
   buildChain(ctx, g, track, bpm);
   return g;
 }
+/* While a track's new semitones are still being worked out, its clips play through a live pitch shifter (rougher, but at once).
+   `previews`: track id -> the shifters playing now, so a moving slider is heard straight away. */
+const previews = new Map(), PV_LAT = 0.021;
+function preview(ctx, dest, track) {
+  const n = simpleWorklet('sai-pitch')(ctx, { a: track.semi, b: 0, two: 0, mix: 100 }), s = previews.get(track.id) || new Set(); let used = 0; previews.set(track.id, s); s.add(n); n.out.connect(dest);
+  n.more = () => used++; n.less = () => { if (--used) return; s.delete(n); if (!s.size) previews.delete(track.id); n.kill(); n.out.disconnect(); }; return n;
+}
 // Schedules clips so song position `pos` is heard at context time `when`. Effects that add delay are started early.
 function scheduleClips(ctx, dest, clips, lat, pos, when, until, bag, track) {
+  let pv = null;
   for (const c of clips) {
     const take = takes.get(c.take); if (!take) continue;
     const from = Math.max(c.start, pos), to = Math.min(c.start + c.dur, until);
     if (to - from < 0.001) continue;
-    const src = ctx.createBufferSource(), env = ctx.createGain(), t0 = when + from - pos - lat, g = db2(c.gain || 0);
-    src.buffer = clipBuf(c, take, track); src.connect(env).connect(dest);
+    const quick = bag && track && track.semi && previewing(ctx, c, track); if (quick && !pv) pv = preview(ctx, dest, track);
+    const src = ctx.createBufferSource(), env = ctx.createGain(), t0 = when + from - pos - lat - (quick ? PV_LAT : 0), g = db2(c.gain || 0);
+    src.buffer = quick ? quickBuf(c, take) : clipBuf(c, take, track); src.connect(env).connect(quick ? pv.in : dest); if (quick) pv.more();
     let fi = Math.max(0.003, c.fi || 0), fo = Math.max(0.003, c.fo || 0);
     if (fi + fo > c.dur) { const k = c.dur / (fi + fo); fi *= k; fo *= k; }
     const x0 = from - c.start, val = x => g * Math.max(0, Math.min(1, x / fi, (c.dur - x) / fo)), at = x => t0 + x - x0;
@@ -1744,7 +1753,7 @@ function scheduleClips(ctx, dest, clips, lat, pos, when, until, bag, track) {
     if (x0 < c.dur - fo) env.gain.setValueAtTime(g, at(c.dur - fo));
     env.gain.linearRampToValueAtTime(0, at(c.dur));
     src.start(Math.max(0, t0), c.offset + x0, to - from);
-    if (bag) { bag.add(src); src.onended = () => { bag.delete(src); env.disconnect(); }; }
+    if (bag) { bag.add(src); src.onended = () => { bag.delete(src); env.disconnect(); if (quick) pv.less(); }; }
   }
 }
 const clipsEnd = tracks => tracks.reduce((m, t) => t.clips.reduce((n, c) => Math.max(n, c.start + c.dur), m), 0);
@@ -2009,11 +2018,14 @@ function fixClip(c, t) {
   return f.wait.then(() => { if (tnKey(c, t) === k) lastFix.set(c.id, f.buf); });
 }
 const pitchReady = tracks => Promise.all(tracks.flatMap(t => (t.clips || []).filter(c => tnKey(c, t)).map(c => fixClip(c, t).catch(() => {}))));
+const previewing = (ctx, c, t) => ctx === AC && pitchBusy(c, t), quickBuf = (c, take) => { const f = c.tn && fixed.get(tnKey(c, null)); return f && f.buf || take.buf; };
 const pitchBusy = (c, t) => { const k = tnKey(c, t); return !!k && !(fixed.get(k) || {}).buf; }, swapIn = t => { if (playing && !rec && P.tracks.includes(t)) { const g = graphs.get(t.id); g && g.frozen ? thaw(t) : switchTrack(t); } };
 // after an edit: make the new sound, then swap it in while the song keeps playing
 function syncPitch() { dropOld(); const l = P.tracks.filter(t => t.clips.some(c => pitchBusy(c, t))); for (const t of l) pitchReady([t]).then(() => { bakeSoon(); swapIn(t); drawLanes(); }); }
 let semiT; function setSemi(t, v, nat) { // waits for the hand to rest, then works in the background
-  if (nat !== undefined) t.nat = nat; t.semi = v; save(); drawLanes(); peDirty = true; clearTimeout(semiT); semiT = setTimeout(() => { dropOld(); const now = JSON.stringify(t.clips.map(c => tnKey(c, t))); pitchReady([t]).then(() => { drawLanes(); if (now !== JSON.stringify(t.clips.map(c => tnKey(c, t)))) return; bakeSoon(); swapIn(t); }); }, 220);
+  if (nat !== undefined) t.nat = nat; t.semi = v; save(); drawLanes(); peDirty = true; clearTimeout(semiT);
+  if (playing && !rec) { const l = previews.get(t.id); if (l) l.forEach(n => n.set({ a: v })); else if (t.clips.some(c => pitchBusy(c, t))) swapIn(t); }
+  semiT = setTimeout(() => { dropOld(); const now = JSON.stringify(t.clips.map(c => tnKey(c, t))); pitchReady([t]).then(() => { drawLanes(); if (now !== JSON.stringify(t.clips.map(c => tnKey(c, t)))) return; bakeSoon(); swapIn(t); }); }, 220);
 }
 const semiText = v => (v > 0 ? '+' : v < 0 ? '\u2212' : '') + Math.abs(v), clipMark = (c, t) => (c.tn ? '\u266a ' : '') + (t && t.semi ? semiText(t.semi) + (workOf(c, t) ? ' ' + Math.floor(workOf(c, t).part * 100) + '%  ' : pitchBusy(c, t) ? '\u2026 ' : ' ') : '');
 
@@ -2912,7 +2924,7 @@ async function openProject(p) {
   P = ready(p); undoS = []; redoS = []; head = 0; view.x = 0; zoom = null; glides.clear(); sel = { track: P.tracks[0] && P.tracks[0].id, clip: null };
   const ids = [...new Set(P.tracks.flatMap(t => t.clips.map(c => c.take)))]; let missing = 0;
   for (let i = 0; i < ids.length; i++) { veil('Opening ' + p.name, i / ids.length); try { if (!await loadTake(ids[i])) missing++; } catch (e) { missing++; log('take ' + e.message); } }
-  if (P.tracks.some(t => t.clips.some(c => tnKey(c, t)))) { veil('Setting the pitch'); await pitchReady(P.tracks); }
+  syncPitch(); // in the background: until a clip is ready it plays through the live shifter
   veil(null); if (missing) toast(missing + ' recording' + (missing > 1 ? 's' : '') + ' could not be loaded.');
   store.set('last', P.id); if (AC) syncGraphs(true); sheet(null); drawAll(); bakeSoon(); unsaved = false; savedAt = p.used || Date.now(); if (!await DB.get('projects', P.id).catch(() => 1)) await writeSong(); saveMark();
 }
