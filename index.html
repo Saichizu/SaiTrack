@@ -500,6 +500,10 @@ html.tall,html.tall body,html.tall #app{height:var(--full)}html.tall :is(#home,#
 .db .dials.two,.panel .dials.two{display:grid!important;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:10px 0;width:100%;justify-items:center}.panel .dials.two .dial{flex:none;width:100%;max-width:none;margin:0}.panel .dials.two .dial span.n,.panel .dials.two .dial .v{white-space:nowrap}
 body:not(.desk) .panel .dials.two{gap:3px 0;margin-top:3px!important}body:not(.desk) .panel .dials.two .dial svg{width:32px!important;height:32px!important;margin-bottom:-2px}body:not(.desk) .panel .dials.two .dial span.n{font-size:11px}body:not(.desk) .panel .dials.two .dial .v{font-size:10px;letter-spacing:-.5px}
 .dials [hidden]{display:none!important}
+/* Tune and Effects while the selected track uses them: the icon sits on a filled pill, Effects also says how many */
+#tabs .used{color:var(--text)}#tabs .used svg{position:relative;color:var(--onac);background:var(--accent);border-radius:12px;box-sizing:content-box;padding:0 12px}#tabs .used .d{fill:currentColor}#tabs .used.on{color:var(--accent)}#tabs #bFx.used{position:relative}
+body:not(.desk) #bFx.used:after{content:attr(data-n);position:absolute;left:50%;top:-1px;margin-left:15px;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:var(--text);color:var(--g1);font:700 10.5px/17px Inter;text-align:center;box-shadow:0 0 0 2px var(--g1)}
+.desk #tabs .used svg{padding:2px 7px;margin:0}.desk #bFx.used:after{content:attr(data-n);min-width:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:var(--g4);color:var(--text);font:700 11px/18px Inter;text-align:center}
 </style></head><body class="home">
 <div id="splash"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="capG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap1)"/><stop offset="1" style="stop-color:var(--cap2)"/></linearGradient><linearGradient id="capR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--rim2)"/><stop offset=".5" style="stop-color:var(--rim)"/><stop offset="1" style="stop-color:var(--edge)"/></linearGradient><linearGradient id="capC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap2)"/><stop offset="1" style="stop-color:var(--cap1)"/></linearGradient></defs></svg>
@@ -1157,7 +1161,7 @@ if (typeof self !== 'undefined' && typeof document === 'undefined') { let held =
   } catch (x) { self.postMessage({ job, error: x.message }); }
 }; }
 </script>
-<script>const VERSION = '0.21.0';
+<script>const VERSION = '0.21.1';
 /* Themes. A theme is a set of colours, given to the styles as --names and to the drawings as TH.
    g0..g5 = surfaces from the timeline up; accent = what is selected or being set; teal = sound (playing, meters);
    on... = text on that colour; cap1, cap2, rim, mark = the knobs and faders; tapes = the first row of track colours.
@@ -3472,7 +3476,7 @@ function setWide(on, keep) {
   if (isDesk || !keep || still.matches || !on || B.classList.contains('wide')) there(); else { B.style.setProperty('--head', WIDE + 'px'); openT = setTimeout(() => { there(); B.classList.add('bloom'); drawLanes(); openT = setTimeout(() => B.classList.remove('bloom'), 260); }, 245); }
   $('#bWide').setAttribute('aria-expanded', String(on)); $('#bWide').setAttribute('aria-label', on ? 'Hide track volume' : 'Show track volume'); $('#bWide').title = on ? 'Hide volume' : 'Show volume'; if (keep) store.set('wide', on); drawLanes(); }
 function setFollow(on, keep) { followOn = on; const b = $('#bFollow'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', 'Follow the playhead'); b.title = on ? 'Following the playhead' : 'Not following the playhead'; if (keep) { store.set('follow', on); toast(on ? 'The playhead stays in the middle while playing.' : 'The view stays put while playing.'); } }
-function drawTop() { $('#bIce').classList.toggle('on', ice.size > 0); $('#songName').textContent = P.name; $('#songInfo').textContent = P.bpm + ' BPM, ' + P.beats + '/4' + (keyName() ? ', ' + keyName() : ''); $('#tBpm').textContent = P.bpm + ' BPM' + (keyName() ? ' ' + keyName().slice(0, -2) : ''); $('#bUndo').disabled = !undoS.length; $('#bRedo').disabled = !redoS.length; const on = P.snap !== 'off', m = $('#bSnap'); m.classList.toggle('on', on); m.setAttribute('aria-pressed', String(on)); m.title = on ? 'Magnet on: snaps to the ' + GRID_NAME[P.grid] : 'Magnet off: moves freely'; }
+function drawTop() { markTabs(); $('#bIce').classList.toggle('on', ice.size > 0); $('#songName').textContent = P.name; $('#songInfo').textContent = P.bpm + ' BPM, ' + P.beats + '/4' + (keyName() ? ', ' + keyName() : ''); $('#tBpm').textContent = P.bpm + ' BPM' + (keyName() ? ' ' + keyName().slice(0, -2) : ''); $('#bUndo').disabled = !undoS.length; $('#bRedo').disabled = !redoS.length; const on = P.snap !== 'off', m = $('#bSnap'); m.classList.toggle('on', on); m.setAttribute('aria-pressed', String(on)); m.title = on ? 'Magnet on: snaps to the ' + GRID_NAME[P.grid] : 'Magnet off: moves freely'; }
 function drawClipBar() { const n = picked().length, b = $('#clipBar'), was = !b.hidden;
   if (was && !n) { const g = bye(b, 'late', 300); if (g) [...g.children].reverse().forEach((c, i) => c.animate([{ opacity: 1, translate: '0 0', scale: 1 }, { opacity: 0, translate: '0 20px', scale: 0.7 }], { duration: 170, delay: i * 22, fill: 'both', easing: 'cubic-bezier(.5,0,.9,.5)' })); if (!isDesk && !still.matches) [...$('#tabs').children].filter(c => c !== b && !c.classList.contains('bye')).forEach((c, i) => c.animate([{ opacity: 0, translate: '0 14px' }, { opacity: 1, translate: '0 0' }], { duration: 260, delay: 110 + i * 28, fill: 'backwards', easing: 'cubic-bezier(.2,1.2,.4,1)' })); }
   b.hidden = !n; b.classList.toggle('many', n > 1); $('#clipN').textContent = n > 1 ? n + ' clips' : ''; }
@@ -3699,7 +3703,12 @@ function refreshSheet() {
   if (sheetName) fill(s, SHEETS[sheetName]()); else s.replaceChildren();
   if (dockName) { fill(d, dockName === 'mix' ? mixer() : dockName === 'fx' ? fxDock() : SHEETS[dockName]()); d.className = 'd-' + dockName; d.prepend(h('div', { id: 'grab', title: 'Drag to resize' })); } else d.replaceChildren();
 }
-function drawTabs() { for (const [id, n] of [['bTune', 'tune'], ['bFx', 'fx'], ['bMix', 'mix'], ['bMic', 'mic'], ['bTempo', 'song'], ['clock', 'song'], ['bBars', 'view'], ['bExport', 'export'], ['bSongs', 'menu'], ['bLyr', 'notes'], ['vLyrics', 'notes'], ['vSong', 'song']]) $('#' + id).classList.toggle('on', isOpen(n)); const v = sheetName === 'notes' ? 1 : sheetName === 'song' ? 2 : 0; $('#vTracks').classList.toggle('on', !v); $('#views').style.setProperty('--i', v); const ly = v === 1 && !isDesk && !atHome(); if (ly !== oneTrack()) { document.body.classList.toggle('lyr', ly); if (ly) lyrRoom(store.get('lyrH', LYR_MIN)); } }
+// Tune and Effects show whether the selected track uses them, and how many effects are running
+function markTabs() {
+  if (!P) return; const t = sel.none ? null : chan(), set = (id, n, name) => { const b = $('#' + id); b.classList.toggle('used', n > 0); if (n) b.dataset.n = n; else delete b.dataset.n; b.setAttribute('aria-label', name); };
+  const tuned = !!t && !isBus(t) && !!(t.tune && t.tune.on), n = t ? liveFx(t).length : 0; set('bTune', tuned ? 1 : 0, tuned ? 'Tune, on for ' + t.name : 'Tune'); set('bFx', n, n ? 'Effects, ' + n + ' on for ' + t.name : 'Effects');
+}
+function drawTabs() { markTabs(); for (const [id, n] of [['bTune', 'tune'], ['bFx', 'fx'], ['bMix', 'mix'], ['bMic', 'mic'], ['bTempo', 'song'], ['clock', 'song'], ['bBars', 'view'], ['bExport', 'export'], ['bSongs', 'menu'], ['bLyr', 'notes'], ['vLyrics', 'notes'], ['vSong', 'song']]) $('#' + id).classList.toggle('on', isOpen(n)); const v = sheetName === 'notes' ? 1 : sheetName === 'song' ? 2 : 0; $('#vTracks').classList.toggle('on', !v); $('#views').style.setProperty('--i', v); const ly = v === 1 && !isDesk && !atHome(); if (ly !== oneTrack()) { document.body.classList.toggle('lyr', ly); if (ly) lyrRoom(store.get('lyrH', LYR_MIN)); } }
 // the same controls, placed where each screen wants them
 function layout() {
   const d = matchMedia('(min-width:900px) and (min-height:560px)').matches; if (d === isDesk && layout.done) return; layout.done = true; isDesk = d; HEAD_H = d ? 80 : 68; document.body.classList.toggle('desk', d);
