@@ -326,7 +326,7 @@ button,[role=button],label,select{touch-action:manipulation;-webkit-touch-callou
 .val:before,.ms button:before,#bBars:before,.fxsw:after{content:"";position:absolute;inset:-10px 0}.dial .val:before{inset:-3px 0 -12px}.ms button:before{inset:-8px 0}
 .val>input{position:relative;z-index:1}
 }
-@supports (-webkit-touch-callout:none){@media (pointer:coarse){input,select,textarea,input.nbox[type=text]{font-size:16px!important}}} /* iPhones zoom the page into smaller boxes */
+@supports (-webkit-touch-callout:none){@media (pointer:coarse){input,select,textarea,input.nbox[type=text]{font-size:calc(16px*var(--inp,1))!important}}} /* iPhones zoom the page into smaller boxes */
 
 /* ---------- controls (0.10): one family of black caps with a lit line ---------- */
 :root{--cap:linear-gradient(var(--cap1),var(--cap2))}
@@ -504,6 +504,7 @@ body:not(.desk) .panel .dials.two{gap:3px 0;margin-top:3px!important}body:not(.d
 #tabs .used{color:var(--text)}#tabs .used svg{position:relative;color:var(--onac);background:var(--accent);border-radius:12px;box-sizing:content-box;padding:0 12px}#tabs .used .d{fill:currentColor}#tabs .used.on{color:var(--accent)}#tabs #bFx.used{position:relative}
 body:not(.desk) #bFx.used:after{content:attr(data-n);position:absolute;left:50%;top:-1px;margin-left:15px;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:var(--text);color:var(--g1);font:700 10.5px/17px Inter;text-align:center;box-shadow:0 0 0 2px var(--g1)}
 .desk #tabs .used svg{padding:2px 7px;margin:0}.desk #bFx.used:after{content:attr(data-n);min-width:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:var(--g4);color:var(--text);font:700 11px/18px Inter;text-align:center}
+.uisize{display:grid;grid-template-columns:1fr 52px 64px 52px;align-items:center;gap:6px;margin:0 0 14px;font-weight:600}.uisize button{height:44px;border-radius:12px;background:var(--g2);box-shadow:inset 0 0 0 1px var(--line);font-weight:700}.uisize button:active{background:var(--g4)}.uisize button:disabled{opacity:.35}.uisize .now{background:none;box-shadow:none;font-variant-numeric:tabular-nums}.uisize .a1{font-size:13px}.uisize .a2{font-size:21px}
 </style></head><body class="home">
 <div id="splash"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="capG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap1)"/><stop offset="1" style="stop-color:var(--cap2)"/></linearGradient><linearGradient id="capR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--rim2)"/><stop offset=".5" style="stop-color:var(--rim)"/><stop offset="1" style="stop-color:var(--edge)"/></linearGradient><linearGradient id="capC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap2)"/><stop offset="1" style="stop-color:var(--cap1)"/></linearGradient></defs></svg>
@@ -1161,7 +1162,7 @@ if (typeof self !== 'undefined' && typeof document === 'undefined') { let held =
   } catch (x) { self.postMessage({ job, error: x.message }); }
 }; }
 </script>
-<script>const VERSION = '0.21.1';
+<script>const VERSION = '0.22.0';
 /* Themes. A theme is a set of colours, given to the styles as --names and to the drawings as TH.
    g0..g5 = surfaces from the timeline up; accent = what is selected or being set; teal = sound (playing, meters);
    on... = text on that colour; cap1, cap2, rim, mark = the knobs and faders; tapes = the first row of track colours.
@@ -2630,7 +2631,7 @@ function menuSheet() {
   return [h('div', { class: 'mh' }, h('button', { class: 'mc', 'aria-label': 'Change the picture', onclick: () => pickCover(P) }, cover(P), h('i', {}, ico('image'))), h('button', { class: 'mn', 'aria-label': 'Rename song', onclick: () => renameSong(P) }, h('b', {}, P.name), h('small', {}, 'Rename')), h('button', { class: 'ic', 'aria-label': 'Close', onclick: () => sheet(null) }, ico('x'))),
     h('div', { class: 'ml' }, it('list', 'All songs', goHome), it('plus', 'New song', () => rec || newSong()), N ? null : it('folder', 'Open a song file', () => { sheet(null); $('#proj').click(); }), h('hr'),
       it('down2', 'Save and export', () => { SHEETS.o.done = null; SHEETS.o.tab = 'audio'; sheet('export'); }), N ? null : it('file', 'Save as a song file', () => { SHEETS.o.tab = 'file'; sheet('export'); }), it('wave', 'Import audio', () => { sheet(null); $('#file').click(); }), h('hr'),
-      it('song', 'Tempo and song settings', () => sheet('song')), it('edit2', 'Lyrics and notes', () => sheet('notes')), it('grid', 'Background and grid', () => sheet('view')), it('theme', 'Theme', () => sheet('theme')), isDesk ? it('keys', 'Keyboard shortcuts', () => sheet('keys')) : null),
+      it('song', 'Tempo and song settings', () => sheet('song')), it('edit2', 'Lyrics and notes', () => sheet('notes')), it('grid', 'Background and grid', () => sheet('view')), it('theme', HAND ? 'Theme and size' : 'Theme', () => sheet('theme')), isDesk ? it('keys', 'Keyboard shortcuts', () => sheet('keys')) : null),
     h('p', { class: 'note' }, 'Songs save by themselves every 15 minutes, or whenever you press Save.'), h('p', { class: 'note' }, 'SaiTracks ' + VERSION)];
 }
 
@@ -2812,6 +2813,21 @@ function setTheme(k) {
 }
 let P = null, sel = { track: null, clip: null }, undoS = [], redoS = [], head = 0;
 let graphs = new Map(), playing = null, rec = null, busy = false, sources = new Set(), metroTimer;
+/* Size of everything on a phone. The page is told it is wider or narrower than the screen, and the phone scales it to fit:
+   texts, buttons, drawings and touches all stay in step. 100% is the phone's own size. */
+const HAND = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600, UI_MIN = 70, UI_MAX = HAND ? clamp(Math.floor(innerWidth / 320 * 20) * 5, 100, 130) : 130;
+let uiScale = 1, uiSize = clamp(+store.get('uiSize', 100) || 100, UI_MIN, UI_MAX);
+const fitUi = (() => {
+  const m = document.querySelector('meta[name=viewport]'), plain = m.content, a = Math.min(screen.width, screen.height), b = Math.max(screen.width, screen.height), side = () => matchMedia('(orientation:landscape)').matches, k = clamp(innerWidth / (side() ? b : a), 0.5, 2) || 1; // k: Safari's own page zoom, if one is set
+  return () => {
+    if (!HAND) return; const lie = side(), own = (lie ? b : a) * k, s = lie ? Math.max(uiSize / 100, a * k / 475) : Math.min(uiSize / 100, own / 320); // on its side a phone keeps its low layout; upright nothing gets narrower than the smallest phone
+    uiScale = s; document.documentElement.style.setProperty('--inp', Math.max(1, 1 / s).toFixed(3)); // text boxes keep 16 real pixels, or an iPhone zooms in when you type
+    const c = uiSize === 100 ? plain : `width=${Math.round(own / s)},viewport-fit=cover`; if (m.content !== c) m.content = c;
+  };
+})();
+function setUi(v) { uiSize = clamp(Math.round(v / 5) * 5, UI_MIN, UI_MAX); store.set('uiSize', uiSize); fitUi(); setTimeout(() => { dispatchEvent(new Event('resize')); if (sheetName === 'theme') refreshSheet(); }, 60); }
+addEventListener('focusout', () => { if (HAND && uiSize !== 100) setTimeout(() => { const v = window.visualViewport, m = document.querySelector('meta[name=viewport]'); if (v && Math.abs(v.width - innerWidth) > 3 && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName)) { m.content = 'width=device-width'; requestAnimationFrame(fitUi); } }, 250); }); // and if it zoomed anyway, go back
+fitUi(); matchMedia('(orientation:landscape)').addEventListener('change', () => { fitUi(); setTimeout(fitUi, 300); });
 let view = { x: 0, pps: 45 }, sheetName = null, dockName = null, isDesk = false, openPed = null, presetCat = 'Vocals', mics = [], logs = [];
 const log = m => { logs.push(new Date().toISOString().slice(11, 19) + ' ' + m); if (logs.length > 60) logs.shift(); };
 addEventListener('error', e => log('ERR ' + e.message + ' ' + e.lineno)); addEventListener('unhandledrejection', e => log('REJ ' + (e.reason && e.reason.message || e.reason)));
@@ -3711,7 +3727,7 @@ function markTabs() {
 function drawTabs() { markTabs(); for (const [id, n] of [['bTune', 'tune'], ['bFx', 'fx'], ['bMix', 'mix'], ['bMic', 'mic'], ['bTempo', 'song'], ['clock', 'song'], ['bBars', 'view'], ['bExport', 'export'], ['bSongs', 'menu'], ['bLyr', 'notes'], ['vLyrics', 'notes'], ['vSong', 'song']]) $('#' + id).classList.toggle('on', isOpen(n)); const v = sheetName === 'notes' ? 1 : sheetName === 'song' ? 2 : 0; $('#vTracks').classList.toggle('on', !v); $('#views').style.setProperty('--i', v); const ly = v === 1 && !isDesk && !atHome(); if (ly !== oneTrack()) { document.body.classList.toggle('lyr', ly); if (ly) lyrRoom(store.get('lyrH', LYR_MIN)); } }
 // the same controls, placed where each screen wants them
 function layout() {
-  const d = matchMedia('(min-width:900px) and (min-height:560px)').matches; if (d === isDesk && layout.done) return; layout.done = true; isDesk = d; HEAD_H = d ? 80 : 68; document.body.classList.toggle('desk', d);
+  const d = !HAND && matchMedia('(min-width:900px) and (min-height:560px)').matches; if (d === isDesk && layout.done) return; layout.done = true; isDesk = d; HEAD_H = d ? 80 : 68; document.body.classList.toggle('desk', d);
   if (d) { $('#trans').prepend($('#clock')); $('#corner').append($('#bWide')); $('#tM').append($('#trans')); $('#tR').insertBefore($('#bUndo'), $('#bSave')); $('#tR').insertBefore($('#bRedo'), $('#bSave')); $('#tR').prepend($('#micRow')); } else { $('#app').append($('#clock')); $('#corner').append($('#bWide')); $('#tL').append($('#bUndo'), $('#bRedo')); $('#foot').prepend($('#trans')); $('#tabs').insertBefore($('#micRow'), $('#bTempo')); }
   drawMic(); if (!P) return; const want = [sheetName, dockName]; if (sheetName) popup(null); if (dockName) setDock(null, true); const n = want[0] || want[1]; if (n && n !== 'ask') sheet(n);
 }
@@ -3763,7 +3779,7 @@ const SHEETS = {
       lab('Lines'), chips([['auto', 'Auto'], ['bar', 'Bars'], ['beat', 'Beats'], ['half', '1/2 beat'], ['quarter', '1/4 beat']], P.lines || 'auto', v => { P.lines = v; save(); drawLanes(); refreshSheet(); }),
       lab('Magnet snaps to'), chips([['bar', 'Bar'], ['beat', 'Beat'], ['half', '1/2 beat'], ['quarter', '1/4 beat']], P.grid, v => { P.grid = v; P.snap = 'on'; save(); drawTop(); refreshSheet(); })];
   },
-  theme: () => [title('Theme'), h('div', { class: 'themes', role: 'radiogroup', 'aria-label': 'Theme' }, Object.entries(THEMES).map(([k, t]) => h('button', { class: k === TH.key ? 'on' : '', role: 'radio', 'aria-checked': String(k === TH.key), onclick: () => setTheme(k) }, h('span', { class: 'thp', css: `background:${t.g0};--l:${t.line}`, 'aria-hidden': 'true' }, h('i', { css: `background:${t.g2}` }, h('u', { css: `background:${t.accent}` }), h('u', { css: `background:${t.teal}` }), h('u', { css: `background:${t.g5}` })), ...t.tapes.slice(0, 3).map((x, i) => h('em', { css: `background:${mix(t.light ? '#ffffff' : t.g1, x, 0.6)};border-color:${x};left:${[26, 44, 32][i]}%;width:${[46, 40, 60][i]}%;top:${[13, 40, 67][i]}%` }))), h('b', {}, t.n), h('small', {}, t.about)))), h('p', { class: 'note' }, 'Tracks that use the first row of colours change with the theme. Colours you picked from the other rows stay.')],
+  theme: () => [title(HAND ? 'Theme and size' : 'Theme'), HAND ? h('div', { class: 'uisize' }, h('span', {}, 'Size'), h('button', { 'aria-label': 'Smaller', disabled: uiSize <= UI_MIN, onclick: () => setUi(uiSize - 5) }, h('span', { class: 'a1' }, 'A')), h('button', { class: 'now', 'aria-label': 'Size ' + uiSize + '%. Back to 100%', onclick: () => setUi(100) }, uiSize + '%'), h('button', { 'aria-label': 'Bigger', disabled: uiSize >= UI_MAX, onclick: () => setUi(uiSize + 5) }, h('span', { class: 'a2' }, 'A'))) : null, h('div', { class: 'themes', role: 'radiogroup', 'aria-label': 'Theme' }, Object.entries(THEMES).map(([k, t]) => h('button', { class: k === TH.key ? 'on' : '', role: 'radio', 'aria-checked': String(k === TH.key), onclick: () => setTheme(k) }, h('span', { class: 'thp', css: `background:${t.g0};--l:${t.line}`, 'aria-hidden': 'true' }, h('i', { css: `background:${t.g2}` }, h('u', { css: `background:${t.accent}` }), h('u', { css: `background:${t.teal}` }), h('u', { css: `background:${t.g5}` })), ...t.tapes.slice(0, 3).map((x, i) => h('em', { css: `background:${mix(t.light ? '#ffffff' : t.g1, x, 0.6)};border-color:${x};left:${[26, 44, 32][i]}%;width:${[46, 40, 60][i]}%;top:${[13, 40, 67][i]}%` }))), h('b', {}, t.n), h('small', {}, t.about)))), h('p', { class: 'note' }, 'Tracks that use the first row of colours change with the theme. Colours you picked from the other rows stay.')],
   fx: () => fxSheet(),
   tune: () => tunePanel(),
   pitch: () => pitchPanel(),
@@ -3820,7 +3836,7 @@ const SHEETS = {
     lab('Key'), keyPicker(), h('p', { class: 'note' }, 'Tune uses this key on every track.'),
     h('div', { class: 'line' }, h('span', {}, 'Metronome'), sw(P.metro, () => { P.metro = !P.metro; save(); drawTransport(); refreshSheet(); }, 'Metronome'))],
   notes() {
-    const a = h('textarea', { class: 'notes', placeholder: 'Write or paste your lyrics here', 'aria-label': 'Lyrics and notes', oninput: e => { P.notes = e.target.value; save(); } }), lo = IOS ? 16 : 12, hi = 40, dflt = isDesk ? 16 : 18, by = d => h('button', { class: cls('ic tz', d > 0 && 'big'), 'aria-label': d > 0 ? 'Bigger text' : 'Smaller text', title: d > 0 ? 'Bigger text' : 'Smaller text', onclick: () => z(+store.get('lyr', dflt) + d) }, 'A'), less = by(-2), more = by(2);
+    const a = h('textarea', { class: 'notes', placeholder: 'Write or paste your lyrics here', 'aria-label': 'Lyrics and notes', oninput: e => { P.notes = e.target.value; save(); } }), lo = IOS ? Math.ceil(16 * Math.max(1, 1 / uiScale)) : 12, hi = 40, dflt = isDesk ? 16 : 18, by = d => h('button', { class: cls('ic tz', d > 0 && 'big'), 'aria-label': d > 0 ? 'Bigger text' : 'Smaller text', title: d > 0 ? 'Bigger text' : 'Smaller text', onclick: () => z(+store.get('lyr', dflt) + d) }, 'A'), less = by(-2), more = by(2);
     const z = v => { const n = clamp(v, lo, hi); store.set('lyr', n); a.style.setProperty('font-size', n + 'px', 'important'); /* iPhones have a 16px rule for text boxes that would win otherwise; below 16 Safari zooms the page */ less.disabled = n <= lo; more.disabled = n >= hi; }; a.value = P.notes || ''; z(+store.get('lyr', dflt));
     return [title('Lyrics', less, more), a];
   },
