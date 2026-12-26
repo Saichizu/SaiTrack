@@ -37,7 +37,7 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke
 #corner{width:var(--head);flex:none;display:flex;align-items:center;padding:0 4px 0 8px;gap:2px;border-right:1px solid var(--line)}
 #corner button{height:26px;width:30px;display:grid;place-items:center;color:var(--dim);border-radius:8px}#corner svg{width:16px;height:16px}#corner .on{color:var(--pink);background:var(--sel)}
 #bWide{margin-left:auto}#bWide svg{transition:transform .25s var(--out)}body.wide #bWide svg{transform:rotate(180deg)}
-#rw{flex:1;min-width:0;position:relative;overflow:hidden}#ruler{display:block;touch-action:none}#ph,#pt{position:absolute;left:0;top:0;pointer-events:none;will-change:transform}#ph{width:1px;margin-left:-.5px;height:100%;background:var(--text)}#pt{width:15px;height:17px;top:14px;margin-left:-7.5px}#pt:before{content:"";position:absolute;left:0;top:0;width:11px;height:11px;border:2px solid var(--g1);border-radius:50%;background:var(--text)}#pt:after{content:"";position:absolute;left:7px;top:12px;width:1px;height:5px;background:var(--text)}#tl,#addRow button,#rulerRow button,#heads button{touch-action:pan-y}
+#rw{flex:1;min-width:0;position:relative;overflow:hidden}#ruler{display:block;touch-action:none}#ph,#pt{position:absolute;left:0;top:0;pointer-events:none;will-change:transform}#ph{width:1px;margin-left:-.5px;height:100%;background:var(--text)}#pt{width:15px;height:17px;top:14px;margin-left:-7.5px}#pt:before{content:"";box-sizing:content-box;position:absolute;left:0;top:0;width:11px;height:11px;border:2px solid var(--g1);border-radius:50%;background:var(--text)}#pt:after{content:"";position:absolute;left:7px;top:12px;width:1px;height:5px;background:var(--text)}#tl,#addRow button,#rulerRow button,#heads button{touch-action:pan-y}
 #bBars{position:absolute;right:6px;top:4px;height:24px;padding:0 10px;border-radius:8px;background:var(--g3);color:var(--dim);font-size:12px;font-weight:600;white-space:nowrap}#bBars.on{color:var(--text)}
 #lanes{display:flex}#heads{width:var(--head);flex:none;position:relative;z-index:2;border-right:1px solid var(--line);background:var(--g1)}
 #heads,#corner{transition:width .24s var(--out)}body.wide{--head:268px}
@@ -1180,7 +1180,7 @@ if (typeof self !== 'undefined' && typeof document === 'undefined') { let held =
   } catch (x) { self.postMessage({ job, error: x.message }); }
 }; }
 </script>
-<script>const VERSION = '0.23.1';
+<script>const VERSION = '0.23.2';
 /* Themes. A theme is a set of colours, given to the styles as --names and to the drawings as TH.
    g0..g5 = surfaces from the timeline up; accent = what is selected or being set; teal = sound (playing, meters);
    on... = text on that colour; cap1, cap2, rim, mark = the knobs and faders; tapes = the first row of track colours.
