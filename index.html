@@ -187,7 +187,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;heigh
 
 /* ---------- 0.4 ---------- */
 /* phones: the track panel is only the icon until it is opened */
-body:not(.desk):not(.wide){--head:66px}
+body:not(.desk):not(.wide){--head:56px}
 body:not(.desk):not(.wide) .head{padding:0;display:grid;place-items:center}body:not(.desk):not(.wide) .hb,body:not(.desk):not(.wide) .head .tape span,body:not(.desk):not(.wide) #bSnap,body:not(.desk):not(.wide) #bFollow{display:none}
 body:not(.desk):not(.wide) .head .tape{height:100%;justify-content:center;padding-left:4px}body:not(.desk):not(.wide) .head .tape svg{width:24px;height:24px}body:not(.desk):not(.wide) .to{left:33px;top:38px}
 body:not(.desk):not(.wide) #corner{justify-content:center;padding:0}body:not(.desk):not(.wide) #bWide{margin:0;width:20px}
@@ -468,13 +468,19 @@ body.lyr #sheet>.sh{touch-action:none;cursor:ns-resize}#sheet.sizing,#sheet.sizi
 .opening{animation:breathe .7s ease-in-out infinite}@keyframes breathe{50%{opacity:.6;scale:.985}}
 .unroll .head{animation:rowIn .38s var(--out) backwards;animation-delay:calc(60ms + var(--n,8)*38ms)}.unroll .head:nth-child(1){--n:0}.unroll .head:nth-child(2){--n:1}.unroll .head:nth-child(3){--n:2}.unroll .head:nth-child(4){--n:3}.unroll .head:nth-child(5){--n:4}.unroll .head:nth-child(6){--n:5}.unroll .head:nth-child(7){--n:6}.unroll #cv{animation:unroll .62s .08s var(--out) backwards}@keyframes unroll{from{clip-path:inset(0 100% 0 0);opacity:.3}to{clip-path:inset(0 0 0 0)}}
 #clipBar{animation:none}#clipBar:not(.bye){animation:fadeIn .16s}#clipBar button{animation:clipBtn .36s cubic-bezier(.25,1.5,.45,1) backwards}@keyframes clipBtn{from{opacity:0;translate:0 24px;scale:.6}}#clipBar>:nth-child(3){animation-delay:30ms}#clipBar>:nth-child(4){animation-delay:60ms}#clipBar>:nth-child(5){animation-delay:90ms}#clipBar>:nth-child(6){animation-delay:120ms}#clipBar>:nth-child(7){animation-delay:150ms}#clipBar>:nth-child(8){animation-delay:180ms}
-body:not(.desk) #clock{display:flex;align-items:baseline;gap:7px;width:auto;height:100%;align-items:center;padding:0 4px;font-size:14px}body:not(.desk):not(.wide) #clock{width:100%;justify-content:center;padding:0;font-size:11.5px;letter-spacing:-.4px}body:not(.desk):not(.wide) #tBar{display:none}body:not(.desk).wide #clock{margin-right:auto}
-#corner #clock{border-radius:0}body:not(.desk) #corner #clock{color:var(--text)}
-body:not(.desk) #corner #bWide{height:100%;flex:none;border-radius:0;color:var(--text)}body:not(.desk).wide #corner #bWide{width:44px}body:not(.desk) #corner #bWide svg{width:16px;height:16px}body:not(.desk):not(.wide) #corner #clock{flex:1;min-width:0;width:auto;padding-left:3px}body:not(.desk) :is(#corner,#heads){touch-action:pan-y}body.pulling :is(#heads,#corner){transition:none}body:not(.desk) :is(#heads,.head){overflow:hidden}
 #sheet.calm>*{animation:none!important}.tz:disabled{opacity:.3}
 body.wide:not(.desk) .hp{display:block;position:absolute;right:15px;top:50%;margin-top:-19px;width:34px;height:34px}body.wide:not(.desk) .hp .dial,body.wide:not(.desk) .hp .dial svg{width:34px;height:34px}body.wide:not(.desk) .hp .dial:before{content:"";position:absolute;inset:-9px -11px}body.wide:not(.desk) .hb{padding-right:52px}body.wide:not(.desk) .dbv{right:64px}body.wide:not(.desk) .head .tape{padding-right:106px}body.wide:not(.desk) .hp:before,body.wide:not(.desk) .hp:after{bottom:-3px}
 body.wide:not(.desk) .hp .dial>.v{right:36px;bottom:9px}
 body.wide:not(.desk) .hb .fx{flex-basis:36px}body.wide:not(.desk) .hb{padding-right:50px}
+body.bloom :is(.hb,.tname,.dbv,.hp,#bSnap,#bFollow,#tBar){animation:fadeIn .22s var(--out)}
+/* phone track panel: the arrow, the icons and the buttons share one left edge (14px); closed, everything is centred on 30px */
+body:not(.desk) :is(#corner,#heads){touch-action:pan-y}body.pulling :is(#heads,#corner){transition:none}body:not(.desk) :is(#heads,.head,#corner){overflow:hidden}
+body:not(.desk) #corner{justify-content:flex-start!important;padding:0 6px 0 14px!important}body:not(.desk) #corner #bWide{position:relative;order:-1;flex:none;width:32px;height:24px;margin:0 auto 0 0;border-radius:7px;color:var(--text);box-shadow:inset 0 0 0 1px var(--rim3)}body:not(.desk) #corner #bWide svg{width:16px;height:16px}body:not(.desk) #corner #bWide:before{content:"";position:absolute;inset:-4px -10px -4px -14px}body:not(.desk) #corner #bWide:active{background:var(--g4)}
+body:not(.desk):not(.wide) .head{justify-items:start}body:not(.desk):not(.wide) .head .tape{width:52px;margin-left:4px}body:not(.desk):not(.wide) .to{left:36px}body.wide:not(.desk) .dbv{right:60px}
+:root{--rim3:color-mix(in srgb,var(--text) 26%,transparent)}.hb button:not(.on),.head.sel .hb button:not(.on),.ms button:not(.on),.ch.sel .ms button:not(.on){box-shadow:inset 0 0 0 1px var(--rim3)}
+/* phone: the time floats over the bottom of the tracks, clear of every button */
+body:not(.desk) #clock{grid-column:1;grid-row:2;place-self:end center;margin-bottom:10px;z-index:3;pointer-events:none;display:flex;align-items:center;gap:9px;width:auto;height:32px;padding:0 14px;border-radius:16px;font-size:15px;color:var(--text);background:color-mix(in srgb,var(--g2) 88%,transparent);box-shadow:inset 0 0 0 1px var(--rim3),0 4px 14px rgb(0 0 0/calc(.4*var(--sk)))}
+body:not(.desk) #addRow{padding-bottom:52px}body:not(.desk) #app:has(>#sheet:is([data-name=song],[data-name=notes]):not([hidden]))>#clock{display:none}body.lyr:not(.desk) #app>#clock{display:flex!important;place-self:end;margin:0 6px 5px;height:26px;padding:0 10px;font-size:13px}
 </style></head><body class="home">
 <div id="splash"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="capG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap1)"/><stop offset="1" style="stop-color:var(--cap2)"/></linearGradient><linearGradient id="capR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--rim2)"/><stop offset=".5" style="stop-color:var(--rim)"/><stop offset="1" style="stop-color:var(--edge)"/></linearGradient><linearGradient id="capC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap2)"/><stop offset="1" style="stop-color:var(--cap1)"/></linearGradient></defs></svg>
@@ -1032,7 +1038,7 @@ if (typeof self !== 'undefined' && typeof document === 'undefined') { let held =
   } catch (x) { self.postMessage({ job, error: x.message }); }
 }; }
 </script>
-<script>const VERSION = '0.18.3';
+<script>const VERSION = '0.18.5';
 /* Themes. A theme is a set of colours, given to the styles as --names and to the drawings as TH.
    g0..g5 = surfaces from the timeline up; accent = what is selected or being set; teal = sound (playing, meters);
    on... = text on that colour; cap1, cap2, rim, mark = the knobs and faders; tapes = the first row of track colours.
@@ -3016,7 +3022,7 @@ function drawRuler(pos) {
   const L = P.loop; if (L.on) { g.fillStyle = TH.tl(.2); g.fillRect(X(L.a), 0, X(L.b) - X(L.a), 31); g.fillStyle = TEAL; g.fillRect(X(L.a), 0, 5, 31); g.fillRect(X(L.b) - 5, 0, 5, 31); }
   g.font = '500 12px "JetBrains Mono"';
   const st = half ? n / 2 : n; for (let i = Math.max(0, Math.floor(view.x / b / n) * n); i * b < T(w); i += st) { g.globalAlpha = i % n ? half : 1; g.fillStyle = TH.g3; g.fillRect(X(i * b), 0, 1, 31); g.fillStyle = TH.dim; g.fillText(i + 1, X(i * b) + 6, 20); } g.globalAlpha = 1;
-  const x = X(pos), cx = x > -1 && x < 6 ? 6 : x; g.fillStyle = TH.g1; g.beginPath(); g.arc(cx, 21, 7.5, 0, 7); g.fill(); g.fillStyle = TH.text; g.beginPath(); g.arc(cx, 21, 5.5, 0, 7); g.fill(); g.fillRect(x - 0.5, 26, 1, 5);
+  const x = X(pos), cx = x; g.fillStyle = TH.g1; g.beginPath(); g.arc(cx, 21, 7.5, 0, 7); g.fill(); g.fillStyle = TH.text; g.beginPath(); g.arc(cx, 21, 5.5, 0, 7); g.fill(); g.fillRect(x - 0.5, 26, 1, 5);
 }
 const h = (tag, a = {}, ...kids) => { const e = document.createElement(tag); for (const k in a) { if (k.startsWith('on')) e[k] = a[k]; else if (k === 'css') e.style.cssText = a[k]; else if (a[k] !== false && a[k] != null) e.setAttribute(k, a[k] === true ? '' : a[k]); } e.append(...kids.flat(9).filter(x => x != null && x !== false)); return e; };
 const pickChan = t => { sel = isBus(t) ? { track: sel.track, clip: null, bus: t.id } : { track: t.id, clip: null }; };
@@ -3091,18 +3097,22 @@ function syncVols() {
 const slim = () => !isDesk && !document.body.classList.contains('wide'); // phones: the track panel is just the icon until it is opened
 /* The arrow beside the time is the main way. A pull never starts at the very edge: phones keep that for going back a page.
    Phone: the track panel is pulled open to the right and pushed shut to the left. It follows the finger, and a flick is enough. */
-const SLIM = 66, WIDE = 268; let pull = null;
+const SLIM = 56, WIDE = 268; let pull = null, opened = false, openT = 0; // `opened` is where the panel is heading; the class `wide` (the full controls) only comes once it is all the way there
 { const T = $('#tl'), B = document.body, room = v => B.style.setProperty('--head', v + 'px');
-  T.addEventListener('pointerdown', e => { if (isDesk || pull || e.button || !e.isPrimary || !e.target.closest('#heads,#corner') || e.target.closest('input,.hv,.dial,.dbv') || (!B.classList.contains('wide') && e.clientX < 28)) return; pull = { id: e.pointerId, x: e.clientX, y: e.clientY, from: B.classList.contains('wide') ? WIDE : SLIM, v: 0, lx: e.clientX, lt: performance.now() }; });
+  T.addEventListener('pointerdown', e => { if (isDesk || pull || e.button || !e.isPrimary || !e.target.closest('#heads,#corner') || e.target.closest('input,.hv,.dial,.dbv') || (!opened && e.clientX < 28)) return; pull = { id: e.pointerId, x: e.clientX, y: e.clientY, from: opened ? WIDE : SLIM, v: 0, lx: e.clientX, lt: performance.now() }; });
   addEventListener('pointermove', e => {
     const p = pull; if (!p || e.pointerId !== p.id) return; const dx = e.clientX - p.x, n = performance.now(); if (lift && lift.on) { pull = null; return; }
-    if (!p.on) { if (Math.abs(e.clientY - p.y) > 12) { pull = null; return; } if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(e.clientY - p.y)) return; if (p.from === SLIM ? dx < 0 : dx > 0) return; p.on = true; p.v = dx / Math.max(8, n - p.lt); p.lx = e.clientX; p.lt = n; p.x += Math.sign(dx) * 8; if (lift) { clearTimeout(lift.wait); lift = null; } B.classList.add('pulling', 'wide'); }
+    if (!p.on) { if (Math.abs(e.clientY - p.y) > 12) { pull = null; return; } if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(e.clientY - p.y)) return; if (p.from === SLIM ? dx < 0 : dx > 0) return; p.on = true; p.v = dx / Math.max(8, n - p.lt); p.lx = e.clientX; p.lt = n; p.x += Math.sign(dx) * 8; if (lift) { clearTimeout(lift.wait); lift = null; } clearTimeout(openT); room(p.from); B.classList.remove('wide', 'bloom'); B.classList.add('pulling'); }
     if (n > p.lt) p.v += ((e.clientX - p.lx) / (n - p.lt) - p.v) * 0.5; p.lx = e.clientX; p.lt = n; p.w = clamp(p.from + e.clientX - p.x, SLIM, WIDE); room(p.w); });
   const end = e => { const p = pull; if (!p || e.pointerId !== p.id) return; pull = null; if (!p.on) return; const open = e.type === 'pointercancel' ? p.from === WIDE : Math.abs(p.v) > 0.25 && performance.now() - p.lt < 90 ? p.v > 0 : p.w > SLIM + (WIDE - SLIM) * (p.from === WIDE ? 0.65 : 0.35);
-    B.classList.remove('pulling'); void B.offsetWidth; room(open ? WIDE : SLIM); const done = () => { B.style.removeProperty('--head'); setWide(open, true); }; still.matches ? done() : setTimeout(() => { if (!pull) done(); }, 250);
+    B.classList.remove('pulling'); void B.offsetWidth; setWide(open, true);
     const eat = x => { x.stopPropagation(); x.preventDefault(); }; T.addEventListener('click', eat, true); setTimeout(() => T.removeEventListener('click', eat, true), 60); };
-  addEventListener('pointerup', end); addEventListener('pointercancel', end); }
-function setWide(on, keep) { document.body.classList.toggle('wide', on); $('#bWide').setAttribute('aria-expanded', String(on)); $('#bWide').setAttribute('aria-label', on ? 'Hide track volume' : 'Show track volume'); $('#bWide').title = on ? 'Hide volume' : 'Show volume'; if (!isDesk) { $('#clock').setAttribute('aria-expanded', String(on)); $('#clock').setAttribute('aria-label', on ? 'Time. Hide track volume' : 'Time. Show track volume'); } if (keep) store.set('wide', on); drawLanes(); }
+  addEventListener('pointerup', end); addEventListener('pointercancel', end);
+  const lost = () => { if (pull) end({ type: 'pointercancel', pointerId: pull.id }); }; addEventListener('blur', lost); document.addEventListener('visibilitychange', lost); addEventListener('touchend', e => { if (!e.touches.length) setTimeout(lost, 0); }); } // a call or a system gesture can swallow the lift: never stay half open
+function setWide(on, keep) {
+  const B = document.body, there = () => { B.style.removeProperty('--head'); B.classList.toggle('wide', on); }; clearTimeout(openT); opened = on; B.classList.remove('bloom');
+  if (isDesk || !keep || still.matches || !on || B.classList.contains('wide')) there(); else { B.style.setProperty('--head', WIDE + 'px'); openT = setTimeout(() => { there(); B.classList.add('bloom'); drawLanes(); openT = setTimeout(() => B.classList.remove('bloom'), 260); }, 245); }
+  $('#bWide').setAttribute('aria-expanded', String(on)); $('#bWide').setAttribute('aria-label', on ? 'Hide track volume' : 'Show track volume'); $('#bWide').title = on ? 'Hide volume' : 'Show volume'; if (keep) store.set('wide', on); drawLanes(); }
 function setFollow(on, keep) { followOn = on; const b = $('#bFollow'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', 'Follow the playhead'); b.title = on ? 'Following the playhead' : 'Not following the playhead'; if (keep) { store.set('follow', on); toast(on ? 'The playhead stays in the middle while playing.' : 'The view stays put while playing.'); } }
 function drawTop() { $('#songName').textContent = P.name; $('#songInfo').textContent = P.bpm + ' BPM, ' + P.beats + '/4' + (keyName() ? ', ' + keyName() : ''); $('#tBpm').textContent = P.bpm + ' BPM' + (keyName() ? ' ' + keyName().slice(0, -2) : ''); $('#bUndo').disabled = !undoS.length; $('#bRedo').disabled = !redoS.length; const on = P.snap !== 'off', m = $('#bSnap'); m.classList.toggle('on', on); m.setAttribute('aria-pressed', String(on)); m.title = on ? 'Magnet on: snaps to the ' + GRID_NAME[P.grid] : 'Magnet off: moves freely'; }
 function drawClipBar() { const n = picked().length, b = $('#clipBar'), was = !b.hidden;
@@ -3332,7 +3342,7 @@ function drawTabs() { for (const [id, n] of [['bTune', 'tune'], ['bFx', 'fx'], [
 // the same controls, placed where each screen wants them
 function layout() {
   const d = matchMedia('(min-width:900px) and (min-height:560px)').matches; if (d === isDesk && layout.done) return; layout.done = true; isDesk = d; HEAD_H = d ? 80 : 68; document.body.classList.toggle('desk', d);
-  if (d) { $('#trans').prepend($('#clock')); $('#corner').append($('#bWide')); $('#tM').append($('#trans')); $('#tR').insertBefore($('#bUndo'), $('#bSave')); $('#tR').insertBefore($('#bRedo'), $('#bSave')); $('#tR').prepend($('#micRow')); } else { $('#corner').prepend($('#clock')); $('#corner').append($('#bWide')); $('#tL').append($('#bUndo'), $('#bRedo')); $('#foot').prepend($('#trans')); $('#tabs').insertBefore($('#micRow'), $('#bTempo')); }
+  if (d) { $('#trans').prepend($('#clock')); $('#corner').append($('#bWide')); $('#tM').append($('#trans')); $('#tR').insertBefore($('#bUndo'), $('#bSave')); $('#tR').insertBefore($('#bRedo'), $('#bSave')); $('#tR').prepend($('#micRow')); } else { $('#app').append($('#clock')); $('#corner').append($('#bWide')); $('#tL').append($('#bUndo'), $('#bRedo')); $('#foot').prepend($('#trans')); $('#tabs').insertBefore($('#micRow'), $('#bTempo')); }
   drawMic(); if (!P) return; const want = [sheetName, dockName]; if (sheetName) popup(null); if (dockName) setDock(null, true); const n = want[0] || want[1]; if (n && n !== 'ask') sheet(n);
 }
 addEventListener('resize', layout);
@@ -3514,7 +3524,7 @@ async function doExport() {
 /* ---------- start ---------- */
 for (const [id, i] of [['bSongs', 'list'], ['bUndo', 'undo'], ['bRedo', 'redo'], ['bMix', 'mix'], ['bTune', 'tune'], ['bFx', 'chain'], ['bTempo', 'song'], ['bHome', 'home'], ['bLoop', 'loop'], ['bMetro', 'metro'], ['bMic', 'mic'], ['bSave', 'disk'], ['bExport', 'down2'], ['bAdd', 'plus'], ['bImport', 'folder'], ['bBus', 'bus'], ['vTracks', 'wave'], ['vLyrics', 'lyrics'], ['vSong', 'song'], ['bLyr', 'lyrics'], ['bFull', 'full']]) $('#' + id).prepend(ico(i));
 const toggle = n => () => { if (rec && !docks(n)) return; isOpen(n) ? hide(n) : sheet(n); };
-$('#bSong').onclick = toggle('song'); $('#bMix').onclick = toggle('mix'); $('#bFx').onclick = toggle('fx'); $('#bTune').onclick = toggle('tune'); $('#bTempo').onclick = toggle('song'); $('#clock').onclick = () => isDesk ? toggle('song')() : setWide(!document.body.classList.contains('wide'), true); $('#bMic').onclick = toggle('mic'); $('#bExport').onclick = () => { if (rec) return; SHEETS.o.done = null; SHEETS.o.tab = 'audio'; toggle('export')(); };
+$('#bSong').onclick = toggle('song'); $('#bMix').onclick = toggle('mix'); $('#bFx').onclick = toggle('fx'); $('#bTune').onclick = toggle('tune'); $('#bTempo').onclick = toggle('song'); $('#clock').onclick = () => isDesk && toggle('song')(); $('#bMic').onclick = toggle('mic'); $('#bExport').onclick = () => { if (rec) return; SHEETS.o.done = null; SHEETS.o.tab = 'audio'; toggle('export')(); };
 $('#vTracks').onclick = () => sheetName && sheet(null); $('#vSong').onclick = () => rec || sheet('song'); $('#vLyrics').onclick = $('#bLyr').onclick = () => { if (sheetName === 'notes' && isDesk) return sheet(null); if (sheetName !== 'notes') sheet('notes'); }; // lyrics can be opened while recording
 { const D = document, R = D.documentElement, b = $('#bFull'), go = R.requestFullscreen || R.webkitRequestFullscreen, now = () => D.fullscreenElement || D.webkitFullscreenElement, alone = matchMedia('(display-mode:standalone)').matches || navigator.standalone;
   b.hidden = !!N || alone || (!go && !IOS); const mark = () => { b.replaceChildren(ico(now() ? 'unfull' : 'full')); b.title = now() ? 'Leave full screen' : 'Full screen'; b.setAttribute('aria-label', b.title); }; D.addEventListener('fullscreenchange', mark); D.addEventListener('webkitfullscreenchange', mark);
@@ -3524,7 +3534,7 @@ $('#bUndo').onclick = undo; $('#bRedo').onclick = redo; $('#bPlay').onclick = to
 $('#bBars').onclick = () => sheet(sheetName === 'view' ? null : 'view');
 // a plain mouse wheel scrolls the sideways rows
 document.addEventListener('wheel', e => { const r = e.target.closest && e.target.closest('.chips,.strip'); if (!r || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || r.scrollWidth <= r.clientWidth) return; e.preventDefault(); r.scrollLeft += e.deltaY; }, { passive: false });
-$('#bMetro').onclick = () => { P.metro = !P.metro; save(); drawTransport(); }; $('#bSnap').append(ico('snap')); $('#bSnap').setAttribute('aria-label', 'Magnet'); $('#bFollow').append(ico('follow')); $('#bWide').append(ico('wide')); $('#bFollow').onclick = () => setFollow(!followOn, true); $('#bWide').onclick = () => setWide(!document.body.classList.contains('wide'), true);
+$('#bMetro').onclick = () => { P.metro = !P.metro; save(); drawTransport(); }; $('#bSnap').append(ico('snap')); $('#bSnap').setAttribute('aria-label', 'Magnet'); $('#bFollow').append(ico('follow')); $('#bWide').append(ico('wide')); $('#bFollow').onclick = () => setFollow(!followOn, true); $('#bWide').onclick = () => setWide(!opened, true);
 setFollow(followOn); setWide(store.get('wide', matchMedia('(pointer:fine) and (min-width:900px)').matches));
 $('#bSnap').onclick = () => { P.snap = P.snap === 'off' ? 'on' : 'off'; save(); drawTop(); toast(P.snap === 'on' ? 'Magnet on: clips and the playhead snap to the ' + GRID_NAME[P.grid] + '.' : 'Magnet off: everything moves freely.'); };
 // I and O mark the loop at the playhead; the loop button removes it, or makes a new one from the selected clip or the next four bars
