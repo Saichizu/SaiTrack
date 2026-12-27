@@ -568,6 +568,11 @@ body.chat .pop,body.chat .mbox{z-index:60}
 /* the phone's track panel opening and closing (see setWide) */
 body:not(.desk) #corner button{margin-top:1px}body.wide:not(.desk) .head .tname{height:24px;line-height:24px}body.unfold .head{width:267px}body.unfold #corner>*{flex-shrink:0}body.unfold:not(.desk) #corner #bWide{margin-right:119px!important}body.unfold :is(#heads,#corner){transition:width .3s cubic-bezier(.25,.9,.35,1)}body.folding :is(#heads,#corner){transition:width .2s cubic-bezier(.4,0,.3,1)}
 body.folding :is(.hb,.tname,.dbv,#bSnap,#bFollow,#bIce){opacity:0;transition:opacity .14s}
+/* switches glide, and what they turn off fades along (see carry) */
+.sw:before{transition:background-color .24s,box-shadow .24s}.sw:after,.fxsw:before{transition:transform .32s cubic-bezier(.3,1.45,.5,1),background-color .24s,box-shadow .24s}.fxsw{transition:background-color .24s,color .24s,box-shadow .24s}.sw:active:after,.fxsw:active:not(:disabled):before{scale:1.1 .92}
+.pw,.hb button,.ms button{transition:background-color .22s,color .22s,box-shadow .22s,scale .16s var(--out)}.pw svg{transition:rotate .34s cubic-bezier(.3,1.45,.5,1)}.pw:not(.on) svg{rotate:-60deg}
+.strip .tile,.tile span,.tile svg,.rack .db,.dev .di,.dev .dh b,.panel .viz,.panel .dials,.panel .picks,.pcover,.tn .mid>*{transition:opacity .24s,background-color .22s,color .22s,filter .24s,scale .16s var(--out)}
+:is(#sheet,#dock,#heads).still *,:is(#sheet,#dock,#heads).still *:before,:is(#sheet,#dock,#heads).still *:after{transition:none!important}
 </style></head><body class="home">
 <div id="splash"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="capG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap1)"/><stop offset="1" style="stop-color:var(--cap2)"/></linearGradient><linearGradient id="capR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--rim2)"/><stop offset=".5" style="stop-color:var(--rim)"/><stop offset="1" style="stop-color:var(--edge)"/></linearGradient><linearGradient id="capC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap2)"/><stop offset="1" style="stop-color:var(--cap1)"/></linearGradient></defs></svg>
@@ -1280,7 +1285,7 @@ onmessage = e => {
   const p = m.flush(); if (p.length) out.push(new Uint8Array(p)); postMessage({ out }, out.map(x => x.buffer));
 };
 </script>
-<script>const VERSION = '0.30.3';
+<script>const VERSION = '0.30.4';
 /* Themes. A theme is a set of colours, given to the styles as --names and to the drawings as TH.
    g0..g5 = surfaces from the timeline up; accent = what is selected or being set; teal = sound (playing, meters);
    on... = text on that colour; cap1, cap2, rim, mark = the knobs and faders; tapes = the first row of track colours.
@@ -4087,7 +4092,7 @@ function renameClip(t, c) {
   box.classList.add('onclip'); naming = c.id; nameAt = { box, x: view.x, pps: view.pps }; box.style.cssText = `left:${x0 + 7}px;top:${P.tracks.indexOf(t) * HEAD_H + 4}px;width:${Math.max(40, w - (hasDots(x0, x0 + w) ? 32 : 10))}px;color:${tones(t.color).name}`; $('#cvWrap').append(box); drawLanes();
 }
 function drawHeads() {
-  const known = new Set([...document.querySelectorAll('.head')].map(e => e.dataset.id)), first = !known.size;
+  const move = carry($('#heads')), known = new Set([...document.querySelectorAll('.head')].map(e => e.dataset.id)), first = !known.size;
   $('#heads').replaceChildren(...[...P.tracks, ...P.buses].map(t => h('div', { class: cls('head', !sel.none && t.id === (sel.bus || sel.track) && 'sel', isBus(t) && 'bus', t.mute && 'muted', t.solo && 'soloed', iceState(t), !first && !known.has(t.id) && 'in'), css: '--c:' + t.color, 'data-id': t.id },
     h('div', { class: 'tape', css: '--c:' + t.color }, // the icon opens the track's settings, the name can be typed over
       h('button', { class: 'ti', title: isBus(t) ? 'Track settings' : 'Track settings. Drag to move the track', 'aria-label': t.name + ', settings', onclick: () => { const here = !sel.none && (sel.bus || sel.track) === t.id, same = here && sheetName === 'track'; pickChan(t); drawAll(); if (!here && STAY()) return refreshSheet(); sheet(same ? null : 'track'); } }, ico(isBus(t) ? 'bus' : trackIcon(t))),
@@ -4102,7 +4107,7 @@ function drawHeads() {
     typed(h('span', { class: 'dbv' }, showVol(t.vol, VOL)), VOL, () => t.vol, v => { t.vol = v; applyMix(); save(); if (sheetName === 'track') refreshSheet(); }),
     ice.has(t.id) ? h('span', { class: 'icb', title: 'Frozen' }, ico('freeze')) : null,
     busOf(t) ? h('span', { class: 'to', css: '--b:' + busOf(t).color, title: 'Goes to ' + busOf(t).name }) : null)));
-  $('#lanes').style.minHeight = (P.tracks.length + P.buses.length) * HEAD_H + 'px';
+  $('#lanes').style.minHeight = (P.tracks.length + P.buses.length) * HEAD_H + 'px'; move();
 }
 const ico = n => { const s = document.createElement('span'); s.innerHTML = '<svg class="i24" viewBox="0 0 24 24" aria-hidden="true">' + ICON[n] + '</svg>'; return s.firstChild; };
 function drawTransport() { awake(!!(playing || rec));
@@ -4408,11 +4413,19 @@ const SIDE = { psave: 1, ask: 1 }; let backTo = null;
 function leave() { const b = SIDE[sheetName] && backTo; sheet(b || null); }
 function popup(name) { if (SIDE[name]) { if (!SIDE[sheetName]) backTo = sheetName; } else backTo = null; const keep = name && (SIDE[name] || SIDE[sheetName]); if (sheetName === 'mic' && name !== 'mic' && liveMic && !rec && !busy) liveMic.stop().catch(() => {}); const was = sheetName, S = $('#sheet'); if (was && !name && !flung) { bye(S, sheetWay(), isDesk ? 150 : 210); bye($('#scrim'), 'fade', 210); } sheetName = name; S.scrollTop = 0; if (name !== 'fx' && !dockName && !keep) fxAdd = fxBrowse = false; refreshSheet(); S.dataset.name = name || ''; if (name && name !== was) arrive(S, was ? 'swap' : 'enter'); if (name === 'mic') openMeter(); drawTabs(); $('#scrim').hidden = !(name === 'menu' && !isDesk); requestAnimationFrame(() => { drawLanes(); showSel(); }); }
 function fill(s, kids) { const keep = [s, ...s.querySelectorAll('.chips,.rack,.strip,.pcards,.chs')].map(e => [e.scrollLeft, e.scrollTop]); s.replaceChildren(...[kids].flat(9).filter(Boolean)); [s, ...s.querySelectorAll('.chips,.rack,.strip,.pcards,.chs')].forEach((e, i) => { if (keep[i]) [e.scrollLeft, e.scrollTop] = keep[i]; }); }
+/* Panels and track heads are drawn anew after every change, so a switch would simply be there in its new position. `carry` remembers how the
+   switches, and what they dim, looked before; the returned function puts the new ones in the old state and lets them move from there. */
+const CARRY = '.sw,.fxsw,.pw,.hb button,.strip,.rack,.panel,.dev,.rail,.tn,.tile,.pcover', STATES = ['on', 'off', 'dim']; let carryAt = new Map();
+function carry(root) {
+  if (still.matches || !P) return () => {}; const who = sel.bus || sel.track, all = () => { const n = {}; return [...root.querySelectorAll(CARRY)].map(e => { const k = [...e.classList].find(c => /^(sw|fxsw|pw|m|s|tnb|fx|strip|rack|panel|dev|rail|tn|tile|pcover)$/.test(c)), b = [root.id, k, k === 'sw' ? sheetName : who, (e.closest('.head') || e).dataset.id || '', (e.getAttribute('aria-label') || '').replace(', off', ''), [...e.classList].find(c => c.startsWith('k-')) || ''].join('|'), i = n[b] = (n[b] || 0) + 1; return [b + i, e, STATES.map(c => e.classList.contains(c))]; }); };
+  const was = new Map(all().map(([k, , s]) => [k, s])), now = performance.now(); if (!was.size) return () => {}; for (const [k, c] of carryAt) if (now - c.t < 60) was.set(k, c.s); else carryAt.delete(k); // drawn twice for one press: still the same move
+  return () => { const go = all().filter(([k, , s]) => was.has(k) && was.get(k).some((v, i) => v !== s[i])); if (!go.length) return; root.classList.add('still'); for (const [k, e] of go) { const s = was.get(k); carryAt.set(k, { t: now, s }); STATES.forEach((c, i) => e.classList.toggle(c, s[i])); } void root.offsetWidth; root.classList.remove('still'); for (const [, e, s] of go) STATES.forEach((c, i) => e.classList.toggle(c, s[i])); };
+}
 function refreshSheet() {
   if (!isOpen('fx')) { closeFxPop(); closePresetPop(); }
-  const s = $('#sheet'), d = $('#dock'); s.hidden = !sheetName; d.hidden = !dockName; if (s.classList.contains('enter')) s.classList.add('calm'); // drawn again while still arriving: its rows must not come in twice
+  const s = $('#sheet'), d = $('#dock'), moves = [carry(s), carry(d)]; s.hidden = !sheetName; d.hidden = !dockName; if (s.classList.contains('enter')) s.classList.add('calm'); // drawn again while still arriving: its rows must not come in twice
   if (sheetName) fill(s, SHEETS[sheetName]()); else s.replaceChildren();
-  if (dockName) { fill(d, dockName === 'mix' ? mixer() : dockName === 'fx' ? fxDock() : SHEETS[dockName]()); d.className = 'd-' + dockName; d.prepend(h('div', { id: 'grab', title: 'Drag to resize' })); } else d.replaceChildren();
+  if (dockName) { fill(d, dockName === 'mix' ? mixer() : dockName === 'fx' ? fxDock() : SHEETS[dockName]()); d.className = 'd-' + dockName; d.prepend(h('div', { id: 'grab', title: 'Drag to resize' })); } else d.replaceChildren(); moves.forEach(f => f());
 }
 // Tune and Effects show whether the selected track uses them, and how many effects are running
 function markTabs() {
