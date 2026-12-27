@@ -473,7 +473,7 @@ body.wide:not(.desk) .hp{display:block;position:absolute;right:15px;top:50%;marg
 body.wide:not(.desk) .hp .dial>.v{right:36px;bottom:9px}
 body.wide:not(.desk) .hb .fx{flex-basis:36px}body.wide:not(.desk) .hb{padding-right:50px}
 /* phone track panel: the arrow, the icons and the buttons share one left edge (14px); closed, everything is centred on 30px */
-body:not(.desk) :is(#corner,#heads){touch-action:pan-y}body.pulling :is(#heads,#corner){transition:none}body:not(.desk) :is(#heads,.head,#corner){overflow:hidden}
+body:not(.desk) :is(#corner,#heads){touch-action:pan-y}body.pulling :is(#heads,#corner,#bWide svg,#bSnap,#bFollow,#bIce,.tname,.hb>*,.dbv,.hp){transition:none!important}body:not(.desk) :is(#heads,.head,#corner){overflow:hidden}
 body:not(.desk) #corner{justify-content:flex-start!important;padding:0 6px 0 14px!important}body:not(.desk) #corner #bWide{position:relative;order:-1;flex:none;width:32px;height:24px;margin:1px auto 0 0!important;border-radius:7px;color:var(--text);box-shadow:inset 0 0 0 1px var(--rim3)}body:not(.desk) #corner #bWide svg{width:16px;height:16px}body:not(.desk) #corner #bWide:before{content:"";position:absolute;inset:-4px -10px -4px -14px}body:not(.desk) #corner #bWide:active{background:var(--g4)}
 body:not(.desk):not(.wide) .head{justify-items:start}body:not(.desk):not(.wide) .head .tape{width:52px;margin-left:4px}body:not(.desk):not(.wide) .to{left:36px}body.wide:not(.desk) .dbv{right:60px}
 :root{--rim3:color-mix(in srgb,var(--text) 26%,transparent)}.hb button:not(.on),.head.sel .hb button:not(.on),.ms button:not(.on),.ch.sel .ms button:not(.on){box-shadow:inset 0 0 0 1px var(--rim3)}
@@ -1280,7 +1280,7 @@ onmessage = e => {
   const p = m.flush(); if (p.length) out.push(new Uint8Array(p)); postMessage({ out }, out.map(x => x.buffer));
 };
 </script>
-<script>const VERSION = '0.30.2';
+<script>const VERSION = '0.30.3';
 /* Themes. A theme is a set of colours, given to the styles as --names and to the drawings as TH.
    g0..g5 = surfaces from the timeline up; accent = what is selected or being set; teal = sound (playing, meters);
    on... = text on that colour; cap1, cap2, rim, mark = the knobs and faders; tapes = the first row of track colours.
@@ -4134,14 +4134,14 @@ const slim = () => !isDesk && !document.body.classList.contains('wide'); // phon
 /* The arrow beside the time is the main way. A pull never starts at the very edge: phones keep that for going back a page.
    Phone: the track panel is pulled open to the right and pushed shut to the left. It follows the finger, and a flick is enough. */
 const SLIM = 56, WIDE = 268; let pull = null, opened = false, openT = 0; // `opened` is where the panel is heading; the class `wide` (the full controls) only comes once it is all the way there
-{ const T = $('#tl'), B = document.body, room = v => B.style.setProperty('--head', v + 'px');
+{ const T = $('#tl');
   T.addEventListener('pointerdown', e => { if (isDesk || pull || e.button || !e.isPrimary || !e.target.closest('#heads,#corner') || e.target.closest('input,.hv,.dial,.dbv') || (!opened && e.clientX < 28)) return; pull = { id: e.pointerId, x: e.clientX, y: e.clientY, from: opened ? WIDE : SLIM, v: 0, lx: e.clientX, lt: performance.now() }; });
   addEventListener('pointermove', e => {
     const p = pull; if (!p || e.pointerId !== p.id) return; const dx = e.clientX - p.x, n = performance.now(); if (lift && lift.on) { pull = null; return; }
-    if (!p.on) { if (Math.abs(e.clientY - p.y) > 12) { pull = null; return; } if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(e.clientY - p.y)) return; if (p.from === SLIM ? dx < 0 : dx > 0) return; p.on = true; p.v = dx / Math.max(8, n - p.lt); p.lx = e.clientX; p.lt = n; p.x += Math.sign(dx) * 8; if (lift) { clearTimeout(lift.wait); lift = null; } clearTimeout(openT); room(p.from); B.classList.remove('wide', 'unfold', 'folding'); B.classList.add('pulling'); }
-    if (n > p.lt) p.v += ((e.clientX - p.lx) / (n - p.lt) - p.v) * 0.5; p.lx = e.clientX; p.lt = n; p.w = clamp(p.from + e.clientX - p.x, SLIM, WIDE); room(p.w); });
+    if (!p.on) { if (Math.abs(e.clientY - p.y) > 12) { pull = null; return; } if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(e.clientY - p.y)) return; if (p.from === SLIM ? dx < 0 : dx > 0) return; p.on = true; p.v = dx / Math.max(8, n - p.lt); p.lx = e.clientX; p.lt = n; p.x += Math.sign(dx) * 8; if (lift) { clearTimeout(lift.wait); lift = null; } clearTimeout(openT); if (fold) { cancelAnimationFrame(fold.raf); p.base = fold.w; } else p.base = p.from; foldStart(p.base); }
+    if (n > p.lt) p.v += ((e.clientX - p.lx) / (n - p.lt) - p.v) * 0.5; p.lx = e.clientX; p.lt = n; p.w = clamp(p.base + e.clientX - p.x, SLIM, WIDE); foldAt(p.w); });
   const end = e => { const p = pull; if (!p || e.pointerId !== p.id) return; pull = null; if (!p.on) return; const open = e.type === 'pointercancel' ? p.from === WIDE : Math.abs(p.v) > 0.25 && performance.now() - p.lt < 90 ? p.v > 0 : p.w > SLIM + (WIDE - SLIM) * (p.from === WIDE ? 0.65 : 0.35);
-    B.classList.remove('pulling'); void B.offsetWidth; setWide(open, true);
+    foldGlide(open);
     const eat = x => { x.stopPropagation(); x.preventDefault(); }; T.addEventListener('click', eat, true); setTimeout(() => T.removeEventListener('click', eat, true), 60); };
   addEventListener('pointerup', end); addEventListener('pointercancel', end);
   const lost = () => { if (pull) end({ type: 'pointercancel', pointerId: pull.id }); }; addEventListener('blur', lost); document.addEventListener('visibilitychange', lost); addEventListener('touchend', e => { if (!e.touches.length) setTimeout(lost, 0); }); } // a call or a system gesture can swallow the lift: never stay half open
@@ -4155,9 +4155,25 @@ function popHeads() {
   ['#bSnap', '#bFollow', '#bIce'].forEach((q, i) => pop($(q), 150 + i * 40));
   for (const e of document.querySelectorAll('.head')) { const r = e.getBoundingClientRect(); if (r.bottom < 0 || r.top > seen) continue; const at = 50 + row++ * 28; ['.tname', '.m', '.s', '.fx', '.hv', '.dbv', '.hp'].forEach((q, i) => pop(e.querySelector(q), at + i * 32)); }
 }
+/* Dragging the panel: every control shows as much as the edge has passed it, and the icons are as far along as the finger. `foldStart` measures
+   both layouts once, `foldAt` draws any width in between, `foldGlide` finishes the way after letting go. */
+let fold = null;
+function foldStart(w) {
+  const B = document.body, q = '.head .ti svg,.head .to', at = () => [...document.querySelectorAll(q)].map(e => e.getBoundingClientRect()); document.querySelectorAll('#corner button,#bWide svg,#heads :is(svg,.to,.tname,.hb>*,.dbv)').forEach(e => e.getAnimations().forEach(a => a.cancel()));
+  B.classList.add('pulling'); B.classList.remove('folding', 'wide', 'unfold'); B.style.setProperty('--head', SLIM + 'px'); const slim = at(); B.classList.add('wide', 'unfold'); B.style.setProperty('--head', WIDE + 'px'); const full = at(), left = $('#heads').getBoundingClientRect().left;
+  fold = { w, slim, full, icons: [...document.querySelectorAll(q)], parts: [...document.querySelectorAll('#bSnap,#bFollow,#bIce,.head :is(.tname,.m,.s,.fx,.hv,.dbv,.hp)')].filter(e => e.offsetWidth).map(e => { const r = e.getBoundingClientRect(), i = ['m', 's', 'tname', 'fx'].findIndex(c => e.classList.contains(c)), b = Math.min(WIDE - 2, Math.max(r.right - left + 6, i < 0 ? 0 : 104 + i * 12)); return { e, a: b - 34, b }; }) }; foldAt(w);
+}
+function foldAt(w) {
+  const F = fold, q = (w - SLIM) / (WIDE - SLIM); F.w = w; document.body.style.setProperty('--head', w + 'px'); $('#bWide svg').style.transform = `rotate(${q * 180}deg)`;
+  for (const { e, a, b } of F.parts) { const v = clamp((w - a) / Math.max(1, b - a), 0, 1); e.style.opacity = v < 1 ? v : ''; e.style.transform = v < 1 ? `scale(${0.6 + 0.4 * v})` : ''; }
+  const k = Math.max(0, 1 - q * 4); // the icons are out of the way before the first button shows
+  F.icons.forEach((e, i) => { const s = F.slim[i], f = F.full[i]; if (!s.width || !f.width || !k) { e.style.transform = ''; return; } e.style.transformOrigin = '0 0'; e.style.transform = `translate(${(s.left - f.left) * k}px,${(s.top - f.top) * k}px) scale(${1 + (s.width / f.width - 1) * k})`; });
+}
+function foldEnd() { const F = fold; if (!F) return; cancelAnimationFrame(F.raf); fold = null; for (const e of [...F.parts.map(p => p.e), ...F.icons, $('#bWide svg')]) e.style.transform = e.style.opacity = e.style.transformOrigin = ''; document.body.classList.remove('pulling'); }
+function foldGlide(on) { const F = fold, from = F.w, to = on ? WIDE : SLIM, ms = still.matches ? 0 : 120 + 160 * Math.abs(to - from) / (WIDE - SLIM), t0 = performance.now(), step = () => { if (fold !== F) return; const k = ms ? Math.min(1, (performance.now() - t0) / ms) : 1; foldAt(from + (to - from) * (1 - (1 - k) ** 3)); if (k < 1) F.raf = requestAnimationFrame(step); else setWide(on, true); }; opened = on; step(); }
 function setWide(on, keep) {
-  const B = document.body, was = B.classList.contains('wide'), there = () => { B.style.removeProperty('--head'); B.classList.toggle('wide', on); B.classList.remove('unfold', 'folding'); }; clearTimeout(openT); opened = on;
-  if (isDesk || !keep || still.matches || on === was) there();
+  const dragged = !!fold; foldEnd(); const B = document.body, was = B.classList.contains('wide'), there = () => { B.style.removeProperty('--head'); B.classList.toggle('wide', on); B.classList.remove('unfold', 'folding'); }; clearTimeout(openT); opened = on;
+  if (isDesk || !keep || still.matches || dragged || on === was) { if (dragged) { B.classList.add('pulling'); there(); void B.offsetWidth; B.classList.remove('pulling'); } else there(); }
   else if (on) { const from = headIcons(); B.classList.add('wide', 'unfold'); B.style.setProperty('--head', WIDE + 'px'); flyIcons(from, 300); popHeads(); openT = setTimeout(() => { there(); drawLanes(); }, 330); }
   else { B.classList.add('unfold', 'folding'); B.style.setProperty('--head', SLIM + 'px'); openT = setTimeout(() => { const from = headIcons(); there(); flyIcons(from, 200); drawLanes(); }, 210); }
   $('#bWide').setAttribute('aria-expanded', String(on)); $('#bWide').setAttribute('aria-label', on ? 'Hide track volume' : 'Show track volume'); $('#bWide').title = on ? 'Hide volume' : 'Show volume'; if (keep) store.set('wide', on); drawLanes(); }
