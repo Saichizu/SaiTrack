@@ -215,12 +215,10 @@ body:not(.desk) .fxpop{left:8px;right:8px;width:auto;padding:4px 10px 10px}.fxpo
 .okline{display:flex;align-items:center;gap:11px;margin:10px 0 2px;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--teal) 14%,transparent);font-weight:600;animation:tileIn .3s var(--out)}.okline>svg{color:var(--teal);width:22px;height:22px;stroke-width:2.6;stroke-dasharray:24;animation:tick .45s .1s var(--out) backwards}.okline span{flex:1;min-width:0}.okline small{display:block;color:var(--dim);font-size:12.5px;font-weight:400;overflow:hidden;text-overflow:ellipsis}.okline .btn{height:34px}
 .filecard{display:flex;align-items:center;gap:13px;margin:12px 0 4px;padding:12px;border-radius:14px;background:var(--g2)}.filecard .cover{width:56px;height:56px}.filecard span{min-width:0}.filecard b{display:block;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.filecard small{color:var(--dim);font-size:12.5px}
 /* menu */
-.mh{display:flex;align-items:center;gap:12px;padding:14px 0 12px}.mc{position:relative;flex:none;border-radius:14px;overflow:hidden}.mc .cover{width:60px;height:60px}.mc i{position:absolute;right:3px;bottom:3px;width:22px;height:22px;border-radius:8px;background:rgb(0 0 0/calc(.65*var(--sk)));display:grid;place-items:center}.mc svg{width:14px;height:14px}
-.mn{flex:1;min-width:0;text-align:left}.mn b{display:block;font:var(--title);line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mn small{color:var(--dim);font-size:12.5px}
-.ml button,.pop button{display:flex;align-items:center;gap:13px;width:100%;min-height:44px;padding:0 10px;border-radius:11px;text-align:left;font-weight:600}.ml svg,.pop svg{color:var(--dim)}.ml{margin:0 -10px}.ml hr{border:0;border-top:1px solid var(--line);margin:6px 10px}@media (hover:hover){.ml button:hover,.pop button:hover,.tap:hover{background:var(--g3)}}
-.desk #sheet[data-name=menu]{right:auto;left:8px;width:300px}
+.pop button{display:flex;align-items:center;gap:13px;width:100%;min-height:44px;padding:0 10px;border-radius:11px;text-align:left;font-weight:600}.pop svg{color:var(--dim)}@media (hover:hover){.pop button:hover,.tap:hover{background:var(--g3)}}
+.desk #sheet[data-name=menu]{right:auto;left:8px;width:330px}
 #scrim{position:fixed;inset:0;background:rgb(0 0 0/calc(.6*var(--sk)));z-index:18;animation:fadeIn .2s}
-body:not(.desk) #sheet[data-name=menu]{position:fixed;inset:0 auto 0 0;width:min(300px,84vw);max-height:none;border-radius:0;border:0;z-index:19;padding-top:env(safe-area-inset-top)}body:not(.desk) #sheet[data-name=menu].enter{animation:drawer .28s var(--out)}
+body:not(.desk) #sheet[data-name=menu]{position:fixed;inset:0 auto 0 0;width:min(320px,86vw);max-height:none;border-radius:0 26px 26px 0;border:0;z-index:19;padding-top:env(safe-area-inset-top)}body:not(.desk) #sheet[data-name=menu].enter{animation:drawer .28s var(--out)}
 .pop{position:fixed;z-index:60;min-width:200px;padding:5px;border-radius:16px;background:var(--g3);box-shadow:0 16px 44px rgb(0 0 0/calc(.6*var(--sk)));animation:popIn .16s var(--out);transform-origin:top right}.pop button{min-height:42px}.pop .bad,.pop .bad svg{color:var(--pink)}@media (hover:hover){.pop button:hover{background:var(--g4)}}
 /* pictures */
 .cover{display:block;width:56px;height:56px;border-radius:11px;object-fit:cover;flex:none;background:var(--g3)}
@@ -563,7 +561,6 @@ body.chat .pop,body.chat .mbox{z-index:60}
 .keep{display:flex;align-items:center;gap:14px;width:100%;margin:22px 0 8px;padding:14px 16px;border-radius:16px;background:var(--g1);box-shadow:inset 0 0 0 1px var(--line);text-align:left}.keep span{flex:1;min-width:0}.keep b{display:block;font-weight:600}.keep small{color:var(--dim)}.keep svg{color:var(--dim);flex:none}.keep.due{box-shadow:inset 0 0 0 1.5px var(--accent)}.keep.due svg:first-child{color:var(--act)}@media (hover:hover){.keep:hover{background:var(--g2)}}
 .stt{display:flex;align-items:baseline;gap:9px;margin:18px 0 12px}.stt b{font:800 22px Manrope,sans-serif}.stt span{color:var(--dim)}.str{position:relative;display:flex;justify-content:space-between;gap:12px;padding:8px 0 14px}.str span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.str em{font-style:normal;color:var(--dim);font-variant-numeric:tabular-nums;flex:none}.str i{position:absolute;left:0;right:0;bottom:4px;height:4px;border-radius:2px;background:linear-gradient(var(--accent),var(--accent)) 0/var(--w) 100% no-repeat var(--g3)}
 .tip{position:fixed;z-index:70;max-width:min(290px,calc(100vw - 20px));background:var(--text);color:var(--g0);border-radius:15px;padding:12px 14px 8px;font-size:14px;line-height:1.42;box-shadow:0 10px 30px rgb(0 0 0/calc(.5*var(--sk)));animation:tipIn .3s cubic-bezier(.25,1.4,.45,1)}.tip:before{content:"";position:absolute;left:var(--a);top:-6px;width:13px;height:13px;margin-left:-6px;background:inherit;border-radius:3px;rotate:45deg}.tip.up:before{top:auto;bottom:-6px}.tip span{display:block}.tip button{display:block;margin:2px -6px 0 auto;height:38px;padding:0 8px;color:inherit;font-weight:700}@keyframes tipIn{from{opacity:0;scale:.86}}
-.ml button>span>small{display:block;margin-top:1px;color:var(--dim);font-weight:400}
 .fdip{display:block;width:100%;height:54px;margin:10px 0 12px;border-radius:12px;background:var(--g1);box-shadow:inset 0 0 0 1px var(--line)}.fline{margin-top:18px}.finb{height:36px;padding:0 12px;font-size:14px;margin-left:auto}
 /* the phone's track panel opening and closing (see setWide) */
 body:not(.desk) #corner button{margin-top:1px}body.wide:not(.desk) .head .tname{height:24px;line-height:24px}body.unfold .head{width:267px}body.unfold #corner>*{flex-shrink:0}body.unfold:not(.desk) #corner #bWide{margin-right:119px!important}body.unfold :is(#heads,#corner){transition:width .3s cubic-bezier(.25,.9,.35,1)}body.folding :is(#heads,#corner){transition:width .2s cubic-bezier(.4,0,.3,1)}
@@ -581,6 +578,14 @@ body.folding :is(.hb,.tname,.dbv,#bSnap,#bFollow,#bIce){opacity:0;transition:opa
 /* light themes: notes of the key are tinted, the others stay plain (they used to look the wrong way round) */
 .light .wk{background:var(--g0);box-shadow:inset 0 0 0 1px var(--line);color:var(--mut)}.light .bk{background:color-mix(in srgb,var(--text) 17%,var(--g0));color:var(--dim)}
 .light .wk.in{background:color-mix(in srgb,var(--accent) 36%,var(--g0));box-shadow:none;color:var(--text)}.light .bk.in{background:color-mix(in srgb,var(--accent) 62%,var(--g0));color:var(--text)}.light .piano .root{background:var(--accent);color:var(--onac)}
+/* the menu: the song on top, three things to do with it, then the rest in three cards */
+.mh{display:flex;align-items:center;gap:13px;padding:12px 0 14px}.mc{position:relative;flex:none;border-radius:17px;box-shadow:0 6px 16px rgb(0 0 0/calc(.3*var(--sk)))}.mc .cover{display:block;width:62px;height:62px;border-radius:17px}.mc i{position:absolute;right:-5px;bottom:-5px;width:24px;height:24px;border-radius:50%;background:var(--g1);color:var(--text);box-shadow:0 0 0 1px var(--line);display:grid;place-items:center}.mc svg{width:13px;height:13px}
+.mn{flex:1;min-width:0;text-align:left}.mn b{display:flex;align-items:center;gap:7px;font:800 18px/1.3 Manrope,sans-serif}.mn b span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mn b svg{width:14px;height:14px;flex:none;color:var(--mut)}.mn small{display:block;margin-top:2px;color:var(--dim);font-size:13px}
+.mq{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}.mq button{display:flex;flex-direction:column;align-items:center;gap:7px;padding:12px 4px 10px;border-radius:17px;background:var(--g2);font-weight:600;font-size:13px}.mq i{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--accent);color:var(--onac)}.mq svg{width:19px;height:19px}
+.ml{margin-top:10px;padding:4px;border-radius:18px;background:var(--g2)}.ml button{display:flex;align-items:center;gap:12px;width:100%;min-height:43px;padding:4px 8px;border-radius:14px;text-align:left;font-weight:600;font-size:14.5px}.ml i{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:10px;background:color-mix(in srgb,var(--accent) 17%,transparent);color:var(--act)}.ml svg{width:18px;height:18px}.ml small{display:block;margin-top:1px;color:var(--act);font-size:12.5px;font-weight:500}
+.mf{margin:14px 6px 8px;color:var(--dim);font-size:12.5px;line-height:1.5;text-align:center}.mf span{display:block}@media (hover:hover){.ml button:hover,.mq button:hover{background:var(--g3)}}
+#sheet[data-name=menu].enter:not(.calm)>:is(.mq,.ml){animation:rise .36s var(--out) backwards}#sheet[data-name=menu].enter>.mq{animation-delay:60ms!important}#sheet[data-name=menu].enter>.ml{animation-delay:100ms!important}#sheet[data-name=menu].enter>.ml+.ml{animation-delay:140ms!important}#sheet[data-name=menu].enter>.ml+.ml+.ml{animation-delay:180ms!important}
+.lh small{color:var(--dim);font-size:14px;margin-right:auto;margin-left:-5px}
 </style></head><body class="home">
 <div id="splash"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="capG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap1)"/><stop offset="1" style="stop-color:var(--cap2)"/></linearGradient><linearGradient id="capR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--rim2)"/><stop offset=".5" style="stop-color:var(--rim)"/><stop offset="1" style="stop-color:var(--edge)"/></linearGradient><linearGradient id="capC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap2)"/><stop offset="1" style="stop-color:var(--cap1)"/></linearGradient></defs></svg>
@@ -1293,7 +1298,7 @@ onmessage = e => {
   const p = m.flush(); if (p.length) out.push(new Uint8Array(p)); postMessage({ out }, out.map(x => x.buffer));
 };
 </script>
-<script>const VERSION = '0.31.1';
+<script>const VERSION = '0.31.2';
 /* Themes. A theme is a set of colours, given to the styles as --names and to the drawings as TH.
    g0..g5 = surfaces from the timeline up; accent = what is selected or being set; teal = sound (playing, meters);
    on... = text on that colour; cap1, cap2, rim, mark = the knobs and faders; tapes = the first row of track colours.
@@ -1332,7 +1337,7 @@ const ICON = {
   reset: '<path d="M3 12a9 9 0 1 0 9-9 9.750 9.750 0 0 0-6.740 2.740L3 8M3 3v5h5"/>',
   left: '<path d="m15 18-6-6 6-6"/>', right: '<path d="m9 18 6-6-6-6"/>', wide: '<path d="m9 18 6-6-6-6"/>', up: '<path d="m18 15-6-6-6 6"/>', down: '<path d="m6 9 6 6 6-6"/>', down3: '<path d="m6 9 6 6 6-6"/>',
   cSplit: '<path d="M12 2v20M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3"/>',
-  plane: '<path d="M20.500 3.500 10 14M20.500 3.500 14 20.500 10 14 3.500 10z"/>', safe: '<path d="M12 3 4.500 6v5.500c0 4.600 3.100 8.100 7.500 9.500 4.400-1.400 7.500-4.900 7.500-9.500V6z"/><path d="m8.800 12 2.300 2.300 4.200-4.400"/>', go2: '<path d="m9 5 7 7-7 7"/>',
+  plane: '<path d="M20.500 3.500 10 14M20.500 3.500 14 20.500 10 14 3.500 10z"/>', bulb: '<path d="M9 17.500h6M10 20.500h4M12 3.500a6 6 0 0 0-3.700 10.700c.6.500.9 1.200.9 1.900v1.400h5.600v-1.400c0-.7.3-1.400.9-1.900A6 6 0 0 0 12 3.500z"/>', safe: '<path d="M12 3 4.500 6v5.500c0 4.600 3.100 8.100 7.500 9.500 4.400-1.400 7.500-4.900 7.500-9.500V6z"/><path d="m8.800 12 2.300 2.300 4.200-4.400"/>', go2: '<path d="m9 5 7 7-7 7"/>',
   cTakes: '<path d="M3 6h18M3 12h7M14 12h7M3 18h12"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="18" r="1.6"/>',
   cCopy: '<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"/>',
   cEdit: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.320a2 2 0 0 0 .83-.497zM15 5l4 4"/>',
@@ -2744,9 +2749,9 @@ async function home(on, quiet) {
   library = (await DB.all('projects').catch(() => [])).sort((a, b) => b.used - a.used); if (!atHome()) return;
   const top = library[0], fresh = library.length <= 1 && (!top || blank(top)), row = (p, i) => {
     const n = p.tracks.length, len = p.len != null ? p.len : clipsEnd(p.tracks);
-    return h('div', { class: 'song', css: '--i:' + Math.min(i, 8), 'data-id': p.id }, h('button', { class: 'open', onclick: () => openSong(p) }, cover(p), h('span', { class: 'st' }, h('b', {}, p.name), h('small', {}, ago(p.used))), h('span', { class: 'sm' }, n + (n === 1 ? ' track' : ' tracks')), h('span', { class: 'sm' }, p.bpm + ' BPM'), h('span', { class: 'sl' }, clock(len))), h('button', { class: 'ic more', 'aria-label': 'Options for ' + p.name, onclick: e => songMenu(e.currentTarget, p) }, ico('dots')));
+    return h('div', { class: 'song', css: '--i:' + Math.min(i, 8), 'data-id': p.id }, h('button', { class: 'open', onclick: e => openSong(p, e.currentTarget.parentNode) }, cover(p), h('span', { class: 'st' }, h('b', {}, p.name), h('small', {}, ago(p.used))), h('span', { class: 'sm' }, n + (n === 1 ? ' track' : ' tracks')), h('span', { class: 'sm' }, p.bpm + ' BPM'), h('span', { class: 'sl' }, clock(len))), h('button', { class: 'ic more', 'aria-label': 'Options for ' + p.name, onclick: e => songMenu(e.currentTarget, p) }, ico('dots')));
   };
-  const list = h('div', { class: 'songs' }), rest = library.slice(1), show = q => { const l = q ? library.filter(p => p.name.toLowerCase().includes(q)) : rest; list.replaceChildren(...(l.length ? l.map(row) : q ? [h('p', { class: 'note' }, 'No song with that name.')] : [])); }; show(quiet ? songQ : songQ = '');
+  const list = h('div', { class: 'songs' }), show = q => { const l = q ? library.filter(p => p.name.toLowerCase().includes(q)) : library.length > 1 ? library : []; list.replaceChildren(...(l.length ? l.map(row) : q ? [h('p', { class: 'note' }, 'No song with that name.')] : [])); }; show(quiet ? songQ : songQ = '');
   const find = h('input', { type: 'search', class: 'find', placeholder: 'Find a song', 'aria-label': 'Find a song', value: songQ, oninput: e => show(songQ = e.target.value.trim().toLowerCase()) });
   const act = (i, t, s, f, main) => h('button', { class: cls('start', main && 'main'), onclick: f }, h('i', {}, ico(i)), h('span', {}, h('b', {}, t), h('small', {}, s)));
   const y = $('#home').scrollTop; $('#home').className = quiet ? 'still' : ''; if (!built) { built = true; if (!still.matches) buildUp(); }
@@ -2758,11 +2763,11 @@ async function home(on, quiet) {
         act('folder', 'Start from a beat', 'Pick an audio file to sing or play over', async () => { $('#file').click(); /* first: Safari only opens the picker straight from the press */ top ? await openSong(top) : await create('My first song'); }),
         act('file', 'Open a song file', 'Bring in a song or a backup from another device', () => $('#proj').click()))]
       : [h('div', { class: 'lastw song', 'data-id': top.id }, h('button', { class: 'last open', onclick: () => openSong(top) }, cover(top, 'big'), h('span', {}, h('small', {}, 'Continue'), h('b', {}, top.name), h('em', {}, ago(top.used) + ', ' + top.tracks.length + (top.tracks.length === 1 ? ' track' : ' tracks'))), h('i', {}, ico('play'))), h('button', { class: 'ic more', 'aria-label': 'Options for ' + top.name, onclick: e => songMenu(e.currentTarget, top) }, ico('dots'))),
-        library.length > 1 ? h('div', { class: 'lh' }, h('h2', {}, library.length === 2 ? '1 more song' : library.length - 1 + ' more songs'), library.length > 7 ? find : null) : null, list, keepRow(library)]));
+        library.length > 1 ? h('div', { class: 'lh' }, h('h2', {}, 'All songs'), h('small', {}, String(library.length)), library.length > 7 ? find : null) : null, list, keepRow(library)]));
   soBadge(); $('#home').scrollTop = quiet ? y : 0;
 }
-async function openSong(p) { // the dashboard moves toward you from the song that was pressed, and the song's tracks run in behind it
-  const el = document.querySelector(`#home [data-id="${p.id}"]`) || document.querySelector('#home .last'), H = $('#home'), was = atHome(); if (el) el.classList.add('opening');
+async function openSong(p, from) { // the dashboard moves toward you from the song that was pressed, and the song's tracks run in behind it
+  const el = from || document.querySelector(`#home [data-id="${p.id}"]`) || document.querySelector('#home .last'), H = $('#home'), was = atHome(); if (el) el.classList.add('opening');
   try { if (!P || p.id !== P.id) await openProject(p); } finally { if (el) el.classList.remove('opening'); }
   if (was) { const r = (el || H).getBoundingClientRect(), q = H.getBoundingClientRect(); H.style.transformOrigin = `${r.left + r.width / 2 - q.left}px ${r.top + r.height / 2 - q.top}px`; bye(H, 'open', 280); }
   home(false); drawAll(); refreshSheet(); if (was && !still.matches) { const b = document.body; b.classList.remove('unroll'); void b.offsetWidth; b.classList.add('unroll'); clearTimeout(openSong.t); openSong.t = setTimeout(() => b.classList.remove('unroll'), 900); }
@@ -2772,7 +2777,7 @@ const nextName = () => { let n = library.length + 1; while (library.some(p => p.
 const newSong = () => guard(askNewSong);
 async function askNewSong() { if (!library.length) library = await DB.all('projects'); ask('New song', nextName(), n => { sheet(null); create(n); }, 'Create'); }
 async function removeSong(p) {
-  if (p.id === P.id) { unsaved = false; dropDraft(); } const row = document.querySelector(`.song[data-id="${p.id}"]`); if (row) { row.classList.add('gone'); await wait(200); }
+  if (p.id === P.id) { unsaved = false; dropDraft(); } const rows = document.querySelectorAll(`.song[data-id="${p.id}"]`); if (rows.length) { rows.forEach(r => r.classList.add('gone')); await wait(200); }
   await DB.del('projects', p.id); library = library.filter(x => x.id !== p.id); if (p.id === P.id) await openProject(library[0] || newProject('My first song')); home(true, true);
 }
 async function copySong(p) { if (p.id === P.id) await save(true); const c = clone(p.id === P.id ? P : p); c.id = uid(); c.name = p.name.slice(0, 34) + ' copy'; c.made = c.used = Date.now(); await DB.put('projects', c); home(true, true); }
@@ -2815,12 +2820,13 @@ $('#proj').onchange = e => { const f = e.target.files[0]; e.target.value = ''; i
 /* ---------- menu, top left ---------- */
 $('#scrim').onclick = () => sheet(null);
 function menuSheet() {
-  const it = (i, t, f, s) => h('button', { onclick: f }, ico(i), h('span', {}, t, s ? h('small', {}, s) : null));
-  return [h('div', { class: 'mh' }, h('button', { class: 'mc', 'aria-label': 'Change the picture', onclick: () => pickCover(P) }, cover(P), h('i', {}, ico('image'))), h('button', { class: 'mn', 'aria-label': 'Rename song', onclick: () => renameSong(P) }, h('b', {}, P.name), h('small', {}, 'Rename')), h('button', { class: 'ic', 'aria-label': 'Close', onclick: () => sheet(null) }, ico('x'))),
-    h('div', { class: 'ml' }, it('list', 'All songs', goHome), it('chat', 'Chat', () => { sheet(null); chatOpen(true); }, SO.unread ? SO.unread + ' new' : soIn() ? '' : 'With everyone on SaiDeck'), it('plus', 'New song', () => rec || newSong()), N ? null : it('folder', 'Open a song file', () => { sheet(null); $('#proj').click(); }), h('hr'),
-      it('down2', 'Save and export', () => { SHEETS.o.done = null; SHEETS.o.tab = 'audio'; sheet('export'); }), N ? null : it('plane', 'Send to a friend', () => { sheet(null); sendSong(); }), N ? null : it('file', 'Save as a song file', () => { SHEETS.o.tab = 'file'; sheet('export'); }), N ? null : it('safe', 'Backup and storage', () => rec || sheet('storage'), backupDue(library.length ? library : [P]) ? 'It\u2019s time for a backup' : ''), it('wave', 'Import audio', () => { sheet(null); $('#file').click(); }), h('hr'),
-      it('spark', 'Finish the mix', () => sheet('finish')), it('song', 'Tempo and song settings', () => sheet('song')), it('edit2', 'Lyrics and notes', () => sheet('notes')), it('grid', 'Background and grid', () => sheet('view')), it('theme', HAND ? 'Theme and size' : 'Theme', () => sheet('theme')), isDesk ? it('keys', 'Keyboard shortcuts', () => sheet('keys')) : null, it('snap', 'Show the tips again', () => { store.set('tips', []); sheet(null); tipsOn = true; setTimeout(() => tipTick(true), 500); })),
-    h('p', { class: 'note' }, 'Songs save by themselves every 15 minutes, or whenever you press Save.'), h('p', { class: 'note', onclick: () => toast(screenNote()) }, 'SaiTracks ' + VERSION)];
+  const it = (i, t, f, s) => h('button', { onclick: f }, h('i', {}, ico(i)), h('span', {}, t, s ? h('small', {}, s) : null)), big = (i, t, f) => h('button', { onclick: f }, h('i', {}, ico(i)), t), card = (...l) => h('div', { class: 'ml' }, l), n = P.tracks.length, len = clipsEnd(P.tracks), due = backupDue(library.length ? library : [P]);
+  return [h('div', { class: 'mh' }, h('button', { class: 'mc', 'aria-label': 'Change the picture', onclick: () => pickCover(P) }, cover(P), h('i', {}, ico('image'))), h('button', { class: 'mn', 'aria-label': 'Rename song', onclick: () => renameSong(P) }, h('b', {}, h('span', {}, P.name), ico('cEdit')), h('small', {}, (len ? clock(len) + ', ' : '') + n + (n === 1 ? ' track' : ' tracks'))), h('button', { class: 'ic', 'aria-label': 'Close', onclick: () => sheet(null) }, ico('x'))),
+    h('div', { class: 'mq' }, big('down2', 'Export', () => { SHEETS.o.done = null; SHEETS.o.tab = 'audio'; sheet('export'); }), big('spark', 'Finish mix', () => sheet('finish')), N ? null : big('plane', 'Send', () => { sheet(null); sendSong(); })),
+    card(it('song', 'Tempo and song settings', () => sheet('song')), it('lyrics', 'Lyrics and notes', () => sheet('notes')), it('wave', 'Import audio', () => { sheet(null); $('#file').click(); }), N ? null : it('file', 'Save as a song file', () => { SHEETS.o.tab = 'file'; sheet('export'); })),
+    card(it('list', 'All songs', goHome), it('plus', 'New song', () => rec || newSong()), N ? null : it('folder', 'Open a song file', () => { sheet(null); $('#proj').click(); }), N ? null : it('safe', 'Backup and storage', () => rec || sheet('storage'), due ? 'It\u2019s time for a backup' : '')),
+    card(it('chat', 'Chat', () => { sheet(null); chatOpen(true); }, SO.unread ? SO.unread + ' new' : ''), it('theme', HAND ? 'Theme and size' : 'Theme', () => sheet('theme')), it('grid', 'Background and grid', () => sheet('view')), isDesk ? it('keys', 'Keyboard shortcuts', () => sheet('keys')) : null, it('bulb', 'Show the tips again', () => { store.set('tips', []); sheet(null); tipsOn = true; setTimeout(() => tipTick(true), 500); })),
+    h('p', { class: 'mf' }, 'Songs save by themselves every 15 minutes.', h('span', { onclick: () => toast(screenNote()) }, 'SaiTracks ' + VERSION))];
 }
 
 /* ---------- save and export ---------- */
@@ -4238,9 +4244,11 @@ let followOn = store.get('follow', true), lock = null, shown = null;
 let zoom = null; const glides = new Map(), still = matchMedia('(prefers-reduced-motion:reduce)');
 function zoomTo(pps, t, x) { zoom = { pps, t, x }; if (still.matches) { view.pps = pps; view.x = Math.max(0, t - x / pps); zoom = null; } drawLanes(); }
 // after a swipe the timeline keeps the finger's speed and slows down; any touch catches it
-let coast = 0, swipe = { x: 0, t: 0, v: 0 };
+let coast = 0, brake = false; // brake: a finger came down on it, so it comes to rest within a few frames
+let swipe = { x: 0, t: 0, v: 0 };
 const swiping = x => { const n = performance.now(), dt = n - swipe.t; if (dt > 100) swipe.v = 0; else if (dt > 0) swipe.v += ((x - swipe.x) / dt - swipe.v) * Math.min(1, dt / 30); swipe.x = x; swipe.t = n; };
-const letGo = () => { if (!still.matches && !(playing && followOn) && performance.now() - swipe.t < 100 && Math.abs(swipe.v) > 0.12) { coast = clamp(swipe.v, -5, 5); coastAt = performance.now(); } swipe.v = 0; };
+const letGo = () => { if (!still.matches && !(playing && followOn) && performance.now() - swipe.t < 100 && Math.abs(swipe.v) > 0.12) { coast = clamp(swipe.v, -5, 5); coastAt = performance.now(); brake = false; } swipe.v = 0; };
+const catchIt = () => { const c = !!coast; brake = c; swipe.t = 0; return c; };
 let coastAt = 0;
 /* Carrying a track: its panel and its lane follow the pointer together, the others make room, and the song changes on release. */
 let lift = null; const rowOff = new Map(); // track id -> how far its row is from its place, in pixels
@@ -4269,7 +4277,7 @@ function moveTrack(from, to) { // everything keeps its place on screen and slide
   H.addEventListener('touchmove', e => { if (lift && lift.on) e.preventDefault(); }, { passive: false }); H.addEventListener('contextmenu', e => { if (lift) e.preventDefault(); }); }
 function stepMotion() {
   stepRows(); stepRaise();
-  if (coast) { const n = performance.now(), dt = Math.min(50, n - coastAt); coastAt = n; view.x = Math.max(0, view.x - coast * dt / view.pps); coast *= Math.exp(-dt / 325); if (Math.abs(coast) < 0.02 || !view.x || zoom || rec || (playing && followOn)) coast = 0; dirty = true; }
+  if (coast) { const n = performance.now(), dt = Math.min(50, n - coastAt); coastAt = n; view.x = Math.max(0, view.x - coast * dt / view.pps); coast *= Math.exp(-dt / (brake ? 24 : 325)); if (Math.abs(coast) < 0.02 || !view.x || zoom || rec || (playing && followOn)) coast = 0; dirty = true; }
   if (zoom) { const q = zoom.pps / view.pps; if (Math.abs(q - 1) < 0.002) { view.pps = zoom.pps; view.x = Math.max(0, zoom.t - zoom.x / zoom.pps); zoom = null; } else { view.pps *= Math.pow(q, 0.22); const to = Math.max(0, zoom.t - zoom.x / view.pps); view.x += (to - view.x) * (zoom.x ? 1 : 0.3); } dirty = true; }
   for (const [id, g] of glides) { const c = findClip(id)[1]; if (!c) { glides.delete(id); continue; } const e = c.start + c.dur, k = 0.34; g.s += (c.start - g.s) * k; g.e += (e - g.e) * k; if ((!drag || drag.o === undefined) && Math.max(Math.abs(c.start - g.s), Math.abs(e - g.e)) * view.pps < 0.4) glides.delete(id); dirty = true; }
 }
@@ -4334,12 +4342,12 @@ cv.addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); 
 cv.addEventListener('pointerdown', e => {
   if (rec || e.button === 2) return; const [x, y] = local(e), touch = e.pointerType === 'touch'; ptrs.set(e.pointerId, [x, y]); try { cv.setPointerCapture(e.pointerId); } catch (x) {}
   if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; if (drag) { clearTimeout(drag.wait); lower(); } if (drag && drag.undo) { P = JSON.parse(undoS.pop()); } drag = { mode: 'pinch', d: Math.max(20, Math.abs(a[0] - b[0])), pps: view.pps, t: T((a[0] + b[0]) / 2) }; return; }
-  const caught = !!coast; coast = 0; const k = hit(x, y), c = k.c, mid = e.button === 1; drag = { mode: 'pan', caught, mid, x, y, vx: view.x, ...k }; if (mid) return;
+  const caught = catchIt(); const k = hit(x, y), c = k.c, mid = e.button === 1; drag = { mode: 'pan', caught, mid, x, y, vx: view.x, ...k }; if (mid) return;
   if (c && c.id === sel.clip && atEdge(c, x)) drag.mode = atEdge(c, x);
   else if (c && !touch) drag.mode = 'move'; // a mouse can grab any clip straight away
   else if (!c && (!touch || second(x, y))) { drag.mode = 'box'; drag.t0 = T(x); drag.keep = e.ctrlKey || e.shiftKey ? picked() : []; }
   if (c) { drag.o = { ...c }; const f = (!touch || c.id === sel.clip) && onFade(c, x, y, touch); if (f) { drag.mode = 'fade'; drag.fade = f; drawLanes(); } }
-  if (touch && c && drag.mode === 'pan') { const me = drag; me.wait = setTimeout(pickUp, HOLD, me); }
+  if (touch && c && !caught && drag.mode === 'pan') { const me = drag; me.wait = setTimeout(pickUp, HOLD, me); }
 });
 function boxMove(x, y) {
   const w = cv.clientWidth, d = drag, out = x > w - 20 ? x - w + 20 : x < 20 ? x - 20 : 0; if (out && x !== d.x) view.x = Math.max(0, view.x + clamp(out, -40, 40) * 0.5 / view.pps); d.x2 = x; d.y2 = y;
@@ -4351,7 +4359,7 @@ cv.addEventListener('pointermove', e => {
   if (drag.mode === 'pinch') { if (ptrs.size < 2) return; P.bars = null; zoom = null; const [a, b] = [...ptrs.values()]; view.pps = clamp(drag.pps * Math.max(20, Math.abs(a[0] - b[0])) / drag.d, 2, 600); view.x = Math.max(0, drag.t - (a[0] + b[0]) / 2 / view.pps); return drawLanes(); }
   const dx = x - drag.x, box = drag.mode === 'box'; if (!drag.moved && Math.abs(dx) < (box || drag.held ? 4 : drag.fade ? 2 : 7) && Math.abs(y - drag.y) < (box ? 4 : 12)) return; clearTimeout(drag.wait);
   if (drag.mode === 'fade') { if (!drag.moved) { const k = drag.c, a = X(k.start), z = X(k.start + k.dur); if (Math.abs(fadeX(k, 'fi', a, z) - fadeX(k, 'fo', a, z)) < 7) drag.fade = dx < 0 ? 'fi' : 'fo'; } /* both in one spot: the way it is pulled tells which */ const { c, o, fade: s } = drag, other = s === 'fi' ? o.fo : o.fi; if (!drag.moved) { drag.moved = drag.undo = true; sel = { track: drag.t.id, clip: c.id }; snap(); drawHeads(); drawClipBar(); } c[s] = +clamp(o[s] + (s === 'fi' ? dx : -dx) / view.pps, 0, Math.min(10, Math.max(0, o.dur - other))).toFixed(2); return drawLanes(); }
-  if (drag.mode === 'pan') { drag.moved = true; swiping(x); view.x = Math.max(0, drag.vx - dx / view.pps); return drawLanes(); }
+  if (drag.mode === 'pan') { if (!drag.moved) { drag.moved = true; coast = 0; if (e.pointerType === 'touch') { drag.x = x; drag.vx = view.x; } } /* from where it is now, so nothing jumps */ swiping(x); view.x = Math.max(0, drag.vx - (x - drag.x) / view.pps); return drawLanes(); }
   if (box) { if (!drag.moved) { drag.moved = true; if (sheetName === 'clip' || sheetName === 'track') sheet(null); clearInterval(drag.tick); const me = drag; me.tick = setInterval(() => drag === me ? boxMove(me.x2, me.y2) : clearInterval(me.tick), 30); } return boxMove(x, y); }
   if (!drag.moved) { if (!picked().includes(drag.c.id)) { sel = { track: drag.t.id, clip: drag.c.id }; drawHeads(); drawClipBar(); refreshSheet(); } if (drag.mode === 'move' && !drag.held) raise(picked()); snap(); drag.moved = drag.undo = true; drag.set = (drag.mode === 'move' ? chosen() : [findClip(drag.c.id)]).map(([t, c]) => ({ c, s: c.start, i: P.tracks.indexOf(t) })); drag.row = P.tracks.indexOf(drag.t); drag.dr = 0; }
   const o = drag.o, c = drag.c, glide = P.snap !== 'off' && !free(e) && !still.matches; for (const { c: k } of drag.set) if (!glide) glides.delete(k.id); else if (!glides.get(k.id)) glides.set(k.id, { s: k.start, e: k.start + k.dur, trim: drag.mode === 'left' });
@@ -4403,14 +4411,14 @@ let rd = null;
 let rg = null, away = false; // away: moved off by hand while playing, so following waits until the playhead is on screen again
 const onHead = x => !playing && Math.abs(x - X(head)) < 9;
 const rulerGrab = x => { const L = P.loop; return L.on && Math.abs(x - X(L.a)) < 16 ? 'a' : L.on && Math.abs(x - X(L.b)) < 16 ? 'b' : onHead(x) ? 'head' : 'pan'; };
-ruler.addEventListener('pointerdown', e => { if (rec || e.button === 2) return; ruler.setPointerCapture(e.pointerId); rd = rulerGrab(e.offsetX); rg = { x: e.offsetX, v: view.x, moved: false }; });
+ruler.addEventListener('pointerdown', e => { if (rec || e.button === 2) return; ruler.setPointerCapture(e.pointerId); const caught = catchIt(); rd = caught ? 'pan' : rulerGrab(e.offsetX); rg = { x: e.offsetX, v: view.x, moved: false, caught }; });
 const scrub = (x, f) => { head = Math.max(0, f ? T(x) : snapTime(T(x))); if (playing) play(head, 0, head); drawTransport(); drawLanes(); };
 ruler.addEventListener('pointermove', e => {
-  if (!rd) { if (P && e.pointerType !== 'touch') { const k = rulerGrab(e.offsetX); ruler.style.cursor = k === 'pan' ? 'grab' : 'ew-resize'; } return; } const x = e.offsetX; if (!rg.moved && Math.abs(x - rg.x) < 4) return; rg.moved = true;
+  if (!rd) { if (P && e.pointerType !== 'touch') { const k = rulerGrab(e.offsetX); ruler.style.cursor = k === 'pan' ? 'grab' : 'ew-resize'; } return; } const x = e.offsetX; if (!rg.moved && Math.abs(x - rg.x) < 4) return; if (!rg.moved) { rg.moved = true; coast = 0; if (e.pointerType === 'touch') { rg.x = x; rg.v = view.x; } }
   if (rd === 'pan') { ruler.style.cursor = 'grabbing'; zoom = null; lock = null; swiping(x); view.x = Math.max(0, rg.v - (x - rg.x) / view.pps); return drawLanes(); } if (rd === 'head') return scrub(x, free(e));
   const v = Math.max(0, e.shiftKey ? T(x) : snapTime(T(x))), L = P.loop; if (rd === 'a') L.a = Math.min(v, L.b - 0.25); else L.b = Math.max(v, L.a + 0.25); drawLanes();
 });
-const rulerEnd = e => { if (!rd) return; const k = rd, m = rg.moved; rd = null; ruler.style.cursor = ''; if (!m) { if (e.type === 'pointerup') { away = false; scrub(e.offsetX, free(e)); } return; } if (k === 'pan') { if (e.pointerType === 'touch' && e.type === 'pointerup') letGo(); const x = X(songPos()); away = !!playing && (x < 0 || x > ruler.clientWidth); } else if (k !== 'head') { save(); if (playing) play(songPos()); } };
+const rulerEnd = e => { if (!rd) return; const k = rd, m = rg.moved; rd = null; ruler.style.cursor = ''; if (!m) { if (e.type === 'pointerup' && !rg.caught) /* a press that stops the scrolling leaves the playhead alone */ { away = false; scrub(e.offsetX, free(e)); } return; } if (k === 'pan') { if (e.pointerType === 'touch' && e.type === 'pointerup') letGo(); const x = X(songPos()); away = !!playing && (x < 0 || x > ruler.clientWidth); } else if (k !== 'head') { save(); if (playing) play(songPos()); } };
 ruler.addEventListener('pointerup', rulerEnd); ruler.addEventListener('pointercancel', rulerEnd);
 
 /* ---------- sheets ---------- */
