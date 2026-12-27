@@ -586,6 +586,7 @@ body.folding :is(.hb,.tname,.dbv,#bSnap,#bFollow,#bIce){opacity:0;transition:opa
 .mf{margin:14px 6px 8px;color:var(--dim);font-size:12.5px;line-height:1.5;text-align:center}.mf span{display:block}@media (hover:hover){.ml button:hover,.mq button:hover{background:var(--g3)}}
 #sheet[data-name=menu].enter:not(.calm)>:is(.mq,.ml){animation:rise .36s var(--out) backwards}#sheet[data-name=menu].enter>.mq{animation-delay:60ms!important}#sheet[data-name=menu].enter>.ml{animation-delay:100ms!important}#sheet[data-name=menu].enter>.ml+.ml{animation-delay:140ms!important}#sheet[data-name=menu].enter>.ml+.ml+.ml{animation-delay:180ms!important}
 .lh small{color:var(--dim);font-size:14px;margin-right:auto;margin-left:-5px}
+#sheet.after.enter{animation-delay:.1s!important;animation-fill-mode:backwards!important}#sheet.after.enter:not([data-name=menu])>*{animation-delay:calc(100ms + var(--n,8)*22ms)}
 </style></head><body class="home">
 <div id="splash"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="capG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap1)"/><stop offset="1" style="stop-color:var(--cap2)"/></linearGradient><linearGradient id="capR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--rim2)"/><stop offset=".5" style="stop-color:var(--rim)"/><stop offset="1" style="stop-color:var(--edge)"/></linearGradient><linearGradient id="capC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap2)"/><stop offset="1" style="stop-color:var(--cap1)"/></linearGradient></defs></svg>
@@ -1298,7 +1299,7 @@ onmessage = e => {
   const p = m.flush(); if (p.length) out.push(new Uint8Array(p)); postMessage({ out }, out.map(x => x.buffer));
 };
 </script>
-<script>const VERSION = '0.31.2';
+<script>const VERSION = '0.31.3';
 /* Themes. A theme is a set of colours, given to the styles as --names and to the drawings as TH.
    g0..g5 = surfaces from the timeline up; accent = what is selected or being set; teal = sound (playing, meters);
    on... = text on that colour; cap1, cap2, rim, mark = the knobs and faders; tapes = the first row of track colours.
@@ -4428,11 +4429,11 @@ function bye(el, how, ms = 170) {
   if (still.matches || !el || !el.isConnected || el.hidden) return; const r = el.getBoundingClientRect(); if (!r.width || !r.height) return;
   const g = el.cloneNode(true), a = el.querySelectorAll('canvas'); g.querySelectorAll('canvas').forEach((c, i) => { if (a[i].width && a[i].height) c.getContext('2d').drawImage(a[i], 0, 0); }); g.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); g.classList.remove('enter', 'swap'); g.classList.add('bye'); g.inert = true; g.setAttribute('aria-hidden', 'true');
   for (const [k, v] of Object.entries({ position: 'fixed', inset: 'auto', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', display: getComputedStyle(el).display, 'max-height': 'none', margin: '0', transform: 'none', animation: 'none', 'pointer-events': 'none', 'transform-origin': el.style.transformOrigin || '50% 50%' })) g.style.setProperty(k, v, 'important');
-  el.parentElement.append(g); g.scrollTop = el.scrollTop; const end = () => g.remove(); g.animate(BYE[how], { duration: ms, easing: how === 'down' || how === 'left' || how === 'right' ? 'cubic-bezier(.4,0,.8,.4)' : 'ease-out', fill: 'forwards' }).onfinish = end; setTimeout(end, ms + 120); return g;
+  el.parentElement.append(g); g.scrollTop = el.scrollTop; const end = () => g.remove(); g.animate(BYE[how], { duration: ms, easing: how === 'left' ? 'cubic-bezier(.35,.1,.6,1)' : how === 'down' || how === 'right' ? 'cubic-bezier(.4,0,.8,.4)' : 'ease-out', fill: 'forwards' }).onfinish = end; setTimeout(end, ms + 120); return g;
 }
-function arrive(e, c) { e.classList.remove('enter', 'swap', 'calm'); void e.offsetWidth; e.classList.add(c); clearTimeout(e.settle); e.settle = setTimeout(() => e.classList.remove('enter', 'swap'), 520);
+function arrive(e, c) { e.classList.remove('enter', 'swap', 'calm'); void e.offsetWidth; e.classList.add(c); clearTimeout(e.settle); e.settle = setTimeout(() => e.classList.remove('enter', 'swap', 'after'), 620);
   clearTimeout(e.land); e.classList.remove('over'); if (c === 'swap' || still.matches || atHome() || (e.id === 'sheet' && (isDesk || sheetName === 'menu' || PAGES.includes(sheetName) || innerHeight < innerWidth))) return; // the tracks keep their size until the panel covers them
-  e.style.setProperty('--h', e.offsetHeight + 'px'); e.classList.add('over'); e.land = setTimeout(() => { e.classList.remove('over'); drawLanes(); showSel(); }, 350); }
+  e.style.setProperty('--h', e.offsetHeight + 'px'); e.classList.add('over'); e.land = setTimeout(() => { e.classList.remove('over'); drawLanes(); showSel(); }, e.classList.contains('after') ? 450 : 350); }
 // lyrics on a phone: the tracks stay above them. Dragging the top edge of the lyrics gives the tracks more or less room, and they scroll.
 const LYR_MIN = 102, oneTrack = () => document.body.classList.contains('lyr'), lyrRoom = v => { const max = Math.max(LYR_MIN, $('#foot').getBoundingClientRect().top - $('#top').getBoundingClientRect().bottom - 130), n = Math.round(clamp(v, LYR_MIN, max)); document.body.style.setProperty('--lyr', n + 'px'); return n; };
 let pinned = ''; function pinSel(force) { // brings the selected track into view when it changes, and otherwise leaves the scrolling alone
@@ -4450,7 +4451,7 @@ addEventListener('click', e => {
 }, true);
 document.addEventListener('touchstart', () => {}, { passive: true }); // without this an iPhone never shows a button as pressed
 const PAGES = ['notes', 'song']; // on a phone these fill the space between the header and the play bar
-const sheetWay = () => PAGES.includes(sheetName) && !isDesk && !atHome() ? 'fade' : sheetName === 'notes' && isDesk ? 'right' : sheetName === 'menu' && !isDesk && !atHome() ? 'left' : isDesk ? 'up' : atHome() ? 'shrink' : innerHeight < innerWidth ? 'right' : 'down';
+const sheetWay = () => PAGES.includes(sheetName) && !isDesk && !atHome() ? 'fade' : sheetName === 'notes' && isDesk ? 'right' : sheetName === 'menu' && !isDesk ? 'left' : isDesk ? 'up' : atHome() ? 'shrink' : innerHeight < innerWidth ? 'right' : 'down';
 let flung = false;
 function toast(m, act, ms) { const e = h('div', { class: act ? 'act' : '' }, m, act ? h('button', { onclick: () => { bye(e, 'up'); e.remove(); act[1](); } }, act[0]) : null); const box = $('#toasts'), low = !isDesk && !document.body.classList.contains('home'), at = low ? $('#app') : document.body; if (box.parentNode !== at) at.append(box); // phone: in the time's place at the bottom, one at a time
   box.append(e); while (box.children.length > (low ? 1 : 2)) box.firstChild.remove(); setTimeout(() => { bye(e, 'up', 220); e.remove(); }, ms ? ms : act ? 6000 : low ? Math.min(4500, 1500 + m.length * 35) : 4500); }
@@ -4464,7 +4465,7 @@ function setDock(name, quiet) { const was = dockName, d = $('#dock'); if (!name 
 // Saving a preset and yes/no questions are side steps: their X, Back, Esc and Cancel return to the panel underneath.
 const SIDE = { psave: 1, ask: 1 }; let backTo = null;
 function leave() { const b = SIDE[sheetName] && backTo; sheet(b || null); }
-function popup(name) { if (SIDE[name]) { if (!SIDE[sheetName]) backTo = sheetName; } else backTo = null; const keep = name && (SIDE[name] || SIDE[sheetName]); if (sheetName === 'mic' && name !== 'mic' && liveMic && !rec && !busy && !mon.on) liveMic.stop().catch(() => {}); const was = sheetName, S = $('#sheet'); if (was && !name && !flung) { bye(S, sheetWay(), isDesk ? 150 : 210); bye($('#scrim'), 'fade', 210); } sheetName = name; S.scrollTop = 0; if (name !== 'fx' && !dockName && !keep) fxAdd = fxBrowse = false; refreshSheet(); S.dataset.name = name || ''; if (name && name !== was) arrive(S, was ? 'swap' : 'enter'); if (name === 'mic') openMeter(); drawTabs(); $('#scrim').hidden = !(name === 'menu' && !isDesk); requestAnimationFrame(() => { drawLanes(); showSel(); }); }
+function popup(name) { if (SIDE[name]) { if (!SIDE[sheetName]) backTo = sheetName; } else backTo = null; const keep = name && (SIDE[name] || SIDE[sheetName]); if (sheetName === 'mic' && name !== 'mic' && liveMic && !rec && !busy && !mon.on) liveMic.stop().catch(() => {}); const was = sheetName, S = $('#sheet'); const turn = !!was && !!name && name !== was && (was === 'menu' || name === 'menu') && !still.matches; /* the menu is a place of its own: it slides away while the chosen panel arrives, and the other way round */ if (was && (!name || turn) && !flung) { bye(S, sheetWay(), isDesk ? 150 : turn ? 240 : 210); bye($('#scrim'), 'fade', 210); } sheetName = name; S.scrollTop = 0; if (name !== 'fx' && !dockName && !keep) fxAdd = fxBrowse = false; refreshSheet(); S.dataset.name = name || ''; S.classList.toggle('after', turn); if (name && name !== was) arrive(S, was && !turn ? 'swap' : 'enter'); if (name === 'mic') openMeter(); drawTabs(); $('#scrim').hidden = !(name === 'menu' && !isDesk); requestAnimationFrame(() => { drawLanes(); showSel(); }); }
 function fill(s, kids) { const keep = [s, ...s.querySelectorAll('.chips,.rack,.strip,.pcards,.chs')].map(e => [e.scrollLeft, e.scrollTop]); s.replaceChildren(...[kids].flat(9).filter(Boolean)); [s, ...s.querySelectorAll('.chips,.rack,.strip,.pcards,.chs')].forEach((e, i) => { if (keep[i]) [e.scrollLeft, e.scrollTop] = keep[i]; }); }
 /* Panels and track heads are drawn anew after every change, so a switch would simply be there in its new position. `carry` remembers how the
    switches, and what they dim, looked before; the returned function puts the new ones in the old state and lets them move from there. */
