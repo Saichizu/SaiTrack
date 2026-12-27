@@ -555,6 +555,11 @@ body.chat .pop,body.chat .mbox{z-index:60}
 .desk #top{grid-template-columns:minmax(110px,1fr) auto minmax(max-content,1fr)}@media (max-width:1160px){.desk #tBar,.desk #micMeter{display:none}}@media (max-width:1700px){.desk #micName{display:none}.desk #bMic,.desk #bMic.on{width:36px;padding:0;justify-content:center}.desk #micRow{gap:2px;margin-right:4px}}
 .tmp .btn[disabled]{opacity:.6}.acts.tmp{margin:8px 0 2px;flex-wrap:nowrap}.acts.tmp .find{flex:1}
 .acts.tmp .find{height:auto;align-self:stretch;justify-content:center;font-size:inherit}
+/* takes and volume line */
+.tks{display:grid;gap:7px;margin:10px 0 4px}.tkr{display:flex;align-items:center;gap:8px}.tkr>button:first-child{flex:none;width:66px;height:52px;border-radius:12px;background:var(--g2);font-weight:600;font-size:13px;color:var(--dim)}.tkr>button.on:first-child{color:var(--text);box-shadow:inset 0 0 0 1.5px var(--accent)}.tkr .ic{flex:none;width:34px}.tkr .ic:disabled{opacity:.25}.tkc{flex:1;min-width:0;width:0;height:52px;border-radius:9px;touch-action:pan-y;cursor:crosshair}
+.vlc{display:block;width:100%;height:188px;border-radius:12px;touch-action:none;cursor:crosshair;margin:4px 0 8px}.vlb{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:40px}.vls{font-weight:600;font-variant-numeric:tabular-nums}.vlb .btn:disabled{opacity:.35}
+#clipBar:not(.tk) .kTakes{display:none}
+.desk #sheet:is([data-name=takes],[data-name=vline]){width:min(620px,calc(100vw - 40px))}
 </style></head><body class="home">
 <div id="splash"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="capG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap1)"/><stop offset="1" style="stop-color:var(--cap2)"/></linearGradient><linearGradient id="capR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--rim2)"/><stop offset=".5" style="stop-color:var(--rim)"/><stop offset="1" style="stop-color:var(--edge)"/></linearGradient><linearGradient id="capC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap2)"/><stop offset="1" style="stop-color:var(--cap1)"/></linearGradient></defs></svg>
@@ -1241,7 +1246,7 @@ if (typeof self !== 'undefined' && typeof document === 'undefined') { let held =
   } catch (x) { self.postMessage({ job, error: x.message }); }
 }; }
 </script>
-<script>const VERSION = '0.26.0';
+<script>const VERSION = '0.27.0';
 /* Themes. A theme is a set of colours, given to the styles as --names and to the drawings as TH.
    g0..g5 = surfaces from the timeline up; accent = what is selected or being set; teal = sound (playing, meters);
    on... = text on that colour; cap1, cap2, rim, mark = the knobs and faders; tapes = the first row of track colours.
@@ -1280,6 +1285,7 @@ const ICON = {
   reset: '<path d="M3 12a9 9 0 1 0 9-9 9.750 9.750 0 0 0-6.740 2.740L3 8M3 3v5h5"/>',
   left: '<path d="m15 18-6-6 6-6"/>', right: '<path d="m9 18 6-6-6-6"/>', wide: '<path d="m9 18 6-6-6-6"/>', up: '<path d="m18 15-6-6-6 6"/>', down: '<path d="m6 9 6 6 6-6"/>', down3: '<path d="m6 9 6 6 6-6"/>',
   cSplit: '<path d="M12 2v20M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3"/>',
+  cTakes: '<path d="M3 6h18M3 12h7M14 12h7M3 18h12"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="18" r="1.6"/>',
   cCopy: '<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"/>',
   cEdit: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.320a2 2 0 0 0 .83-.497zM15 5l4 4"/>',
   cDelete: '<path d="M10 11v6M14 11v6M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
@@ -1830,13 +1836,13 @@ function preview(ctx, dest, semi) {
 // Schedules clips so song position `pos` is heard at context time `when`. Effects that add delay are started early.
 function scheduleClips(ctx, dest, clips, lat, pos, when, until, bag, track) {
   const pvs = new Map(); // one shifter for all clips moved by the same amount
-  for (const c of clips) {
+  for (const c of joined(clips)) {
     const take = takes.get(c.take); if (!take) continue;
     const from = Math.max(c.start, pos), to = Math.min(c.start + c.dur, until);
     if (to - from < 0.001) continue;
     const quick = bag && track && c.semi && previewing(ctx, c, track); if (quick && !pvs.has(c.semi)) pvs.set(c.semi, preview(ctx, dest, c.semi)); const pv = quick && pvs.get(c.semi);
     const src = ctx.createBufferSource(), env = ctx.createGain(), t0 = when + from - pos - lat - (quick ? PV_LAT : 0), g = db2(c.gain || 0);
-    src.buffer = quick ? quickBuf(c, take) : clipBuf(c, take, track); src.connect(env).connect(quick ? pv.in : dest); if (quick) pv.more(c.id);
+    src.buffer = quick ? quickBuf(c, take) : clipBuf(c, take, track); const line = c.va && c.va.length ? ctx.createGain() : null; if (line) { vaPlan(line.gain, c, from - c.start, t0); env.connect(line); } src.connect(env); (line || env).connect(quick ? pv.in : dest); if (quick) pv.more(c.id);
     let fi = Math.max(0.003, c.fi || 0), fo = Math.max(0.003, c.fo || 0);
     if (fi + fo > c.dur) { const k = c.dur / (fi + fo); fi *= k; fo *= k; }
     const x0 = from - c.start, val = x => g * Math.max(0, Math.min(1, x / fi, (c.dur - x) / fo)), at = x => t0 + x - x0;
@@ -1845,7 +1851,7 @@ function scheduleClips(ctx, dest, clips, lat, pos, when, until, bag, track) {
     if (x0 < c.dur - fo) env.gain.setValueAtTime(g, at(c.dur - fo));
     env.gain.linearRampToValueAtTime(0, at(c.dur));
     src.start(Math.max(0, t0), c.offset + x0, to - from);
-    if (bag) { bag.add(src); src.onended = () => { bag.delete(src); env.disconnect(); if (quick) pv.less(); }; }
+    if (bag) { bag.add(src); src.onended = () => { bag.delete(src); env.disconnect(); if (line) line.disconnect(); if (quick) pv.less(); }; }
   }
 }
 const clipsEnd = tracks => tracks.reduce((m, t) => t.clips.reduce((n, c) => Math.max(n, c.start + c.dur), m), 0);
@@ -2118,7 +2124,7 @@ let semiT; function setSemi(t, clips, v, nat) { // waits for the hand to rest, t
   if (playing && !rec) { const ids = new Set(clips.map(c => c.id)), l = [...previews].filter(n => [...n.ids].some(id => ids.has(id))); if (l.length && l.every(n => [...n.ids].every(id => ids.has(id)))) l.forEach(n => n.set({ a: v })); else if (clips.some(c => pitchBusy(c, t))) swapIn(t); }
   semiT = setTimeout(() => { dropOld(); const now = JSON.stringify(t.clips.map(c => tnKey(c, t))); pitchReady([t]).then(() => { drawLanes(); if (now !== JSON.stringify(t.clips.map(c => tnKey(c, t)))) return; bakeSoon(); swapIn(t); }); }, 220);
 }
-const semiText = v => (v > 0 ? '+' : v < 0 ? '\u2212' : '') + Math.abs(v), clipMark = (c, t) => (c.tn ? '\u266a ' : '') + (c.semi ? semiText(c.semi) + (workOf(c, t) ? ' ' + Math.floor(workOf(c, t).part * 100) + '%  ' : pitchBusy(c, t) ? '\u2026 ' : ' ') : '');
+const semiText = v => (v > 0 ? '+' : v < 0 ? '\u2212' : '') + Math.abs(v), clipMark = (c, t) => (c.tk ? 'T' + (c.ti + 1) + ' ' : '') + (c.tn ? '\u266a ' : '') + (c.semi ? semiText(c.semi) + (workOf(c, t) ? ' ' + Math.floor(workOf(c, t).part * 100) + '%  ' : pitchBusy(c, t) ? '\u2026 ' : ' ') : '');
 
 /* ---------- the note editor ---------- */
 let pe = null, peDirty = true, peCv = null; const GUT = 96, PE_MIN = 14, PE_MAX = 46; // GUT = width of the piano
@@ -2734,7 +2740,7 @@ function pop(at, items) {
 /* A song file holds everything: "SAITRK1\n", the length of the description, the description, then the audio.
    It moves songs between computers, browsers, and the file and Start SaiTracks versions, which keep separate storage. */
 async function songBlob(p) {
-  const ids = [...new Set(p.tracks.flatMap(t => t.clips.map(c => c.take)))], takes2 = [], body = [];
+  const ids = [...new Set(p.tracks.flatMap(t => t.clips.flatMap(takeIds)))], takes2 = [], body = [];
   for (const id of ids) { const t = await DB.get('takes', id); if (!t) continue; const parts = t.kind === 'file' ? [t.blob] : t.ch; takes2.push({ id, kind: t.kind, name: t.name, type: t.kind === 'file' ? t.blob.type : '', sizes: parts.map(x => x.size ?? x.byteLength) }); body.push(...parts); }
   const head2 = new TextEncoder().encode(JSON.stringify({ v: 1, project: p, takes: takes2 })), len = new Uint8Array(4); new DataView(len.buffer).setUint32(0, head2.length, true);
   return new Blob(['SAITRK1\n', len, head2, ...body], { type: 'application/octet-stream' });
@@ -2748,7 +2754,7 @@ async function readSongFile(f) {
   if (await f.slice(0, 8).text() !== 'SAITRK1\n') throw bad(); const n = new DataView(await f.slice(8, 12).arrayBuffer()).getUint32(0, true); let d; try { d = JSON.parse(await f.slice(12, 12 + n).text()); } catch (e) { throw bad(); }
   let at = 12 + n; const ids = {}; if (at + d.takes.reduce((s, t) => s + t.sizes.reduce((a, b) => a + b, 0), 0) !== f.size) throw bad();
   for (const t of d.takes) { const parts = []; for (const s of t.sizes) { parts.push(f.slice(at, at + s)); at += s; } const id = ids[t.id] = uid(); await DB.put('takes', t.kind === 'file' ? { id, kind: 'file', name: t.name, blob: new Blob([await parts[0].arrayBuffer()], { type: t.type }), made: Date.now() } : { id, kind: 'f32', ch: await Promise.all(parts.map(x => x.arrayBuffer())), made: Date.now() }); }
-  const p = d.project; p.id = uid(); p.used = Date.now(); p.tracks.forEach(t => t.clips.forEach(c => { c.take = ids[c.take] || c.take; })); return p;
+  const p = d.project; p.id = uid(); p.used = Date.now(); p.tracks.forEach(t => t.clips.forEach(c => { c.take = ids[c.take] || c.take; if (c.tk) c.tk.forEach(k => { k.take = ids[k.take] || k.take; }); })); return p;
 }
 async function openSongFile(f) {
   try { veil('Opening ' + f.name); const p = await readSongFile(f); await DB.put('projects', clone(p)); await openProject(p); home(false); drawAll(); refreshSheet(); toast(p.name + ' is ready.'); }
@@ -3094,6 +3100,100 @@ async function soPeek() { // closed: one small read a minute for the number on t
 setInterval(soPeek, 60000); setTimeout(soPeek, 4000); document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(SO.nap); SO.nap = setTimeout(() => { if (document.hidden) soStop(); }, 30000); } else { clearTimeout(SO.nap); if (SO.on) { if (!SO.es && soIn()) soJoinSoon2(); } else soPeek(); } });
 function soJoinSoon2() { soAgain = 0; soJoinSoon(); soHello(); } // back from the background: a new line, with the messages kept on screen
 
+/* Takes. Recording over a part keeps what was there. Every piece of such a part carries the same list `tk` ({take, o, tn}) and the number `ti`
+   of the one it plays; `tg` names the part. `o` is a take's place against a shared ruler (ref), so any piece can switch to any take and stay in
+   time, also after it was moved, split or trimmed. Pieces that touch are joined with a short crossfade when they are played (`joined`). */
+const takeIds = c => [c.take, ...(c.tk || []).map(k => k.take)], refOf = c => c.offset - c.tk[c.ti].o, zeroOf = c => c.start - refOf(c), TAKES_MAX = 12, copyTk = l => l.map(k => ({ ...k }));
+const partOf = (t, c) => c.tk ? t.clips.filter(k => k.tk && k.tg === c.tg && Math.abs(zeroOf(k) - zeroOf(c)) < 0.005).sort((a, b) => a.start - b.start) : [];
+// before a new recording cuts into the track: n is its clip
+function keepTakes(t, n) {
+  const s = n.start, e = s + n.dur, hit = t.clips.filter(c => takes.has(c.take) && Math.min(e, c.start + c.dur) - Math.max(s, c.start) > 0.3); if (!hit.length) return 0;
+  const all = new Set(hit), list = [], add = (take, o, tn) => { let i = list.findIndex(k => k.take === take && Math.abs(k.o - o) < 0.005); if (i < 0) i = list.push({ take, o, ...(tn ? { tn } : {}) }) - 1; return i; }; for (const c of hit) partOf(t, c).forEach(k => all.add(k));
+  for (const c of all) { const base = c.tk ? refOf(c) + s - c.start : 0, map = c.tk ? c.tk.map((k, i) => add(k.take, k.o + base, i === c.ti ? c.tn : k.tn)) : null; c._i = map ? map[c.ti] : add(c.take, c.offset + s - c.start, c.tn); }
+  n.ti = list.push({ take: n.take, o: n.offset }) - 1; const tg = uid(); n.tg = tg; n.tk = copyTk(list); for (const c of all) { c.tg = tg; c.tk = copyTk(list); c.ti = c._i; delete c._i; } return list.length;
+}
+// a..b of the part plays take j from now on
+function useTake(t, c, a, b, j) {
+  const l = partOf(t, c), z = zeroOf(c), k = c.tk[j], buf = (takes.get(k.take) || {}).buf; if (!buf) return null; const g0 = l[0].start, g1 = Math.max(...l.map(x => x.start + x.dur));
+  a = Math.max(a, g0, z - k.o); b = Math.min(b, g1, z - k.o + buf.duration); if (b - a < 0.03) return null; if (a - Math.max(g0, z - k.o) < 0.03) a = Math.max(g0, z - k.o); if (Math.min(g1, z - k.o + buf.duration) - b < 0.03) b = Math.min(g1, z - k.o + buf.duration);
+  const from = l.find(x => x.start + x.dur > a + 0.001 && x.start < b) || l[0], out = [], was = from.tk[from.ti].o;
+  for (const x of l) { const e = x.start + x.dur; if (e <= a + 0.001 || x.start >= b - 0.001) { out.push(x); continue; } if (x.start < a - 0.02) out.push({ ...x, id: uid(), tk: copyTk(x.tk), dur: a - x.start, fo: 0 }); if (e > b + 0.02) out.push({ ...x, id: uid(), tk: copyTk(x.tk), start: b, offset: x.offset + b - x.start, dur: e - b, fi: 0 }); }
+  const n = { ...from, id: uid(), tk: copyTk(from.tk), ti: j, take: k.take, start: a, offset: a - z + k.o, dur: b - a, fi: a <= g0 + 0.001 ? l[0].fi || 0 : 0, fo: b >= g1 - 0.001 ? l[l.length - 1].fo || 0 : 0 }; delete n.tn;
+  if (from.va) n.va = from.va.map(([u, d]) => [u + k.o - was, d]); // the volume line stays where it is in the song
+  const stash = l.find(x => x.ti === j && x.tn), tn = stash ? stash.tn : k.tn; if (tn) n.tn = tn; for (const x of [...out, n]) { if (from.tn && x.ti !== from.ti) x.tk[from.ti].tn = from.tn; }
+  out.push(n); out.sort((p, q) => p.start - q.start); const done = [];
+  for (const x of out) { const p = done[done.length - 1]; if (p && p.ti === x.ti && Math.abs(p.start + p.dur - x.start) < 0.002 && p.gain === x.gain && (p.semi || 0) === (x.semi || 0) && JSON.stringify(p.tn) === JSON.stringify(x.tn) && JSON.stringify(p.va) === JSON.stringify(x.va)) { p.dur = x.start + x.dur - p.start; p.fo = x.fo; if (x === n) n._in = p; } else done.push(x); }
+  t.clips = [...t.clips.filter(x => !l.includes(x)), ...done]; const at = n._in || n; delete n._in; return at;
+}
+function dropTake(t, c, j) { const l = partOf(t, c); if (l.some(x => x.ti === j)) return false; for (const x of l) { x.tk.splice(j, 1); if (x.ti > j) x.ti--; if (x.tk.length < 2) { delete x.tk; delete x.ti; delete x.tg; } } return true; }
+// what is really played: pieces of one part that touch overlap by 12 ms and fade into each other
+const JOIN = 0.006;
+function joined(clips) {
+  if (!clips.some(c => c.tg)) return clips;
+  return clips.map(c => {
+    if (!c.tg) return c; const e = c.start + c.dur, near = (x, y) => Math.abs(x - y) < 0.002, prev = clips.some(k => k !== c && k.tg === c.tg && near(k.start + k.dur, c.start)), next = clips.some(k => k !== c && k.tg === c.tg && near(k.start, e)); if (!prev && !next) return c;
+    const n = { ...c }, buf = (takes.get(c.take) || {}).buf, room = prev ? Math.min(JOIN, c.offset, c.start) : 0, more = next && buf ? Math.min(JOIN, Math.max(0, buf.duration - c.offset - c.dur)) : 0; if (prev) { n.start -= room; n.offset -= room; n.dur += room; n.fi = 2 * JOIN; } if (next) { n.dur += more; n.fo = 2 * JOIN; } return n;
+  });
+}
+/* A volume line: c.va = [[second in the recording, dB], ...]. Straight in dB between the points, flat before the first and after the last. */
+const VA_LO = -60, VA_HI = 12;
+function vaAt(c, s) { const l = c.va; if (!l || !l.length) return 0; const u = s + c.offset; if (u <= l[0][0]) return l[0][1]; for (let i = 1; i < l.length; i++) if (u < l[i][0]) { const [a, p] = l[i - 1], [b, q] = l[i]; return p + (q - p) * (u - a) / Math.max(1e-6, b - a); } return l[l.length - 1][1]; }
+const vaPos = d => d <= VA_LO ? 0 : Math.sqrt(db2(d) / db2(VA_HI)), vaDb = p => p < 0.035 ? VA_LO : clamp(20 * Math.log10(p * p * db2(VA_HI)), VA_LO, VA_HI);
+function vaPlan(param, c, x0, t0) { // x0: seconds into the clip where playing starts, at time t0
+  const v = d => Math.max(0.001, db2(d)), at = s => Math.max(0, t0 + s - x0); param.setValueAtTime(v(vaAt(c, x0)), at(x0)); for (const [u, d] of c.va) { const s = u - c.offset; if (s > x0 && s < c.dur) param.exponentialRampToValueAtTime(v(d), at(s)); } const last = c.dur; param.exponentialRampToValueAtTime(v(vaAt(c, last)), at(last));
+}
+/* ----- both editors show the same stretch of time as the timeline above them, so zooming and scrolling there moves them too ----- */
+function span(a, b) { const l = Math.max(a, T(0)), r = Math.min(b, T($('#cvWrap').clientWidth)); return r - l > Math.min(0.15, (b - a) / 2) ? [l, r] : [a, b]; }
+function wavePath(g, c, k, w, H, mid, s0, s1, off, gain) { // one column per pixel; off: second in the recording at the left edge
+  const tk = takes.get(k); if (!tk) return; const pps = w / (s1 - s0), far = SR / PEAK / pps > 32, r = SR / PEAK / (far ? 16 : 1), pk = far ? tk.far : tk.peaks; g.beginPath();
+  for (let x = 0; x < w; x++) { const u = off + x / pps; if (u < 0) continue; const i0 = Math.floor(u * r), i1 = Math.max(i0 + 1, Math.floor((u + 1 / pps) * r)); if (i0 >= pk.length) break; let m = 0; for (let i = i0; i < i1 && i < pk.length; i++) if (pk[i] > m) m = pk[i]; m = Math.max(0.5, Math.pow(Math.min(1, m * gain(s0 + x / pps)), 0.7) * H / 2); g.rect(x, mid - m, 1, m * 2); } g.fill();
+}
+let edDraw = null, edSeen = ''; function edTick(pos) { if (!edDraw || !(isOpen('takes') || isOpen('vline'))) return void (edDraw = null); const k = [view.x, view.pps, playing ? Math.round(pos * 30) : head, $('#cvWrap').clientWidth].join(); if (k !== edSeen) { edSeen = k; edDraw(); } }
+const edHead = (g, a, b, w, H) => { const p = playing && shown ? shown.v : songPos(true); if (p >= a && p <= b) { g.fillStyle = TH.text; g.fillRect((p - a) / (b - a) * w - 0.5, 0, 1, H); } };
+const EDITORS = {
+  takes() {
+    const [t, c] = findClip(sel.clip); if (!c || !c.tk) return [title('Takes'), h('p', { class: 'note' }, 'Record over a part you already recorded, and both takes are kept. Then pick the best bits of each here.')];
+    const l = partOf(t, c), a0 = l[0].start, b0 = Math.max(...l.map(x => x.start + x.dur)), z = zeroOf(c), k = tones(t.color), rows = [];
+    const pick = (a, b, j) => { snap(); const n = useTake(t, c, a, b, j); if (!n) { undoS.pop(); return toast('That take has no sound there.'); } sel = { track: t.id, clip: n.id }; changed(); };
+    c.tk.forEach((q, j) => {
+      const e = h('canvas', { class: 'tkc', 'aria-hidden': 'true' }), used = l.some(x => x.ti === j); let d = null; const range = () => span(a0, b0);
+      const draw = () => {
+        const w = e.clientWidth, H = e.clientHeight; if (!w) return; const g = fit(e, w, H, false), [s0, s1] = range(), XX = s => (s - s0) / (s1 - s0) * w; g.fillStyle = TH.g0; g.fillRect(0, 0, w, H);
+        for (const x of l) if (x.ti === j) { const p = Math.max(0, XX(x.start)), r = Math.min(w, XX(x.start + x.dur)); if (r > p) { g.fillStyle = k.on; g.beginPath(); g.roundRect(p + 0.5, 1, Math.max(1, r - p - 1), H - 2, 4); g.fill(); } }
+        g.fillStyle = k.ink; g.globalAlpha = 0.45; wavePath(g, c, q.take, w, H - 10, H / 2, s0, s1, s0 - z + q.o, () => 1); g.globalAlpha = 1; for (const x of l) if (x.ti === j) { const p = Math.max(0, XX(x.start)), r = Math.min(w, XX(x.start + x.dur)); if (r > p) { g.save(); g.beginPath(); g.rect(p, 0, r - p, H); g.clip(); g.fillStyle = k.ink; wavePath(g, c, q.take, w, H - 10, H / 2, s0, s1, s0 - z + q.o, () => 1); g.restore(); } }
+        if (d && d.on) { const p = Math.min(d.x, d.x2), r = Math.max(d.x, d.x2); g.fillStyle = TH.ac(0.28); g.fillRect(p, 0, r - p, H); g.fillStyle = TH.text; g.fillRect(p, 0, 1.5, H); g.fillRect(r - 1.5, 0, 1.5, H); } edHead(g, s0, s1, w, H);
+      }; rows.push(draw);
+      const at = ev => clamp(ev.clientX - e.getBoundingClientRect().left, 0, e.clientWidth), S = x => { const [s0, s1] = range(); return s0 + x / e.clientWidth * (s1 - s0); };
+      e.onpointerdown = ev => { if (rec || ev.button > 0) return; e.setPointerCapture(ev.pointerId); d = { x: at(ev), x2: at(ev), on: false }; }; e.onpointermove = ev => { if (!d) return; d.x2 = at(ev); if (Math.abs(d.x2 - d.x) > 7) d.on = true; if (d.on) draw(); }; e.onpointercancel = () => { d = null; draw(); };
+      e.onpointerup = () => { if (!d) return; const q2 = d; d = null; if (q2.on) return pick(S(Math.min(q2.x, q2.x2)), S(Math.max(q2.x, q2.x2)), j); const p = S(q2.x), x = l.find(x => p >= x.start && p < x.start + x.dur); if (x && x.ti === j) return; pick(x ? x.start : p - 0.5, x ? x.start + x.dur : p + 0.5, j); };
+      rows[j].el = h('div', { class: 'tkr' }, h('button', { class: used ? 'on' : '', title: 'Use all of this take', 'aria-label': 'Use all of take ' + (j + 1), onclick: () => pick(a0, b0, j) }, 'Take ' + (j + 1)), e, h('button', { class: 'ic', 'aria-label': 'Delete take ' + (j + 1), title: used ? 'This take is in use' : 'Delete this take', disabled: used, onclick: () => { snap(); dropTake(t, c, j); changed(); } }, ico('x')));
+    });
+    edDraw = () => rows.forEach(f => f()); edSeen = ''; requestAnimationFrame(() => edDraw && edDraw());
+    return [title('Takes'), h('p', { class: 'note' }, 'Swipe across the bit you like. Tap to switch a whole piece.'), h('div', { class: 'tks' }, rows.map(f => f.el)), h('div', { class: 'acts' }, btn('Record another take', () => { if (playing) stop(); head = a0; sel = { track: t.id, clip: null }; sheet(null); record(); }), l.length === 1 || c.tk.some((_, j) => !l.some(x => x.ti === j)) ? btn('Delete unused takes', () => { snap(); for (let j = c.tk.length - 1; j >= 0 && c.tk; j--) dropTake(t, c, j); changed(); }, 'q') : null)];
+  },
+  vline() {
+    const [t, c] = findClip(sel.clip); if (!c) return [title('Volume line'), h('p', { class: 'note' }, 'Tap a clip to draw its volume.')];
+    const e = h('canvas', { class: 'vlc', 'aria-label': 'Volume line. Tap to add a point, drag to move it.' }), say = h('span', { class: 'vls', role: 'status' }), k = tones(t.color); let d = null, on = -1; const range = () => span(c.start, c.start + c.dur), PADV = 12;
+    const geo = () => { const w = e.clientWidth, H = e.clientHeight, [s0, s1] = range(), XX = u => (u - c.offset + c.start - s0) / (s1 - s0) * w, Y = v => H - PADV - vaPos(v) * (H - 2 * PADV); return { w, H, s0, s1, XX, Y, U: x => clamp(s0 + x / w * (s1 - s0) - c.start, 0, c.dur) + c.offset, V: y => { const v = vaDb((H - PADV - y) / (H - 2 * PADV)); return Math.abs(v) < 0.6 ? 0 : Math.round(v * 2) / 2; } }; };
+    const del = h('button', { class: 'btn q', onclick: () => { if (on < 0 || !c.va) return; snap(); c.va.splice(on, 1); on = -1; if (!c.va.length) delete c.va; changed(); } }, 'Delete point'), gone = btn('Remove the line', () => { snap(); delete c.va; changed(); }, 'q'), tell = () => { const p = c.va && c.va[on]; gone.hidden = !c.va; del.disabled = !p; say.textContent = p ? (p[1] <= VA_LO ? 'Silent' : fmt(p[1], { unit: 'dB' })) + ' at ' + fmt(Math.max(0, p[0] - c.offset + c.start), { unit: 's' }) : c.va ? c.va.length + ' points' : 'Tap to add a point'; };
+    const draw = () => {
+      const { w, H, s0, s1, XX, Y } = geo(); if (!w) return; const g = fit(e, w, H, false); g.fillStyle = TH.g0; g.fillRect(0, 0, w, H); g.fillStyle = k.body; const a = Math.max(0, (c.start - s0) / (s1 - s0) * w), b = Math.min(w, (c.start + c.dur - s0) / (s1 - s0) * w); g.fillRect(a, 0, b - a, H);
+      g.fillStyle = k.ink; g.globalAlpha = 0.75; wavePath(g, c, c.take, w, H - 2 * PADV, H / 2, s0, s1, s0 - c.start + c.offset, s => s < c.start || s > c.start + c.dur ? 0 : db2((c.gain || 0) + vaAt(c, s - c.start))); g.globalAlpha = 1;
+      g.font = '500 11px Inter'; for (const v of [6, 0, -12, -24]) { g.fillStyle = TH.w(v ? 0.1 : 0.28); g.fillRect(0, Math.round(Y(v)), w, 1); g.fillStyle = TH.dim; g.fillText(v > 0 ? '+' + v : String(v).replace('-', '\u2212'), 5, Y(v) - 3); }
+      const l = c.va || []; g.strokeStyle = TH.text; g.lineWidth = 2; g.beginPath(); for (let i = 0; i <= w; i += 2) { const y = Y(vaAt(c, s0 + i / w * (s1 - s0) - c.start)); i ? g.lineTo(i, y) : g.moveTo(i, y); } g.stroke();
+      l.forEach(([u, v], i) => { const x = XX(u); if (x < -12 || x > w + 12) return; g.beginPath(); g.arc(x, Y(v), i === on ? 9 : 6.5, 0, 7); g.fillStyle = i === on ? RED : TH.g1; g.fill(); g.strokeStyle = TH.text; g.lineWidth = 2; g.stroke(); }); edHead(g, s0, s1, w, H);
+    };
+    const pos = ev => { const r = e.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
+    const put = (x, y) => { const { U, V } = geo(), u = U(x); if (!c.va) c.va = [[c.offset, 0], [c.offset + c.dur, 0]]; c.va.push([u, V(y)]); c.va.sort((p, q) => p[0] - q[0]); return c.va.findIndex(p => p[0] === u); };
+    e.onpointerdown = ev => { if (rec || ev.button > 0 || d) return; e.setPointerCapture(ev.pointerId); const [x, y] = pos(ev), { XX, Y } = geo(), R = ev.pointerType === 'touch' ? 24 : 13; let i = -1, m = R; (c.va || []).forEach(([u, v], q) => { const r = Math.hypot(XX(u) - x, Y(v) - y); if (r < m) { m = r; i = q; } }); snap(); d = { i, new: i < 0, dx: 0, dy: 0, moved: false, x, y }; if (i < 0) d.i = put(x, y); else { d.dx = XX(c.va[i][0]) - x; d.dy = Y(c.va[i][1]) - y; } on = d.i; draw(); tell(); };
+    e.onpointermove = ev => { if (!d) return; const [x, y] = pos(ev); if (!d.moved && Math.hypot(x - d.x, y - d.y) < 4) return; d.moved = true; const { U, V } = geo(), l = c.va, lo = d.i ? l[d.i - 1][0] + 0.003 : c.offset, hi = d.i < l.length - 1 ? l[d.i + 1][0] - 0.003 : c.offset + c.dur; l[d.i] = [clamp(U(x + d.dx), lo, Math.max(lo, hi)), V(y + d.dy)]; draw(); tell(); drawLanes(); };
+    e.onpointerup = e.onpointercancel = () => { if (!d) return; const q = d; d = null; if (!q.new && !q.moved) { undoS.pop(); return draw(); } save(); drawLanes(); if (playing && !rec) play(songPos()); bakeSoon(); drawTop(); draw(); tell(); };
+    const dip = () => { snap(); const [s0, s1] = range(), p = songPos(), mid = p > c.start && p < c.start + c.dur && p >= s0 && p <= s1 ? p : (s0 + s1) / 2, half = clamp((s1 - s0) * 0.05, 0.1, 1.5), r = Math.min(0.06, half / 2), U = s => clamp(s - c.start, 0, c.dur) + c.offset, a = U(mid - half), b = U(mid + half), va = vaAt(c, a - c.offset), vb = vaAt(c, b - c.offset), keep = (c.va || [[c.offset, 0], [c.offset + c.dur, 0]]).filter(p => p[0] < a - r || p[0] > b + r); c.va = [...keep, [a - r, va], [a, va - 8], [b, vb - 8], [b + r, vb]].filter(p => p[0] >= c.offset - 0.001 && p[0] <= c.offset + c.dur + 0.001).map(([u, v]) => [u, Math.max(VA_LO, v)]).sort((p, q) => p[0] - q[0]); on = -1; changed(); };
+    edDraw = draw; edSeen = ''; requestAnimationFrame(() => { if (edDraw === draw) { draw(); tell(); } });
+    return [title('Volume line'), e, h('div', { class: 'vlb' }, say, del), h('div', { class: 'acts' }, btn('Turn down here', dip, 'q'), gone), h('p', { class: 'note' }, 'Zoom or scroll the tracks to work on a smaller piece. \u201CTurn down here\u201D lowers a word at the playhead.')];
+  }
+};
+
 /* ---------- state ---------- */
 // SaiDeck's track colours, and the darker clip / brighter waveform tones it mixes from them
 // RED is the theme's accent (what you control), TEAL its second colour (sound and readiness); see themes.js.
@@ -3191,7 +3291,7 @@ async function openProject(p) {
   stop(); veil('Opening ' + p.name, 0);
   graphs.forEach(killGraph); graphs.clear(); takes.clear(); baked.clear(); ice.clear(); found.clear(); fixed.clear(); lastFix.clear(); pwId = null; pe = null;
   P = ready(p); undoS = []; redoS = []; head = 0; view.x = 0; zoom = null; glides.clear(); sel = { track: P.tracks[0] && P.tracks[0].id, clip: null };
-  const ids = [...new Set(P.tracks.flatMap(t => t.clips.map(c => c.take)))]; let missing = 0;
+  const ids = [...new Set(P.tracks.flatMap(t => t.clips.flatMap(takeIds)))]; let missing = 0;
   for (let i = 0; i < ids.length; i++) { veil('Opening ' + p.name, i / ids.length); try { if (!await loadTake(ids[i])) missing++; } catch (e) { missing++; log('take ' + e.message); } }
   syncPitch(); // in the background: until a clip is ready it plays through the live shifter
   veil(null); if (missing) toast(missing + ' recording' + (missing > 1 ? 's' : '') + ' could not be loaded.');
@@ -3199,7 +3299,7 @@ async function openProject(p) {
 }
 // deletes audio that no song uses any more (run at start, when no undo history can need it)
 async function sweep() {
-  const d = readDraft(), used = new Set([...await DB.all('projects'), ...(d && d.p ? [d.p] : [])].flatMap(p => p.tracks.flatMap(t => t.clips.map(c => c.take))));
+  const d = readDraft(), used = new Set([...await DB.all('projects'), ...(d && d.p ? [d.p] : [])].flatMap(p => p.tracks.flatMap(t => t.clips.flatMap(takeIds))));
   for (const id of await DB.run('takes', 'readonly', o => o.getAllKeys())) if (!used.has(id) && !String(id).startsWith('part:')) await DB.del('takes', id);
 }
 
@@ -3243,7 +3343,7 @@ function fxParam(t, f) { save(); thaw(t); const g = graphs.get(t.id), n = g && g
 const baked = new Map(); let bakeT, baking = false, icing = null;
 const BAKE_MAX = (navigator.deviceMemory && navigator.deviceMemory <= 4) || matchMedia('(pointer:coarse)').matches ? 160e6 : 700e6;
 const liveFx = t => t.fxOn ? t.fx.filter(f => f.on) : [];
-const bakeKey = t => JSON.stringify([activeFx(t).map(f => [f.type, f.p]), liveFx(t).some(f => ['delay', 'chop', 'reverse'].includes(f.type)) ? P.bpm : 0, t.clips.map(c => [c.take, c.start, c.offset, c.dur, c.gain, c.fi, c.fo, tnKey(c, t)])]);
+const bakeKey = t => JSON.stringify([activeFx(t).map(f => [f.type, f.p]), liveFx(t).some(f => ['delay', 'chop', 'reverse'].includes(f.type)) ? P.bpm : 0, t.clips.map(c => [c.take, c.start, c.offset, c.dur, c.gain, c.fi, c.fo, tnKey(c, t), c.va || 0, c.tg || 0])]);
 const tailOf = t => liveFx(t).reduce((n, f) => n + fxTail(f, P.bpm), 0.15);
 const isBaked = t => { const b = baked.get(t.id); return !!b && b.key === bakeKey(t); };
 const useBaked = t => ice.has(t.id) ? !(rec && rec.track === t.id) && activeFx(t).length > 0 && isBaked(t) : !(rec && rec.track === t.id) && !((isOpen('fx') || isOpen('tune')) && chan() === t) && !(P.loop.on && !rec && liveFx(t).some(f => FX[f.type].tail)) && activeFx(t).length > 0 && isBaked(t);
@@ -3263,7 +3363,7 @@ const iced = t => h('div', { class: 'iced' }, ico('freeze'), h('b', {}, t.name +
 function groupsOf(t) {
   const tail = tailOf(t), out = [], fx = JSON.stringify([activeFx(t).map(f => [f.type, f.p]), liveFx(t).some(f => ['delay', 'chop', 'reverse'].includes(f.type)) ? P.bpm : 0]), n = x => Math.round(x * 1e5);
   for (const c of clone(t.clips).sort((a, b) => a.start - b.start)) { const g = out[out.length - 1]; if (g && c.start < g.end + tail) { g.clips.push(c); g.end = Math.max(g.end, c.start + c.dur); } else out.push({ start: c.start, end: c.start + c.dur, clips: [c] }); }
-  for (const g of out) g.sig = fx + JSON.stringify(g.clips.map(c => [c.take, n(c.start - g.start), n(c.offset), n(c.dur), c.gain, c.fi, c.fo, tnKey(c, t)]));
+  for (const g of out) g.sig = fx + JSON.stringify(g.clips.map(c => [c.take, n(c.start - g.start), n(c.offset), n(c.dur), c.gain, c.fi, c.fo, tnKey(c, t), c.va || 0, c.tg || 0]));
   return out;
 }
 const doneParts = t => new Map(((baked.get(t.id) || {}).parts || []).map(p => [p.sig, p])), sizeOf = parts => [...new Set(parts.map(p => p.buf))].reduce((n, b) => n + b.length * b.numberOfChannels * 4, 0);
@@ -3465,8 +3565,7 @@ async function stopRec() {
       const id = uid(), t = P.tracks.find(t => t.id === r.track), ch = Array.from({ length: got.buf.numberOfChannels }, (_, c) => got.buf.getChannelData(c).slice().buffer);
       await DB.put('takes', { id, kind: 'f32', ch, made: Date.now() }); // the native copy is only deleted after this succeeds
       if (got.file) N.dropRec(got.file);
-      remember(id, got.buf, true); snap(); carve(t, start, start + dur);
-      const c = { id: uid(), take: id, start, offset, dur, gain: 0, fi: 0, fo: 0 }; t.clips.push(c); sel = { track: t.id, clip: null }; head = r.pos;
+      remember(id, got.buf, true); snap(); const c = { id: uid(), take: id, start, offset, dur, gain: 0, fi: 0, fo: 0 }, nth = keepTakes(t, c); carve(t, start, start + dur); t.clips.push(c); if (nth) setTimeout(() => toast('Take ' + nth + ' is on top. The one before is kept.', ['Compare', () => { if (findClip(c.id)[1]) { sel = { track: t.id, clip: c.id }; drawAll(); sheet('takes'); } }], 9000), 60); sel = { track: t.id, clip: null }; head = r.pos;
       if (Math.max(...peaksOf(got.buf)) >= 0.999) toast('That take hit the maximum level and may crackle. Turn the mic down or move back.');
       save(); keepDraft(); endParts(r);
     }
@@ -3580,6 +3679,7 @@ const CLIP = {
   },
   Copy() { const l = chosen(); if (!l.length) return; const a = Math.min(...l.map(x => x[1].start)), z = Math.max(...l.map(x => x[1].start + x[1].dur)); placeClips(l.map(([t, c]) => ({ t, c: { ...c, start: c.start + z - a } }))); }, // right after the original
   Edit() { sheet('clip'); },
+  Takes() { sheet(sheetName === 'takes' ? null : 'takes'); },
   Notes() { if (isDesk && sel.clip) isOpen('pitch') ? hide('pitch') : sheet('pitch'); },
   Delete() { const ids = picked(); if (!ids.length) return; snap(); P.tracks.forEach(t => { t.clips = t.clips.filter(x => !ids.includes(x.id)); }); if (sheetName === 'clip') sheet(null); setPicked([]); changed(); },
 };
@@ -3629,14 +3729,23 @@ addEventListener('drop', e => {
 
 /* ---------- drawing ---------- */
 let HEAD_H = 68; const CLIP_R = 3, cv = $('#cv'), ruler = $('#ruler');
-let cvD = 1; const dens = (w, h) => Math.max(1, Math.min(3, devicePixelRatio || 1, Math.sqrt(9e6 / Math.max(1, w * h)))); // very many tracks: slightly less sharp instead of a drawing the phone can't hold
+let cvD = 1, fullD = 1, laneW = 0; // laneW: the lanes' width at the last paint, so nothing has to be measured every frame
+/* While the tracks move across the screen, everything is drawn again each frame, and its cost is the number of pixels. A device that is seen
+   to fall behind gets fewer of them until the view rests; one that keeps up always gets all of them. */
+const flow = { on: false, at: 0, last: 0, n: 0, sum: 0, lite: false, x: 0, pps: 0 };
+function flowTick(ts) {
+  const dt = ts - flow.last, was = flow.on; flow.last = ts; if (view.x !== flow.x || view.pps !== flow.pps) { flow.x = view.x; flow.pps = view.pps; flow.at = ts; flow.on = true; } else if (ts - flow.at > 140) flow.on = false;
+  if (flow.on && was && dt < 250) { flow.n++; flow.sum += dt; if (flow.n >= 14) { if (flow.sum / flow.n > 21) flow.lite = true; flow.n = flow.sum = 0; } } else flow.n = flow.sum = 0;
+  if (was && !flow.on && flow.lite) dirty = true; // sharp again
+}
+const dens = (w, h) => { fullD = Math.max(1, Math.min(3, devicePixelRatio || 1, Math.sqrt(9e6 / Math.max(1, w * h)))); return flow.on && flow.lite ? Math.min(fullD, Math.max(1.5, Math.round(fullD * 2.4) / 4)) : fullD; }; // very many tracks: slightly less sharp instead of a drawing the phone can't hold
 function fit(c, w, h, css = true) { const d = c === cv ? cvD = dens(w, h) : Math.min(3, devicePixelRatio || 1); if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); if (css) { c.style.width = w + 'px'; c.style.height = h + 'px'; } } const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); return g; }
 const X = t => (t - view.x) * view.pps, T = x => x / view.pps + view.x;
 let dirty = true;
 function drawLanes() { dirty = true; }
 function paint() {
   if (!P) return; dirty = false; if (naming && (view.x !== nameAt.x || view.pps !== nameAt.pps)) endNaming(); // the view moved away from the text being typed
-  const w = $('#cvWrap').clientWidth, h = Math.max(1, P.tracks.length + P.buses.length) * HEAD_H, g = fit(cv, w, h), pos = playing && shown ? shown.v : songPos(true), D = cvD;
+  const w = laneW = $('#cvWrap').clientWidth, h = Math.max(1, P.tracks.length + P.buses.length) * HEAD_H, g = fit(cv, w, h), pos = playing && shown ? shown.v : songPos(true), D = cvD;
   const barS = bar(); if (P.bars && !zoom) view.pps = w / (P.bars * barS); // a set number of bars always fills the width
   // each level of the grid fades in as there is room for it, so nothing pops while zooming; bar lines gather all levels and end up brightest
   const auto = !P.lines || P.lines === 'auto', fine = auto ? beat() : gridLen(P.lines), room = auto ? 11 : 4, levels = [...new Set([fine, fine < beat() ? beat() : 0, barS].filter(l => l >= fine - 1e-9))];
@@ -3659,7 +3768,7 @@ function paint() {
 const drawn = { x: -1, pps: 0, steady: false, ph: '' };
 // The playhead is its own layer, so while it moves over a still view nothing else has to be drawn again
 function placeHead(pos) { // one shape for circle and line: as two pieces the iPhone rounded them to different pixels
-  const w = cv.clientWidth, e = $('#ph'), D = devicePixelRatio || 1, centred = lock && !lock.off && view.x > 0 && playing, x = centred ? Math.round(w / 2) : X(pos), s = x < -8 || x > w + 8 ? 'none' : `translateX(${(Math.round((x - 7.5) * D) / D).toFixed(3)}px)`;
+  const w = laneW, e = $('#ph'), D = devicePixelRatio || 1, centred = lock && !lock.off && view.x > 0 && playing, x = centred ? Math.round(w / 2) : X(pos), s = x < -8 || x > w + 8 ? 'none' : `translateX(${(Math.round((x - 7.5) * D) / D).toFixed(3)}px)`;
   const tall = P ? Math.max(32, 32 + (P.tracks.length + P.buses.length) * HEAD_H - Math.max(0, $('#tl').scrollTop)) : 32; if (tall !== drawn.tall) { drawn.tall = tall; e.style.height = tall + 'px'; }
   if (s === drawn.ph) return; drawn.ph = s; e.style.visibility = s === 'none' ? 'hidden' : ''; if (s !== 'none') e.style.transform = s;
 }
@@ -3686,12 +3795,13 @@ let hoverClip = null;
 const fadeAble = (c, x0, x1) => x1 - x0 > 56, fadeX = (c, s, x0, x1) => s === 'fi' ? x0 + Math.max(14, c.fi * view.pps) : x1 - Math.max(14, c.fo * view.pps);
 function onFade(c, x, y, touch) { const top = Math.floor(y / HEAD_H) * HEAD_H + 24, x0 = X(c.start), x1 = X(c.start + c.dur), R = touch ? 17 : 9; if (!fadeAble(c, x0, x1) || y < top - 7) return null; const d = s => Math.hypot(x - fadeX(c, s, x0, x1), y - top), s = d('fi') <= d('fo') ? 'fi' : 'fo'; return d(s) <= R ? s : null; }
 function drawClip(g, c, t, y, w, dim) {
+  const plain = flow.on && flow.lite; // square corners for the moment it moves: far less to work out per pixel
   const gl = glides.get(c.id), x0 = X(gl ? gl.s : c.start), x1 = X(gl ? gl.e : c.start + c.dur), slip = gl && gl.trim ? gl.s - c.start : 0; if (x1 < 0 || x0 > w) return;
   const one = c.id === sel.clip, on = one || (sel.many || []).includes(c.id), top = y + 4, H = HEAD_H - 9, a = Math.max(-8, x0), b = Math.min(w + 8, x1), mid = top + H / 2 + 7, tk = c.live || takes.get(c.take), k = tones(t.color);
   const up = raised && raised.ids.has(c.id) ? raised.v : 0;
   if (up) { g.save(); g.shadowColor = TH.sh(0.55); g.shadowBlur = 16 * up; g.shadowOffsetY = 5 * up; g.beginPath(); g.roundRect(a, top, Math.max(2, b - a), H, CLIP_R); g.fillStyle = k.body; g.fill(); g.restore(); const cy = top + H / 2; g.save(); g.translate(0, cy); g.scale(1, 1 + 0.07 * up); g.translate(0, -cy); }
-  g.save(); g.globalAlpha = dim ? 0.38 : 1; g.beginPath(); g.roundRect(a, top, Math.max(2, b - a), H, CLIP_R); g.fillStyle = on ? k.on : k.body; g.fill(); g.clip();
-  const cap = 14, nx = Math.max(x0, 0) + 7, vis = Math.min(w, x1), dots = hasDots(Math.max(0, x0), vis), room = dots ? Math.min(x1, w) - nx - 24 : x1 - nx - 6; g.fillStyle = TH.strip; g.fillRect(a, top, b - a, cap); // every clip has the strip, however narrow
+  g.save(); g.globalAlpha = dim ? 0.38 : 1; g.fillStyle = on ? k.on : k.body; if (plain) g.fillRect(a, top, Math.max(2, b - a), H); else { g.beginPath(); g.roundRect(a, top, Math.max(2, b - a), H, CLIP_R); g.fill(); } // no clipping: everything below stays inside by itself, and clipping is slow
+  const cap = 14, nx = Math.max(x0, 0) + 7, vis = Math.min(w, x1), dots = hasDots(Math.max(0, x0), vis), room = dots ? Math.min(x1, w) - nx - 24 : x1 - nx - 6; g.fillStyle = TH.strip; if (plain) g.fillRect(a, top, Math.max(2, b - a), cap); else { g.beginPath(); g.roundRect(a, top, Math.max(2, b - a), cap, [CLIP_R, CLIP_R, 0, 0]); g.fill(); } // every clip has the strip, however narrow
   const wk = c.live ? null : workOf(c, t); if (wk) { const l = Math.max(0, x0), r = Math.min(w, x1); g.globalAlpha = 1; g.fillStyle = TH.sh(0.35); g.fillRect(l, top + cap, r - l, 3); g.fillStyle = TH.text; g.fillRect(l, top + cap, (r - l) * wk.part, 3); }
   if (room > 12 && naming !== c.id) { g.fillStyle = k.name; g.font = '600 10.5px Inter'; g.fillText(fitText(g, clipMark(c, t) + (c.name || t.name), room), nx, top + 11); }
   if (dots) { g.fillStyle = k.name; for (const d of [0, 4.5, 9]) { g.beginPath(); g.arc(vis - 17 + d, top + 7, 1.35, 0, 7); g.fill(); } }
@@ -3704,16 +3814,17 @@ function drawClip(g, c, t, y, w, dim) {
         for (let i = Math.max(0, i0); i < i1 && i < pk.length; i++) if (pk[i] > m) m = pk[i];
         let e = 1; if (c.fi && s < c.fi) e = s / c.fi; if (c.fo && s > c.dur - c.fo) e = Math.min(e, (c.dur - s) / c.fo);
         if (tk.recorded && m >= 0.985) red.push(x);
-        m = Math.max(0.6, Math.pow(Math.min(1, m * amp * Math.max(0, e)), 0.7) * (H - 6 - cap) / 2); g.rect(x, mid - m, 1, m * 2);
+        m = Math.max(0.6, Math.pow(Math.min(1, m * amp * (c.va ? db2(vaAt(c, s)) : 1) * Math.max(0, e)), 0.7) * (H - 6 - cap) / 2); g.rect(x, mid - m, 1, m * 2);
       }
       g.fill(); if (red.length) { g.fillStyle = '#ff3d5a'; for (const x of red) { g.fillRect(x, y0, 1.5, 4); g.fillRect(x, y1 - 4, 1.5, 4); } } // where the recording itself hit the ceiling
     };
     const n0 = Math.max(0, Math.floor(-x0)), n1 = Math.min(L, Math.ceil(w - x0));
     if (c.live || slip || zoom || !drawn.steady || (drag && drag.c === c && drag.moved && drag.mode !== 'move')) cols(g, x0, n0, Math.min(w, x1) - x0, mid, top + cap, top + H);
-    else { const key = [c.take, pk.length, c.offset, c.dur, c.fi, c.fo, c.gain, view.pps, k.ink, cvD, HEAD_H].join(), sx = Math.round(x0 * cvD) / cvD; for (let n = Math.floor(n0 / STRIP); n * STRIP < n1; n++) { const s = waveStrip(key, n, L, (q, a, b) => cols(q, -a, a, Math.min(b, L), mid - top - cap, 0, H - cap)); g.drawImage(s, sx + n * STRIP, top + cap, s.width / cvD, s.height / cvD); } }
+    else { const key = [c.take, pk.length, c.offset, c.dur, c.fi, c.fo, c.gain, view.pps, k.ink, cvD, HEAD_H, c.va].join(), sx = Math.round(x0 * cvD) / cvD; for (let n = Math.floor(n0 / STRIP); n * STRIP < n1; n++) { const s = waveStrip(key, n, L, (q, a, b) => cols(q, -a, a, Math.min(b, L), mid - top - cap, 0, H - cap)); g.drawImage(s, Math.round((sx + n * STRIP) * cvD) / cvD, Math.round((top + cap) * cvD) / cvD, s.width / cvD, s.height / cvD); } }
   }
   g.restore(); g.save(); g.globalAlpha = dim ? 0.38 : 1;
-  g.beginPath(); g.roundRect(a + 0.5, top + 0.5, Math.max(1, b - a - 1), H - 1, CLIP_R); g.strokeStyle = on ? TH.text : k.edge; g.lineWidth = on ? 2 : 1; g.stroke();
+  if (plain) { const n = on ? 2 : 1, W = Math.max(2, b - a); g.fillStyle = on ? TH.text : k.edge; g.fillRect(a, top, W, n); g.fillRect(a, top + H - n, W, n); g.fillRect(a, top, n, H); g.fillRect(a + W - n, top, n, H); } else { g.beginPath(); g.roundRect(a + 0.5, top + 0.5, Math.max(1, b - a - 1), H - 1, CLIP_R); g.strokeStyle = on ? TH.text : k.edge; g.lineWidth = on ? 2 : 1; g.stroke(); }
+  if (c.va) { const l = Math.max(0, a), r = Math.min(w, b), Y = v => top + H - 2 - vaPos(v) * (H - cap - 4); g.beginPath(); g.moveTo(l, Y(vaAt(c, (l - x0) / view.pps))); for (const [u, v] of c.va) { const x = x0 + (u - c.offset) * view.pps; if (x > l && x < r) g.lineTo(x, Y(v)); } g.lineTo(r, Y(vaAt(c, (r - x0) / view.pps))); g.strokeStyle = on ? TH.text : k.name; g.lineWidth = 1.5; g.stroke(); }
   const fa = c.fi * view.pps, fb = c.fo * view.pps, ft = top + cap, fz = top + H; // the fades: a line, with what it takes away shaded
   for (const [f, x, d] of [[fa, x0, 1], [fb, x1, -1]]) if (f > 1) { g.save(); g.beginPath(); g.rect(a, ft, b - a, H - cap); g.clip(); g.beginPath(); g.moveTo(x, fz); g.lineTo(x + d * f, ft); g.lineTo(x, ft); g.closePath(); g.fillStyle = TH.sh(TH.light ? 0.6 : 0.42); g.fill(); g.beginPath(); g.moveTo(x, fz); g.lineTo(x + d * f, ft); g.strokeStyle = on ? TH.text : k.name; g.lineWidth = 1.5; g.stroke(); g.restore(); }
   if (fadeAble(c, x0, x1) && (one || hoverClip === c.id)) { g.fillStyle = TH.g1; g.strokeStyle = TH.text; g.lineWidth = 2; for (const s of ['fi', 'fo']) { const live = drag && drag.fade === s && drag.c.id === c.id, x = fadeX(c, s, x0, x1); g.beginPath(); g.arc(x, ft + 6, live ? 6 : 4.5, 0, 7); g.fillStyle = live ? RED : TH.g1; g.fill(); g.stroke();
@@ -3821,7 +3932,7 @@ function setFollow(on, keep) { followOn = on; const b = $('#bFollow'); b.classLi
 function drawTop() { markTabs(); $('#bIce').classList.toggle('on', ice.size > 0); $('#songName').textContent = P.name; $('#songInfo').textContent = P.bpm + ' BPM, ' + P.beats + '/4' + (keyName() ? ', ' + keyName() : ''); $('#tBpm').textContent = P.bpm + ' BPM' + (keyName() ? ' ' + keyName().slice(0, -2) : ''); $('#bUndo').disabled = !undoS.length; $('#bRedo').disabled = !redoS.length; const on = P.snap !== 'off', m = $('#bSnap'); m.classList.toggle('on', on); m.setAttribute('aria-pressed', String(on)); m.title = on ? 'Magnet on: snaps to the ' + GRID_NAME[P.grid] : 'Magnet off: moves freely'; }
 function drawClipBar() { const n = picked().length, b = $('#clipBar'), was = !b.hidden;
   if (was && !n) { const g = bye(b, 'late', 300); if (g) [...g.children].reverse().forEach((c, i) => c.animate([{ opacity: 1, translate: '0 0', scale: 1 }, { opacity: 0, translate: '0 20px', scale: 0.7 }], { duration: 170, delay: i * 22, fill: 'both', easing: 'cubic-bezier(.5,0,.9,.5)' })); if (!isDesk && !still.matches) [...$('#tabs').children].filter(c => c !== b && !c.classList.contains('bye')).forEach((c, i) => c.animate([{ opacity: 0, translate: '0 14px' }, { opacity: 1, translate: '0 0' }], { duration: 260, delay: 110 + i * 28, fill: 'backwards', easing: 'cubic-bezier(.2,1.2,.4,1)' })); }
-  b.hidden = !n; b.classList.toggle('many', n > 1); $('#clipN').textContent = n > 1 ? n + ' clips' : ''; }
+  b.hidden = !n; b.classList.toggle('many', n > 1); b.classList.toggle('tk', n === 1 && !!(findClip(sel.clip)[1] || {}).tk); $('#clipN').textContent = n > 1 ? n + ' clips' : ''; }
 function drawAll() { if (!P) return; drawTop(); drawHeads(); pinSel(); markBaked(); drawTransport(); drawClipBar(); drawLanes(); }
 let followOn = store.get('follow', true), lock = null, shown = null;
 // Zooming glides to its new size around the pointer (or the left edge), and clips slide onto the grid instead of jumping
@@ -3866,7 +3977,7 @@ function stepMotion() {
 // Following: the playhead travels to the middle of the timeline, then stays there while the song scrolls under it.
 // lock.off is how far the view still is from that spot (seconds); it fades out, so jumps and loops glide instead of snapping.
 function followView(pos) {
-  if (rd === 'pan') return void (lock = null); if (away) { const x = X(pos); if (playing && (x < 0 || x > cv.clientWidth)) return void (lock = null); away = false; }
+  if (rd === 'pan') return void (lock = null); if (away) { const x = X(pos); if (playing && (x < 0 || x > laneW)) return void (lock = null); away = false; }
   if (!followOn || drag || rd) { lock = null; return; }
   const w = $('#cvWrap').clientWidth, d = view.pps * cvD, to = Math.max(0, pos - w / 2 / view.pps), x = X(pos);
   if (!lock) { if (x < w / 2 && x >= 0) return; lock = { off: view.x - to, to }; }
@@ -3892,7 +4003,7 @@ function frame(ts) {
   say($('#tMain'), Math.floor(p / 60) + ':' + (p % 60 < 9.95 ? '0' : '') + (p % 60).toFixed(1));
   say($('#tBar'), Math.floor(Math.max(0, b) / P.beats) + 1 + '.' + (Math.max(0, b) % P.beats + 1));
   stepMotion(); if (playing) { followView(pos); if (rec || view.x !== drawn.x || view.pps !== drawn.pps) dirty = true; } else lock = null;
-  if (dirty) paint(); placeHead(pos); drawViz(ts); pianoTick(); peTick();
+  flowTick(ts); if (dirty) paint(); placeHead(pos); edTick(pos); drawViz(ts); pianoTick(); peTick();
   if (ts - lastVu > 45 && (playing || rec || liveMic || level || clipped.size || vuOn)) { // at rest the meters rest too
     lastVu = ts; vuOn = 0;
     const peak = a => { a.getFloatTimeDomainData(vuBuf); let m = 0; for (const v of vuBuf) { const x = v < 0 ? -v : v; if (x > m) m = x; } return m; }, lv = {};
@@ -3953,7 +4064,7 @@ cv.addEventListener('pointermove', e => {
   else c.dur = clamp((free(e) ? o.start + o.dur + d : snapTime(o.start + o.dur + d)) - o.start, 0.05, max - o.offset);
   drawLanes();
 });
-const STAY = () => ['fx', 'tune', 'mix', 'freeze'].includes(sheetName); // panels that follow the track you press instead of closing
+const STAY = () => ['fx', 'tune', 'mix', 'freeze', 'takes', 'vline'].includes(sheetName); // panels that follow the track you press instead of closing
 const endPtr = e => {
   if (!ptrs.delete(e.pointerId) || !drag) return; const d = drag; clearTimeout(d.wait); lower(); if (ptrs.size) { drag = { mode: 'none' }; return; } drag = null; clearInterval(d.tick); if (d.mode === 'none' || d.mode === 'pinch' || d.mid) return;
   if (d.mode === 'box' && d.moved) return setPicked(picked());
@@ -4107,6 +4218,7 @@ const volS = (t, c = VOL) => slider(c, t.vol, v => { t.vol = v; applyMix(); save
 const barsNow = () => P.bars || $('#cvWrap').clientWidth / view.pps / bar(), barsText = () => { const n = barsNow(); return n < 9.95 ? String(+n.toFixed(1)) : String(Math.round(n)); };
 function setBars(n) { P.bars = n; save(); if (n) zoomTo($('#cvWrap').clientWidth / (n * bar()), Math.floor(view.x / bar() + 1e-6) * bar(), 0); }
 const SHEETS = {
+  takes: () => EDITORS.takes(), vline: () => EDITORS.vline(),
   view() {
     const inp = h('input', { type: 'text', inputmode: 'numeric', value: P.bars || barsText(), maxlength: 3, 'aria-label': 'Bars on screen', css: 'width:72px;text-align:center', onfocus: e => e.target.select(), oninput: e => { const n = parseInt(e.target.value, 10); if (n >= 1 && n <= 500) { setBars(n); e.target.closest('#sheet').querySelectorAll('.barset button').forEach(b => b.classList.toggle('on', +b.textContent === n)); } } });
     return [title('Background and grid'), h('div', { class: 'line' }, h('span', {}, 'Magnet', h('small', {}, 'Clips and the playhead snap to the grid')), sw(P.snap !== 'off', () => { P.snap = P.snap === 'off' ? 'on' : 'off'; save(); drawTop(); refreshSheet(); }, 'Magnet')), h('div', { class: 'line' }, h('span', {}, 'Follow the playhead', h('small', {}, 'Keeps it in the middle while playing')), sw(followOn, () => { setFollow(!followOn); store.set('follow', followOn); refreshSheet(); }, 'Follow the playhead')), lab('Bars on screen'), h('div', { class: 'barset' }, [2, 4, 8, 16, 32, 64].map(n => h('button', { class: P.bars === n ? 'on' : '', onclick: () => { setBars(n); refreshSheet(); } }, String(n))), inp),
@@ -4153,7 +4265,7 @@ const SHEETS = {
     const rows = {}, [view, draw] = fadeView(t, c, () => { for (const k of ['fi', 'fo']) { const r = rows[k].querySelector('input'); r.value = c[k]; r.style.setProperty('--v', c[k] / m * 100 + '%'); rows[k].lastChild.textContent = fmt(c[k], { unit: 's' }); } }), g = k => v => { f(k)(v); draw(); };
     rows.fi = slider(ctl('fi', 'Fade in', 0, m, 0, 's', 0.1), c.fi, g('fi'), t.color); rows.fo = slider(ctl('fo', 'Fade out', 0, m, 0, 's', 0.1), c.fo, g('fo'), t.color);
     const all = btn('Use on every clip of this track', () => { snap(); setSemi(t, t.clips, c.semi || 0, c.nat); toast(t.clips.length + ' clips changed.'); refreshSheet(); }, 'q'), nv = h('div', { class: 'line' }, h('span', {}, 'Natural voice', h('small', {}, 'Keeps a singer sounding like themselves. Turn off for instruments.')), sw(natOf(c, t), () => { snap(); setSemi(t, [c], c.semi, !natOf(c, t)); refreshSheet(); }, 'Natural voice')), sync = () => { nv.hidden = !c.semi; all.hidden = t.clips.every(k => (k.semi || 0) === (c.semi || 0) && k.nat === c.nat); }; sync();
-    return [title('Clip'), h('label', { class: 'row' }, h('span', {}, 'Name'), h('input', { type: 'text', value: c.name || '', placeholder: t.name, maxlength: 32, css: 'grid-column:2/4', 'aria-label': 'Clip name', onfocus: () => snap(), oninput: e => { c.name = e.target.value.trim(); save(); drawLanes(); } })), view, rows.fi, rows.fo, slider(ctl('gain', 'Volume', -30, 18, 0, 'dB', 0.5), c.gain, g('gain'), t.color), slider(SEMI, c.semi || 0, v => { setSemi(t, [c], v); sync(); }, t.color), nv, h('div', { class: 'acts' }, all, isDesk ? btn(c.tn ? 'Edit notes, some changed' : 'Edit notes', () => sheet('pitch'), 'q') : null)];
+    return [title('Clip'), h('label', { class: 'row' }, h('span', {}, 'Name'), h('input', { type: 'text', value: c.name || '', placeholder: t.name, maxlength: 32, css: 'grid-column:2/4', 'aria-label': 'Clip name', onfocus: () => snap(), oninput: e => { c.name = e.target.value.trim(); save(); drawLanes(); } })), view, rows.fi, rows.fo, slider(ctl('gain', 'Volume', -30, 18, 0, 'dB', 0.5), c.gain, g('gain'), t.color), slider(SEMI, c.semi || 0, v => { setSemi(t, [c], v); sync(); }, t.color), nv, h('div', { class: 'acts' }, btn(c.va ? 'Volume line, on' : 'Volume line', () => sheet('vline'), 'q'), c.tk ? btn('Takes', () => sheet('takes'), 'q') : null, all, isDesk ? btn(c.tn ? 'Edit notes, some changed' : 'Edit notes', () => sheet('pitch'), 'q') : null)];
   },
   mic() {
     const p = micPref(), m = chosenMic(), set = o => { if (!N && o.key && o.key !== p.key) webDrop(); store.set('mic', { ...p, ...o }); drawMic(); refreshSheet(); openMeter(); };
