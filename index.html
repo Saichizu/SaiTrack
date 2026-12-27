@@ -565,6 +565,7 @@ body.chat .pop,body.chat .mbox{z-index:60}
 .stt{display:flex;align-items:baseline;gap:9px;margin:18px 0 12px}.stt b{font:800 22px Manrope,sans-serif}.stt span{color:var(--dim)}.str{position:relative;display:flex;justify-content:space-between;gap:12px;padding:8px 0 14px}.str span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.str em{font-style:normal;color:var(--dim);font-variant-numeric:tabular-nums;flex:none}.str i{position:absolute;left:0;right:0;bottom:4px;height:4px;border-radius:2px;background:linear-gradient(var(--accent),var(--accent)) 0/var(--w) 100% no-repeat var(--g3)}
 .tip{position:fixed;z-index:70;max-width:min(290px,calc(100vw - 20px));background:var(--text);color:var(--g0);border-radius:15px;padding:12px 14px 8px;font-size:14px;line-height:1.42;box-shadow:0 10px 30px rgb(0 0 0/calc(.5*var(--sk)));animation:tipIn .3s cubic-bezier(.25,1.4,.45,1)}.tip:before{content:"";position:absolute;left:var(--a);top:-6px;width:13px;height:13px;margin-left:-6px;background:inherit;border-radius:3px;rotate:45deg}.tip.up:before{top:auto;bottom:-6px}.tip span{display:block}.tip button{display:block;margin:2px -6px 0 auto;height:38px;padding:0 8px;color:inherit;font-weight:700}@keyframes tipIn{from{opacity:0;scale:.86}}
 .ml button>span>small{display:block;margin-top:1px;color:var(--dim);font-weight:400}
+.fdip{display:block;width:100%;height:54px;margin:10px 0 12px;border-radius:12px;background:var(--g1);box-shadow:inset 0 0 0 1px var(--line)}.fline{margin-top:18px}.finb{height:36px;padding:0 12px;font-size:14px;margin-left:auto}
 </style></head><body class="home">
 <div id="splash"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="capG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap1)"/><stop offset="1" style="stop-color:var(--cap2)"/></linearGradient><linearGradient id="capR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--rim2)"/><stop offset=".5" style="stop-color:var(--rim)"/><stop offset="1" style="stop-color:var(--edge)"/></linearGradient><linearGradient id="capC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap2)"/><stop offset="1" style="stop-color:var(--cap1)"/></linearGradient></defs></svg>
@@ -1277,7 +1278,7 @@ onmessage = e => {
   const p = m.flush(); if (p.length) out.push(new Uint8Array(p)); postMessage({ out }, out.map(x => x.buffer));
 };
 </script>
-<script>const VERSION = '0.29.0';
+<script>const VERSION = '0.30.0';
 /* Themes. A theme is a set of colours, given to the styles as --names and to the drawings as TH.
    g0..g5 = surfaces from the timeline up; accent = what is selected or being set; teal = sound (playing, meters);
    on... = text on that colour; cap1, cap2, rim, mark = the knobs and faders; tapes = the first row of track colours.
@@ -1890,7 +1891,7 @@ const clipsEnd = tracks => tracks.reduce((m, t) => t.clips.reduce((n, c) => Math
 
 /* ---------- export ---------- */
 // bus: true sends tracks through their buses (full mix, or one bus on its own); otherwise tracks stop before the bus
-async function render(project, tracks, { raw, length, bus, from = 0, until = 1e9 }) {
+async function render(project, tracks, { raw, length, bus, dry, from = 0, until = 1e9 }) { // dry: without making room for the voice
   const chainLat = c => activeFx(c).reduce((n, f) => n + (FX[f.type].lat || 0), 0), busOf = t => bus && !raw && t.bus ? (project.buses || []).find(b => b.id === t.bus) : null;
   const LAT = 0.05 + (raw ? 0 : Math.max(0, ...tracks.map(t => chainLat(t) + chainLat(busOf(t)))) + chainLat(raw || tracks.stem ? null : project.main)), limDelay = raw || tracks.stem ? 0 : 95 / SR, n = Math.ceil((length + LAT + limDelay) * SR);
   const ctx = new OfflineAudioContext(2, n, SR);
@@ -1901,7 +1902,7 @@ async function render(project, tracks, { raw, length, bus, from = 0, until = 1e9
   for (const t of tracks) {
     const b = busOf(t); if (b && !busG.has(b.id)) busG.set(b.id, trackGraph(ctx, b, dest, project.bpm));
     if (raw) scheduleClips(ctx, dest, t.clips.map(c => ({ ...c, tn: null, semi: 0 })), 0, from, LAT, until);
-    else { const bg = b && busG.get(b.id), g = trackGraph(ctx, t, bg ? bg.input : dest, project.bpm); scheduleClips(ctx, g.input, t.clips, g.lat + (bg ? bg.lat : 0) + mainLat, from, LAT, until, null, t); }
+    else { const bg = b && busG.get(b.id), g = trackGraph(ctx, t, bg ? bg.input : dest, project.bpm); scheduleClips(ctx, g.input, t.clips, g.lat + (bg ? bg.lat : 0) + mainLat, from, LAT, until, null, t); if (!dry) { setDuck(ctx, g, t, project); playDuck(ctx, g, from, LAT, until, (bg ? bg.lat : 0) + mainLat, null, project); } }
   }
   const buf = await ctx.startRendering(), skip = Math.round((LAT + limDelay) * SR);
   return [0, 1].map(c => buf.getChannelData(c).subarray(skip));
@@ -2801,7 +2802,7 @@ function menuSheet() {
   return [h('div', { class: 'mh' }, h('button', { class: 'mc', 'aria-label': 'Change the picture', onclick: () => pickCover(P) }, cover(P), h('i', {}, ico('image'))), h('button', { class: 'mn', 'aria-label': 'Rename song', onclick: () => renameSong(P) }, h('b', {}, P.name), h('small', {}, 'Rename')), h('button', { class: 'ic', 'aria-label': 'Close', onclick: () => sheet(null) }, ico('x'))),
     h('div', { class: 'ml' }, it('list', 'All songs', goHome), it('chat', 'Chat', () => { sheet(null); chatOpen(true); }, SO.unread ? SO.unread + ' new' : soIn() ? '' : 'With everyone on SaiDeck'), it('plus', 'New song', () => rec || newSong()), N ? null : it('folder', 'Open a song file', () => { sheet(null); $('#proj').click(); }), h('hr'),
       it('down2', 'Save and export', () => { SHEETS.o.done = null; SHEETS.o.tab = 'audio'; sheet('export'); }), N ? null : it('plane', 'Send to a friend', () => { sheet(null); sendSong(); }), N ? null : it('file', 'Save as a song file', () => { SHEETS.o.tab = 'file'; sheet('export'); }), N ? null : it('safe', 'Backup and storage', () => rec || sheet('storage'), backupDue(library.length ? library : [P]) ? 'It\u2019s time for a backup' : ''), it('wave', 'Import audio', () => { sheet(null); $('#file').click(); }), h('hr'),
-      it('song', 'Tempo and song settings', () => sheet('song')), it('edit2', 'Lyrics and notes', () => sheet('notes')), it('grid', 'Background and grid', () => sheet('view')), it('theme', HAND ? 'Theme and size' : 'Theme', () => sheet('theme')), isDesk ? it('keys', 'Keyboard shortcuts', () => sheet('keys')) : null, it('spark', 'Show the tips again', () => { store.set('tips', []); sheet(null); tipsOn = true; setTimeout(() => tipTick(true), 500); })),
+      it('spark', 'Finish the mix', () => sheet('finish')), it('song', 'Tempo and song settings', () => sheet('song')), it('edit2', 'Lyrics and notes', () => sheet('notes')), it('grid', 'Background and grid', () => sheet('view')), it('theme', HAND ? 'Theme and size' : 'Theme', () => sheet('theme')), isDesk ? it('keys', 'Keyboard shortcuts', () => sheet('keys')) : null, it('snap', 'Show the tips again', () => { store.set('tips', []); sheet(null); tipsOn = true; setTimeout(() => tipTick(true), 500); })),
     h('p', { class: 'note' }, 'Songs save by themselves every 15 minutes, or whenever you press Save.'), h('p', { class: 'note', onclick: () => toast(screenNote()) }, 'SaiTracks ' + VERSION)];
 }
 
@@ -2817,11 +2818,12 @@ function exportSheet() {
   const flip = (set, id) => () => { set.has(id) ? set.delete(id) : set.add(id); o.done = null; refreshSheet(); }, chip = (t, on, f) => h('button', { class: on ? 'on' : '', role: 'checkbox', 'aria-checked': String(on), css: '--c:' + t.color, onclick: f }, h('i', {}, on ? ico('check') : null), h('span', {}, t.name));
   const kind = (v, i, n, s) => h('button', { class: o.what === v ? 'on' : '', role: 'radio', 'aria-checked': String(o.what === v), onclick: () => { o.what = v; o.done = null; refreshSheet(); } }, ico(i), h('b', {}, n), h('small', {}, s));
   return [title('Save and export'), tabs,
-    o.done ? h('div', { class: 'okline' }, ico('check'), h('span', {}, o.done.files.length + (o.done.files.length === 1 ? ' file ' : ' files ') + (o.done.ready ? 'ready' : 'saved'), h('small', {}, N ? 'In Music/SaiTracks/' + o.done.folder : o.done.ready ? size(o.done.ready.reduce((n, f) => n + f.size, 0)) + (o.done.sent ? ', sent' : '') : 'In your downloads folder')), o.done.ready ? h('button', { class: 'btn', onclick: () => giveAudio(o.done) }, o.done.sent ? 'Again' : 'Send or save') : null, o.done.uris.length ? h('button', { class: 'btn q', onclick: () => N.share(JSON.stringify(o.done.uris)) }, 'Share') : null) : null,
+    o.done ? h('div', { class: 'okline' }, ico('check'), h('span', {}, o.done.files.length + (o.done.files.length === 1 ? ' file ' : ' files ') + (o.done.ready ? 'ready' : 'saved'), h('small', {}, N ? 'In Music/SaiTracks/' + o.done.folder : o.done.ready ? size(o.done.ready.reduce((n, f) => n + f.size, 0)) + (o.done.sent ? ', sent' : '') : 'In your downloads folder', o.done.heard != null ? ', ' + o.done.heard.toFixed(1) + ' LUFS' : '')), o.done.ready ? h('button', { class: 'btn', onclick: () => giveAudio(o.done) }, o.done.sent ? 'Again' : 'Send or save') : null, o.done.uris.length ? h('button', { class: 'btn q', onclick: () => N.share(JSON.stringify(o.done.uris)) }, 'Share') : null) : null,
     h('div', { class: 'kinds', role: 'radiogroup', 'aria-label': 'Files' }, kind('mix', 'song', 'Full mix', 'One finished file'), kind('tracks', 'geq', 'Separate tracks', 'One file for each track')),
     stems ? [h('div', { class: 'lh' }, h('span', {}, 'Tracks'), h('button', { onclick: () => { if (can.some(t => o.skip.has(t.id))) o.skip.clear(); else can.forEach(t => o.skip.add(t.id)); refreshSheet(); } }, can.some(t => o.skip.has(t.id)) ? 'Select all' : 'Select none')), h('div', { class: 'tchips' }, can.map(t => chip(t, !o.skip.has(t.id), flip(o.skip, t.id))), buses.map(b => chip(b, o.bus.has(b.id), flip(o.bus, b.id)))),
       buses.length ? h('p', { class: 'note' }, 'Bus effects are only in the bus\u2019s own file.') : null, lab('Sound'), seg([['fx', 'With effects'], ['raw', 'Dry, as recorded']], 'sound', 'Sound')] : null,
     lab('Length'), seg([['all', 'Whole song, ' + clock(clipsEnd(P.tracks))], ['loop', L.on ? 'Loop only, ' + clock(L.b - L.a) : 'Loop only', !L.on]], 'range', 'Length'), L.on ? null : h('p', { class: 'note' }, isDesk ? 'To export one part, press I and O to mark where it starts and ends.' : 'To export one part, turn on the loop and drag its ends on the ruler.'),
+    stems ? null : [lab('Loudness'), loudSeg(), h('p', { class: 'note' }, loudNote())], h('button', { class: 'keep', onclick: () => sheet('finish') }, ico('spark'), h('span', {}, h('b', {}, 'Finish the mix'), h('small', {}, 'Even out volumes and make room for the voice')), ico('go2')),
     lab('Quality'), seg([...(N ? [] : [['mp3', 'MP3']]), [16, '16-bit'], [24, '24-bit'], [32, '32-bit']], 'bits', 'Quality'),
     h('div', { class: 'go' }, h('small', {}, picked ? (o.bits === 'mp3' ? 'Small, good for sending' : o.bits === 24 ? 'Best for most uses' : o.bits === 16 ? 'Smaller files' : 'Never clips, largest files') + ', about ' + size(o.bits === 'mp3' ? picked * secs * 32000 : picked * secs * SR * 2 * o.bits / 8) : 'Pick at least one track'), h('button', { class: 'btn', disabled: !picked, onclick: doExport }, stems ? 'Export ' + picked + (picked === 1 ? ' file' : ' files') : 'Export mix'))];
 }
@@ -3331,6 +3333,86 @@ function tipTick(now) {
 }
 setInterval(() => tipTick(), 2500);
 
+/* Finishing a mix: the music makes room for the voice, volumes are evened out, and the export gets a set loudness. Settings live in P.fin.
+   Making room is sidechain ducking without a live detector: how loud the voice is gets worked out beforehand from the recordings themselves,
+   before any effect, so reverb and echo tails never hold the music down. That curve is a buffer that plays along with every music track and
+   moves its volume (`whole`) or a wide dip where voices sit (`voice`). It works the same live, frozen, in a full mix and in separate files. */
+const FIN = { duck: false, amt: 5, mode: 'voice', back: 260, lead: 0, loud: 'asis' }, fin = (p = P) => ({ ...FIN, ...p.fin }), setFin = o => { P.fin = { ...P.fin, ...o }; };
+/* Which tracks are the voice? A telling name decides, otherwise the sound does: a voice is one note at a time whose pitch never stands still,
+   without deep bass and with pauses to breathe. Tapping the tracks (P.fin.v) always wins. */
+const VOICE = /vocal|voice|vox|\bmic\b|acapella|harmon(y|ies)|\bsing|\brap\b|ad-?lib|choir|\bdoubles?\b|verse|chorus|hook/i, MUSIC = /instrumental|\binst\b|backing track|karaoke|no vocal|minus one|\bbeat|drum|\bbass|guitar|piano|\bkeys?\b|synth|808|kick|snare|\bhats?\b|clap|perc|\bpad\b|string|melody|loop|sample|music|harmonica/i, BACKING = /harmon|back|bgv|double|ad-?lib|choir/i, voiceMemo = new WeakMap();
+function voiceLike(buf) { // 0..1, from up to 400 short looks spread over the recording
+  if (voiceMemo.has(buf)) return voiceMemo.get(buf); const d = buf.getChannelData(0), pw = powerOf(buf), k = 6, W = 320, LO = 9, HI = 107, x = new Float32Array(W + HI + 1), top = pw.slice().sort()[Math.floor(pw.length * 0.95)], act = []; for (let i = 0; i < pw.length; i++) if (pw[i] > top * 0.01) act.push(i); // 8 kHz, 75 to 890 Hz
+  if (top < 1e-8 || act.length < 30) { voiceMemo.set(buf, 0); return 0; } let lp = 0, lowE = 0, allE = 0; const r = 2 * Math.PI * 100 / SR; for (let i = 0; i < d.length; i += 1) { lp += (d[i] - lp) * r; if (i % 4 === 0) { lowE += lp * lp; allE += d[i] * d[i]; } }
+  const f0 = s => { if (s + (W + HI + 1) * k >= d.length) return 0; for (let i = 0; i < x.length; i++) { let v = 0; for (let j = 0; j < k; j++) v += d[s + i * k + j]; x[i] = v / k; } let best = 0, at = 0; const c = new Float32Array(HI + 1); for (let l = LO; l <= HI; l++) { let a = 0, p = 1e-9, q = 1e-9; for (let i = 0; i < W; i++) { a += x[i] * x[i + l]; p += x[i] * x[i]; q += x[i + l] * x[i + l]; } c[l] = a / Math.sqrt(p * q); if (c[l] > best) best = c[l]; } if (best < 0.8) return 0; for (let l = LO + 1; l < HI; l++) if (c[l] > best * 0.93 && c[l] >= c[l - 1] && c[l] >= c[l + 1]) { at = l; break; } if (!at) return 0; const den = c[at - 1] - 2 * c[at] + c[at + 1]; return 8000 / (at + (den ? 0.5 * (c[at - 1] - c[at + 1]) / den : 0)); };
+  let voiced = 0, moves = [], seen = 0; for (let q = 0; q < 400; q++) { const s = act[Math.floor(q * act.length / 400)] * SR / ENV; seen++; const a = f0(s); if (!a) continue; const b = f0(s + SR * 0.03); if (!b) continue; const m = Math.abs(1200 * Math.log2(b / a)); if (m < 250) { voiced++; moves.push(m); } }
+  moves.sort((a, b) => a - b); const move = moves.length ? moves[moves.length >> 1] : 0, low = lowE / (allE + 1e-12), gaps = 1 - act.length / pw.length, v = clamp((voiced / seen - 0.15) / 0.3, 0, 1) * clamp((move - 2) / 6, 0, 1) * clamp((0.25 - low) / 0.15, 0, 1) * (gaps > 0.05 ? 1 : 0.7); voiceMemo.set(buf, v); return v;
+}
+const sings = t => { if (MUSIC.test(t.name)) return false; if (VOICE.test(t.name)) return true; const l = t.clips.filter(c => takes.has(c.take)).sort((a, b) => b.dur - a.dur); if (!l.length) return false; const tk = takes.get(l[0].take), v = voiceLike(tk.buf); return v > (tk.recorded ? 0.15 : 0.45); };
+const voices = (p = P) => { const v = fin(p).v; return p.tracks.filter(t => t.clips.length && (v ? v.includes(t.id) : sings(t))); };
+const ENV = 100, ENV_SR = 8000, powers = new WeakMap(); // curve steps per second; the rate of the buffer that carries it
+function powerOf(buf) { let a = powers.get(buf); if (a) return a; const d = buf.getChannelData(0), n = SR / ENV; a = new Float32Array(Math.ceil(d.length / n)); for (let i = 0; i < a.length; i++) { let s = 0; const e = Math.min(d.length, (i + 1) * n); for (let j = i * n; j < e; j++) s += d[j] * d[j]; a[i] = s / n; } powers.set(buf, a); return a; }
+let duckHeld = { key: '', env: null, buf: null };
+function duckEnv(p) { // 0..1 for every hundredth of a second: how much the voice needs the room
+  const f = fin(p), vs = voices(p).filter(t => !t.mute), key = JSON.stringify([f.back, vs.map(t => t.clips.map(c => [c.take, takes.has(c.take), c.start, c.offset, c.dur, c.gain, c.va || 0]))]); if (duckHeld.key === key) return duckHeld;
+  const n = Math.ceil((clipsEnd(vs) + 2) * ENV), pw = new Float32Array(n); for (const t of vs) for (const c of t.clips) { const tk = takes.get(c.take); if (!tk) continue; const a = powerOf(tk.buf); for (let i = Math.max(0, Math.round(c.start * ENV)), e = Math.min(n, Math.round((c.start + c.dur) * ENV)); i < e; i++) { const x = i / ENV - c.start; pw[i] += (a[Math.floor((x + c.offset) * ENV)] || 0) * db2(c.gain || 0) ** 2 * (c.va ? db2(vaAt(c, x)) ** 2 : 1); } }
+  const db = pw.map(x => 10 * Math.log10(x + 1e-12)), on = db.filter(x => x > -62).sort(), ref = on.length ? on[Math.floor(on.length * 0.9)] : 0, env = new Float32Array(n), up = 1 - Math.exp(-1 / (0.025 * ENV)), dn = 1 - Math.exp(-1 / (f.back / 1000 * ENV)); let e = 0, hold = 0;
+  for (let i = 0; i < n; i++) { let w = -200; for (let j = i; j < Math.min(n, i + 5); j++) w = Math.max(w, db[j]); /* a moment early, so the first letter is clear */ w = on.length ? clamp((w - ref + 26) / 14, 0, 1) : 0; if (w >= e) { e += (w - e) * up; hold = 12; } else if (hold > 0) hold--; else e += (w - e) * dn; env[i] = e < 0.002 ? 0 : e; }
+  const k = ENV_SR / ENV, buf = new AudioBuffer({ length: Math.max(1, n * k), numberOfChannels: 1, sampleRate: ENV_SR }), d = buf.getChannelData(0); for (let i = 0; i < n; i++) { const a = env[i], b = i + 1 < n ? env[i + 1] : 0; for (let j = 0; j < k; j++) d[i * k + j] = a + (b - a) * j / k; }
+  return duckHeld = { key, env, buf };
+}
+const ducks = (t, p = P) => { if (!fin(p).duck || !p.tracks.includes(t)) return false; const v = voices(p); return v.some(x => !x.mute) && !v.includes(t); };
+function setDuck(ctx, g, t, p = P) { // puts the two dips between a track's pan and its mute, or takes them out
+  const f = fin(p), on = ducks(t, p); if (!on) { if (g.duck) { g.pan.disconnect(); g.pan.connect(g.gate); g.duck.out.disconnect(); g.duck.key.disconnect(); g.duck = null; } return; }
+  if (!g.duck) { const d = g.duck = { key: ctx.createGain(), eq: node(ctx, 'BiquadFilter', { type: 'peaking' }), out: ctx.createGain(), dip: ctx.createGain(), low: ctx.createGain() }; d.eq.frequency.value = 1800; d.eq.Q.value = 0.45; d.dip.gain.value = d.low.gain.value = 0; d.key.connect(d.dip).connect(d.eq.gain); d.key.connect(d.low).connect(d.out.gain); g.pan.disconnect(); g.pan.connect(d.eq).connect(d.out).connect(g.gate); }
+  g.duck.dip.gain.value = f.mode === 'voice' ? -f.amt : 0; g.duck.low.gain.value = f.mode === 'voice' ? 0 : db2(-f.amt) - 1;
+}
+// starts the curve with the track. lat: what still delays the sound after this track
+function playDuck(ctx, g, pos, when, until, lat, bag, p = P) {
+  if (!g.duck) return; const { buf } = duckEnv(p), len = Math.min(buf.duration, until) - pos; if (len < 0.01) return; const s = ctx.createBufferSource(); s.buffer = buf; s.connect(g.duck.key); s.start(Math.max(0, when - lat), pos, len); if (bag) { s._own = lat; s.onended = () => s.disconnect(); bag.add(s); }
+}
+/* ----- loudness, measured the way streaming services do (ITU-R BS.1770: K-weighting, 400 ms blocks, two gates) ----- */
+function lufs(ch) {
+  const hop = SR / 10, n = Math.floor(ch[0].length / hop), pw = new Float64Array(n); for (const d of ch.length > 1 ? ch : [ch[0], ch[0]]) { let a1 = 0, a2 = 0, b1 = 0, b2 = 0; for (let i = 0; i < n; i++) { let s = 0; for (let j = i * hop, e = j + hop; j < e; j++) { const w = d[j] + 1.69065929318241 * a1 - 0.73248077421585 * a2, y = 1.53512485958697 * w - 2.69169618940638 * a1 + 1.19839281085285 * a2; a2 = a1; a1 = w; const v = y + 1.99004745483398 * b1 - 0.99007225036621 * b2, z = v - 2 * b1 + b2; b2 = b1; b1 = v; s += z * z; } pw[i] += s / hop; } }
+  const bl = []; for (let i = 0; i + 4 <= n; i++) bl.push((pw[i] + pw[i + 1] + pw[i + 2] + pw[i + 3]) / 4); const mean = l => l.reduce((x, y) => x + y, 0) / l.length, dbl = x => -0.691 + 10 * Math.log10(x + 1e-15), loud = bl.filter(x => dbl(x) > -70); if (!loud.length) return -Infinity; const gate = dbl(mean(loud)) - 10; return dbl(mean(loud.filter(x => dbl(x) > gate)));
+}
+const LOUD = { stream: -14, loud: -9 };
+async function toLoudness(ch, want) { // turned down by plain volume; turned up into a limiter that never lets it past -1 dB
+  const L = lufs(ch); if (!isFinite(L)) return { ch, lufs: null }; let top = 0; for (const d of ch) for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > top) top = a; }
+  let push = Math.min(16, want - L), out = ch, now = L; if (top * db2(push) <= db2(-1)) { const k = db2(push); out = ch.map(d => d.map(x => x * k)); return { ch: out, lufs: L + push }; }
+  for (let i = 0; i < 4; i++) { const n = ch[0].length, ctx = new OfflineAudioContext(2, n + 95, SR); await addWorklets(ctx); const b = new AudioBuffer({ length: n, numberOfChannels: ch.length, sampleRate: SR }), s = ctx.createBufferSource(); ch.forEach((d, c) => b.copyToChannel(d, c)); s.buffer = b; s.connect(worklet(ctx, 'sai-limit', { gain: push, ceil: -1, rel: 140 })).connect(ctx.destination); s.start(); const r = await ctx.startRendering(); out = [0, 1].map(c => r.getChannelData(c).subarray(95)); now = lufs(out); if (Math.abs(now - want) < 0.3 || (push >= 16 && now < want)) break; push = Math.min(16, push + want - now); }
+  return { ch: out, lufs: now };
+}
+/* ----- evening out: each voice sits at a set distance from the music, its recordings match each other, and the music keeps its own balance ----- */
+async function trackLoud(t) { // with its effects and its bus, before its own fader
+  const b = busOf(t), g = [{ ...t, vol: 0, pan: 0 }]; g.stem = true; return lufs(await render(P, g, { length: clipsEnd([t]) + 0.3, bus: !!b, dry: true }));
+}
+function evenClips(t) { const l = t.clips.filter(c => c.dur > 1 && takes.has(c.take) && !c.va).map(c => { const b = takes.get(c.take).buf, d = b.getChannelData(0).subarray(Math.round(c.offset * SR), Math.round((c.offset + c.dur) * SR)); return [c, lufs([d]) + (c.gain || 0)]; }).filter(x => x[1] > -60); if (l.length < 2) return; const m = l.map(x => x[1]).sort((a, b) => a - b), mid = m[m.length >> 1]; for (const [c, L] of l) if (Math.abs(mid - L) > 1.5) c.gain = clamp(Math.round(((c.gain || 0) + clamp((mid - L) * 0.7, -6, 6)) * 2) / 2, -30, 18); }
+async function evenOut(all) {
+  if (busy || rec) return; const live = P.tracks.filter(t => t.clips.length && !t.mute), vs = voices().filter(t => !t.mute), ms = live.filter(t => !vs.includes(t)); if (!vs.length) return toast('Choose which tracks are the voice first.'); stop(); busy = true; snap(); const id = P.id;
+  try {
+    if (all) setFin({ duck: true, amt: 5, mode: 'voice', back: 260, loud: 'stream' }); vs.forEach(evenClips); await pitchReady(live); const L = new Map(); let i = 0; for (const t of [...vs, ...ms]) { veil('Listening to ' + t.name, i++ / live.length); await wait(20); L.set(t, await trackLoud(t)); } if (P.id !== id) return;
+    const sum = ms.reduce((n, t) => n + (isFinite(L.get(t)) ? 10 ** ((L.get(t) + t.vol) / 10) : 0), 0), music = sum > 0 ? 10 * Math.log10(sum) : -20; for (const t of vs) if (isFinite(L.get(t))) t.vol = music + fin().lead - (vs.length > 1 && BACKING.test(t.name) && !vs.every(x => BACKING.test(x.name)) ? 7 : 0) - L.get(t);
+    const over = Math.max(0, ...vs.map(t => t.vol - 6)); for (const t of over ? live : vs) t.vol = clamp(Math.round((t.vol - over) * 2) / 2, -60, 12);
+    veil(null); busy = false; changed(); refreshSheet(); toast(all ? 'Done. Press play and listen.' : 'Volumes are evened out.', ['Undo', undo], 9000);
+  } catch (e) { toast('That did not work: ' + e.message); log('even ' + e.message); undo(); } finally { busy = false; veil(null); }
+}
+function finishSheet() {
+  const f = fin(), vs = voices(), can = P.tracks.filter(t => t.clips.length); if (!can.length) return [title('Finish the mix'), h('p', { class: 'note' }, 'There is no audio yet. Record or import something first.')];
+  const set = (o, again) => { setFin(o); save(); again === false ? (applyMix(), draw()) : (syncGraphs(), playing && play(songPos()), refreshSheet()); }, seg = (items, k) => h('div', { class: 'seg', role: 'radiogroup' }, items.map(([v, n]) => h('button', { class: f[k] === v ? 'on' : '', role: 'radio', 'aria-checked': String(f[k] === v), onclick: () => set({ [k]: v }) }, n)));
+  const c = h('canvas', { class: 'fdip', role: 'img', 'aria-label': 'Where the music dips' }), draw = () => { if (!c.isConnected || !c.clientWidth) return; const D = devicePixelRatio || 1, w = c.width = c.clientWidth * D, H = c.height = c.clientHeight * D, g = c.getContext('2d'), { env } = duckEnv(P), n = Math.max(1, clipsEnd(P.tracks) * ENV), depth = fin().amt / 12 * 0.8; g.fillStyle = TH.g3; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= w; x++) { let m = 0; for (let i = Math.floor(x / w * n); i < Math.max((x + 1) / w * n, 1) && i < env.length; i++) if (env[i] > m) m = env[i]; g.lineTo(x, H * (0.08 + m * depth)); } g.lineTo(w, H); g.fill(); };
+  requestAnimationFrame(draw); const ok = vs.length > 0 && vs.length < can.length;
+  return [title('Finish the mix'), h('p', { class: 'note' }, 'Evens out the volumes, makes room for the voice and sets the loudness for streaming, all at once.'), h('div', { class: 'acts' }, h('button', { class: 'btn', disabled: !vs.length, onclick: () => evenOut(true) }, ico('spark'), 'Do it all for me')),
+    lab('Which tracks are the voice?'), h('div', { class: 'tchips' }, can.map(t => { const on = vs.includes(t); return h('button', { class: on ? 'on' : '', role: 'checkbox', 'aria-checked': String(on), css: '--c:' + t.color, onclick: () => set({ v: can.filter(x => x === t ? !on : vs.includes(x)).map(x => x.id) }) }, h('i', {}, on ? ico('check') : null), h('span', {}, t.name)); })),
+    f.v ? h('div', { class: 'acts' }, h('button', { class: 'btn q', onclick: () => set({ v: null }) }, 'Detect them again')) : h('p', { class: 'note' }, vs.length ? 'Picked by listening to them. Tap to change.' : 'No voice was found. Tap the tracks that have singing.'),
+    h('div', { class: 'line fline' }, h('span', {}, 'Make room for the voice', h('small', {}, ok ? 'The music dips while someone sings. It listens to the plain recording, so reverb never holds it down.' : 'Needs at least one voice and one other track.')), sw(f.duck && ok, () => ok && set({ duck: !f.duck }), 'Make room for the voice')),
+    f.duck && ok ? [c, seg([['voice', 'Only where voices sit'], ['whole', 'Whole sound']], 'mode'), slider(ctl('amt', 'How much', 1, 12, 5, 'dB', 0.5), f.amt, v => set({ amt: v }, false), undefined, v => v + ' dB'), slider(ctl('back', 'Return', 80, 900, 260, 'ms', 10), f.back, v => { setFin({ back: v }); save(); draw(); clearTimeout(finishSheet.t); finishSheet.t = setTimeout(() => playing && !rec && play(songPos()), 250); })] : null,
+    lab('Volumes'), slider(ctl('lead', 'Voice', -6, 6, 0, 'dB', 0.5), f.lead, v => { setFin({ lead: v }); save(); }), h('p', { class: 'note' }, 'Sets how loud the voice is next to the music and matches the recordings to each other. The music keeps its own balance.'), h('div', { class: 'acts' }, h('button', { class: 'btn q', disabled: !vs.length, onclick: () => evenOut(false) }, 'Even out the volumes')),
+    lab('Loudness of the full mix'), loudSeg()];
+}
+const loudSeg = () => { const f = fin(); return h('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'Loudness' }, [['asis', 'As it is'], ['stream', 'Streaming'], ['loud', 'Loud']].map(([v, n]) => h('button', { class: f.loud === v ? 'on' : '', role: 'radio', 'aria-checked': String(f.loud === v), onclick: () => { setFin({ loud: v }); save(); SHEETS.o.done = null; refreshSheet(); } }, n))); };
+const loudNote = () => ({ asis: 'Exactly what you hear here.', stream: 'About what Spotify and YouTube play at (-14 LUFS).', loud: 'Close to modern hits (-9 LUFS). Less punch.' })[fin().loud];
+
 /* ---------- state ---------- */
 // SaiDeck's track colours, and the darker clip / brighter waveform tones it mixes from them
 // RED is the theme's accent (what you control), TEAL its second colour (sound and readiness); see themes.js.
@@ -3457,7 +3539,7 @@ function applyMix() {
   syncVols();
   if (!AC || !master) return;
   setP(AC, master.gain, db2(P.master), true);
-  for (const t of [...P.tracks, ...P.buses]) { const g = graphs.get(t.id); if (!g) continue; setP(AC, g.vol.gain, db2(t.vol), true); setP(AC, g.pan.pan, t.pan, true); setP(AC, g.gate.gain, audible(t) ? 1 : 0, true); }
+  for (const t of [...P.tracks, ...P.buses]) { const g = graphs.get(t.id); if (!g) continue; setP(AC, g.vol.gain, db2(t.vol), true); setP(AC, g.pan.pan, t.pan, true); setP(AC, g.gate.gain, audible(t) ? 1 : 0, true); setDuck(AC, g, t); }
 }
 // Solo on a bus plays its tracks; solo on a track inside it narrows that down
 function audible(t) {
@@ -3567,7 +3649,7 @@ function scheduleTrack(t, pos, when, until) {
     if (from > p.start) { env.gain.setValueAtTime(0, Math.max(0, t0)); env.gain.linearRampToValueAtTime(1, t0 + 0.004); }
     src.start(Math.max(0, t0), from - p.start, to - from); src.onended = () => env.disconnect(); bag.add(src);
   } else scheduleClips(AC, g.input, t.clips, lat, pos, when, until, bag, t);
-  bag.forEach(s => { s._t = t.id; s._lat = lat; sources.add(s); const done = s.onended; s.onended = () => { sources.delete(s); done(); }; });
+  playDuck(AC, g, pos, when, until, lat - g.lat, bag); bag.forEach(s => { s._t = t.id; s._lat = s._own ?? lat; sources.add(s); const done = s.onended; s.onended = () => { sources.delete(s); done(); }; });
 }
 function stopSources() { sources.forEach(s => { try { s.stop(); } catch (e) {} }); sources.clear(); }
 function songPos(lagged) {
@@ -4383,7 +4465,7 @@ const SHEETS = {
       h('div', { class: 'tacts' }, act('cCopy', 'Duplicate', () => copyTrack(t)), act('up', 'Move up', () => { snap(); P.tracks.splice(i - 1, 0, P.tracks.splice(i, 1)[0]); changed(); }, !i), act('down', 'Move down', () => { snap(); P.tracks.splice(i + 1, 0, P.tracks.splice(i, 1)[0]); changed(); }, i === P.tracks.length - 1),
         act('cDelete', 'Delete', () => { snap(); P.tracks.splice(i, 1); sel = { track: P.tracks.length ? P.tracks[Math.min(i, P.tracks.length - 1)].id : null, clip: null }; sheet(null); syncGraphs(); changed(); toast(t.name + ' deleted.', ['Undo', undo]); }, false, 'bad'))];
   },
-  mix: () => [title('Mixer', h('button', { class: cls('ic', ice.size && 'icy'), title: 'Freeze tracks', 'aria-label': 'Freeze tracks', onclick: () => sheet('freeze') }, ico('freeze'))), mixer()],
+  mix: () => [title('Mixer', h('button', { class: 'btn q finb', onclick: () => sheet('finish') }, ico('spark'), 'Finish'), h('button', { class: cls('ic', ice.size && 'icy'), title: 'Freeze tracks', 'aria-label': 'Freeze tracks', onclick: () => sheet('freeze') }, ico('freeze'))), mixer()],
   bandlab() {
     const r = blRep || { name: '', rep: [] }, line = (c, n, l) => l.length ? h('small', { class: c }, h('b', {}, n), ' ' + [...new Set(l)].join(', ')) : null;
     return [title('From BandLab'), h('p', { class: 'note' }, r.name + ' is in, with ' + P.tracks.length + (P.tracks.length === 1 ? ' track' : ' tracks') + '. BandLab\u2019s effects are its own, so these are the nearest settings here. Listen and adjust.'),
@@ -4427,7 +4509,7 @@ const SHEETS = {
   },
   export: () => exportSheet(),
   menu: () => menuSheet(),
-  psave: () => psaveSheet(), storage: () => storageSheet(),
+  psave: () => psaveSheet(), finish: () => finishSheet(), storage: () => storageSheet(),
   keys: () => [title('Keyboard shortcuts'), h('div', { class: 'keys' }, [['Space', 'Play or stop'], ['R', 'Record'], ['I and O', 'Start and end of the loop'], ['S', 'Split the clip at the playhead'], ['Ctrl S', 'Save'], ['Drag on empty space', 'Select several clips'], ['Ctrl click, Ctrl A', 'Add a clip, or select all'], ['Drag the ruler', 'Move along the song'], ['Click the ruler', 'Put the playhead there'], ['Ctrl D', 'Copy the clip after itself'], ['Ctrl C, Ctrl V', 'Copy, then paste at the playhead'], ['Ctrl X', 'Cut the clip'], ['Delete', 'Delete the clip'], ['Ctrl Z, Ctrl Y', 'Undo and redo'], ['Shift while dragging', 'Skip the magnet, or turn a dial finely'], ['Ctrl and wheel', 'Zoom'], ['Shift and wheel', 'Scroll sideways'], ['Double-click', 'Clip settings, or reset a dial']].map(([k, t]) => h('div', {}, h('span', {}, t), h('kbd', {}, k))))],
   ask() { const a = SHEETS.q, inp = a.v === null ? null : h('input', { type: 'text', value: a.v, maxlength: 40, 'aria-label': a.t }); const go = () => { const v = inp ? inp.value.trim() : true; if (!v) return inp.focus(); a.f(v); }; if (inp) { inp.onkeydown = e => { if (e.key === 'Enter') go(); }; setTimeout(() => inp.focus(), 50); } return [title(a.t), a.note ? h('p', { class: 'note' }, a.note) : null, inp, h('div', { class: 'acts' }, btn(a.ok, go), btn('Cancel', leave, 'q'))]; },
   o: { tab: 'audio', what: 'tracks', range: 'all', sound: 'fx', bits: 24, skip: new Set(), bus: new Set(), done: null }, all: [],
@@ -4508,7 +4590,7 @@ async function saveWav(folder, name, bytes) {
   const uri = N.saveEnd(id, true); if (!uri) throw new Error('Android could not finish ' + name + '.'); return uri;
 }
 async function doExport() {
-  if (busy) return; busy = true; stop(); const o = SHEETS.o, folder = safe(P.name), uris = [], files = [], hot = [], ready = [], mp3 = o.bits === 'mp3', type = mp3 ? 'audio/mpeg' : 'audio/wav', phone = !N && canShare([new File(['x'], mp3 ? 'x.mp3' : 'x.wav', { type })]);
+  if (busy) return; busy = true; stop(); const o = SHEETS.o, folder = safe(P.name), uris = [], files = [], hot = [], ready = []; let heard = null; const mp3 = o.bits === 'mp3', type = mp3 ? 'audio/mpeg' : 'audio/wav', phone = !N && canShare([new File(['x'], mp3 ? 'x.mp3' : 'x.wav', { type })]);
   try {
     if (N && !N.hasStore()) { const p = once('permStore', 120000); N.askStore(); if (!(await p).ok) throw new Error('SaiTracks needs storage access to save files.'); }
     const raw = o.what === 'tracks' && o.sound === 'raw'; if (!raw) await pitchReady(P.tracks);
@@ -4521,11 +4603,12 @@ async function doExport() {
       const g = list[i], nm = o.what === 'mix' ? folder + ' mix' : safe((g.asBus || g[0]).name); let name = nm, k = 2; while (names.has(name.toLowerCase())) name = nm + ' ' + k++; names.add(name.toLowerCase());
       veil('Exporting ' + name, i / list.length); await wait(30); g.stem = o.what === 'tracks';
       let ch = await render(P, g, { raw, length, bus: o.what === 'mix' || !!g.asBus, ...(loop ? { from: P.loop.a, until: P.loop.b } : {}) }); if (raw && g[0].clips.every(c => (takes.get(c.take) || {}).chans === 1)) ch = [ch[0]];
+      if (o.what === 'mix' && LOUD[fin().loud]) { veil('Setting the loudness', i / list.length); await wait(20); const r = await toLoudness(ch, LOUD[fin().loud]); ch = r.ch; heard = r.lufs; }
       if (o.bits !== 32 && ch.some(d => { for (let j = 0; j < d.length; j++) if (d[j] > 1 || d[j] < -1) return true; return false; })) hot.push(name);
       const file = name + (raw ? ' dry' : '') + part + (mp3 ? '.mp3' : '.wav'), data = mp3 ? await mp3Of(ch, a => veil('Making ' + file, (i + a) / list.length)) : wavBytes(ch, o.bits); files.push(file);
       if (phone) { ready.push(new File([data], o.what === 'mix' ? file : folder + ' - ' + file, { type })); continue; } const u = await saveWav(folder, file, data); if (u) uris.push(u);
     }
-    o.done = { folder, uris, files, ready: phone ? ready : null }; if (hot.length) toast(hot.join(', ') + ' went over full volume and clipped. ' + (mp3 ? 'Lower the volume.' : 'Lower the volume or export in 32-bit.'));
+    o.done = { folder, uris, files, ready: phone ? ready : null, heard }; if (hot.length) toast(hot.join(', ') + ' went over full volume and clipped. ' + (mp3 ? 'Lower the volume.' : 'Lower the volume or export in 32-bit.'));
   } catch (e) { toast('Export stopped: ' + e.message); log('export ' + e.message); }
   busy = false; veil(null); refreshSheet(); $('#sheet').scrollTo({ top: 0, behavior: 'smooth' });
 }
