@@ -531,15 +531,37 @@ body:not(.desk) #tabs:has(>#clipBar:not([hidden]):not(.bye))>button{visibility:h
 body:not(.desk):not(.lyr) #app:has(>#sheet:not([hidden]))>#clock{place-self:end;margin:0 8px 7px;height:27px;padding:0 11px;font-size:13px}
 /* computer top bar: nothing squeezed or cut */
 .desk #tR>*{flex-shrink:0}@media (max-width:1560px){.desk #micName{display:none}.desk #bMic,.desk #bMic.on{width:36px;padding:0;justify-content:center}.desk #micRow{gap:2px;margin-right:4px}}
+/* chat, shared with SaiDeck */
+#chat{position:fixed;z-index:42;left:0;right:0;top:0;height:100%;display:flex;flex-direction:column;background:var(--g1);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);overflow:hidden}html.tall #chat{height:var(--full)}#chat[hidden]{display:none}#chat.kb{padding-bottom:0}
+#chat.enter{animation:chatUp .3s var(--out)}@keyframes chatUp{from{transform:translateY(24px);opacity:0}}@keyframes chatSide{from{transform:translateX(28px);opacity:0}}
+.desk #chat{left:auto;top:58px;height:auto;bottom:0;width:348px;border-left:1px solid var(--line);z-index:13;padding:0}.desk.home #chat{top:0;z-index:42;box-shadow:-20px 0 60px rgb(0 0 0/calc(.5*var(--sk)))}.desk #chat.enter{animation-name:chatSide}
+#chat header{display:flex;align-items:center;gap:8px;padding:8px 8px 6px 14px;flex:none}#chat header>.cu,#chat header>h2{flex:1;min-width:0}#chat h2{margin:0;font:800 19px Manrope,sans-serif}#chat .cu{display:flex;align-items:center;gap:10px;text-align:left;border-radius:12px;padding:4px 0}#chat .cu b{display:block;font-size:15px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#chat .cu span{min-width:0}#chat .cl{color:var(--mut);font-size:12px}#chat .cl.on:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--teal);margin-right:6px}
+#chat .cf{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:700 13px Inter;color:#1a1626}#chat .cu .cf{width:38px;height:38px;font-size:16px}
+#chat .cv{display:flex;gap:7px;padding:4px 14px 10px;overflow-x:auto;scrollbar-width:none;flex:none;border-bottom:1px solid var(--line)}#chat .cv::-webkit-scrollbar{display:none}#chat .cv button{flex:none;height:34px;padding:0 14px;border-radius:17px;background:var(--g2);color:var(--dim);font-weight:600;font-size:13px}#chat .cv .on{background:var(--accent);color:var(--onac)}#chat .cv .cj{display:flex;align-items:center;gap:5px;background:none;box-shadow:inset 0 0 0 1px var(--g4);padding:0 13px 0 10px}#chat .cj svg{width:14px;height:14px}
+#chat .cp{margin:0;padding:9px 14px;background:var(--g2);font-size:13px;line-height:1.4;color:var(--text);flex:none}
+#chat .cb{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 14px 12px;display:flex;flex-direction:column}#chat .cb>:first-child{margin-top:auto!important}#chat .ce{color:var(--dim);text-align:center;margin:auto!important;max-width:260px;line-height:1.5}#chat .cd{align-self:center;color:var(--mut);font-size:12px;font-weight:600;margin:14px 0 6px}#chat .cg{align-self:center;color:var(--mut);font-size:12.5px;margin:5px 0;text-align:center}
+#chat .cm{display:flex;gap:9px;align-items:flex-start;margin-top:10px;max-width:86%}#chat .cm.same{margin-top:3px}#chat .cm.same .cf{visibility:hidden;height:0}#chat .cm:not(.same) .cf{margin-top:20px}#chat .cm.me{align-self:flex-end;justify-content:flex-end}#chat .cw{min-width:0;display:flex;flex-direction:column;align-items:flex-start}#chat .me .cw{align-items:flex-end}#chat .cw>b{font-size:12px;color:var(--dim);margin:0 0 3px 11px}
+#chat .ct{text-align:left;background:var(--g2);border-radius:16px;padding:8px 13px;font-size:15px;line-height:1.38;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}#chat .me .ct{background:var(--accent);color:var(--onac)}#chat .off .ct{box-shadow:inset 0 0 0 1.5px var(--accent)}#chat .ct[aria-expanded=true]{box-shadow:0 0 0 2px var(--g5)}#chat .cq{display:block;font-size:12px;opacity:.75;border-left:2px solid currentColor;padding-left:7px;margin-bottom:4px}
+#chat .cx{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px}#chat .cx button{height:25px;padding:0 8px;border-radius:13px;background:var(--g2);font-size:12px;font-weight:600}#chat .cx .on{box-shadow:inset 0 0 0 1.5px var(--accent)}
+#chat .ca{margin-top:5px;background:var(--g2);border-radius:14px;padding:4px 6px}#chat .cr{display:flex}#chat .cr button{width:34px;height:38px;font-size:19px}#chat .cy{display:flex;align-items:center;gap:4px;padding:0 4px}#chat .cy small{color:var(--mut);flex:1;padding-left:4px}#chat .cy button{height:36px;padding:0 10px;font-weight:600;font-size:13px}#chat .cy .bad{color:var(--rec)}
+#chat .cn{margin:0;padding:8px 14px;color:var(--act);font-size:13px;line-height:1.4;flex:none}#chat .cre{display:flex;align-items:center;gap:6px;padding:4px 6px 0 16px;color:var(--dim);font-size:13px;flex:none}#chat .cre[hidden]{display:none}#chat .cre span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#chat .cf2{display:flex;gap:8px;padding:8px 12px 10px;flex:none}#chat input{height:44px;border-radius:14px;font-weight:500;font-size:max(15px,calc(16px*var(--inp,1)));background:var(--g0);border:1px solid var(--g4);padding:0 14px;width:100%;min-width:0;user-select:text;-webkit-user-select:text}#chat input:focus{outline:0;border-color:var(--accent)}#chat .cf2 .btn{flex:none;height:44px;min-width:48px;border-radius:14px}#chat .cf2 .btn svg{margin:0}#chat .cgr{border-bottom:1px solid var(--line)}
+#chat .cs{padding:6px 18px 24px;display:flex;flex-direction:column;gap:14px;overflow-y:auto;width:100%;max-width:420px;margin:0 auto}#chat .cs label{display:grid;gap:6px;font-weight:600;font-size:13px;color:var(--dim)}#chat .cs input{color:var(--text)}#chat .cs .btn{height:46px;justify-content:center}#chat .cs .btn:disabled{opacity:.5}#chat .cs .cn{padding:0}#chat .cz{height:44px;color:var(--act);font-weight:600}
+[data-chat]{position:relative}[data-chat]:not([data-chat=""]):after{content:attr(data-chat);position:absolute;right:1px;top:1px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--accent);color:var(--onac);font:700 10.5px/17px Inter;text-align:center;pointer-events:none}.desk #bSongs:after{display:none}body:not(.desk) #bChat{display:none}
+@media (max-width:600px){#home header{gap:2px}#home header .btn.q{margin:0 4px 0 2px}}
+body.chat .pop,body.chat .mbox{z-index:60}
+.desk #micRow{flex:none}.desk #clock{flex:none}@media (max-width:1440px){.desk #bLyr span{display:none}.desk #bLyr{min-width:36px;padding:0 9px}}
+.desk #tR{flex:1 0 auto;min-width:auto}
+.desk #top{grid-template-columns:minmax(110px,1fr) auto minmax(max-content,1fr)}@media (max-width:1160px){.desk #tBar,.desk #micMeter{display:none}}@media (max-width:1700px){.desk #micName{display:none}.desk #bMic,.desk #bMic.on{width:36px;padding:0;justify-content:center}.desk #micRow{gap:2px;margin-right:4px}}
 </style></head><body class="home">
 <div id="splash"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="capG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap1)"/><stop offset="1" style="stop-color:var(--cap2)"/></linearGradient><linearGradient id="capR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--rim2)"/><stop offset=".5" style="stop-color:var(--rim)"/><stop offset="1" style="stop-color:var(--edge)"/></linearGradient><linearGradient id="capC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap2)"/><stop offset="1" style="stop-color:var(--cap1)"/></linearGradient></defs></svg>
 <div id="app">
   <header id="top">
-    <div id="tL"><button class="ic" id="bSongs" aria-label="Songs"></button><button id="bSong"><b id="songName"></b><span id="songInfo"></span><span id="saved"></span></button></div>
+    <div id="tL"><button class="ic" id="bSongs" aria-label="Songs" data-chat=""></button><button id="bSong"><b id="songName"></b><span id="songInfo"></span><span id="saved"></span></button></div>
     <nav id="views" aria-label="View"><button id="vTracks" aria-label="Tracks" title="Tracks"></button><button id="vLyrics" aria-label="Lyrics" title="Lyrics"></button><button id="vSong" aria-label="Song settings" title="Song settings"></button></nav>
     <div id="tM"></div>
-    <div id="tR"><button id="bLyr" title="Lyrics and notes"><span>Lyrics</span></button><button class="ic" id="bUndo" aria-label="Undo"></button><button class="ic" id="bRedo" aria-label="Redo"></button><button id="bSave" title="Save (Ctrl S). Saves by itself every 15 minutes"><span>Save</span></button><button id="bExport"><span>Export</span></button><button class="ic" id="bFull" aria-label="Full screen" title="Full screen"></button></div>
+    <div id="tR"><button class="ic" id="bChat" title="Chat" aria-label="Chat" data-chat=""></button><button id="bLyr" title="Lyrics and notes"><span>Lyrics</span></button><button class="ic" id="bUndo" aria-label="Undo"></button><button class="ic" id="bRedo" aria-label="Redo"></button><button id="bSave" title="Save (Ctrl S). Saves by itself every 15 minutes"><span>Save</span></button><button id="bExport"><span>Export</span></button><button class="ic" id="bFull" aria-label="Full screen" title="Full screen"></button></div>
   </header>
   <main id="tl">
     <div id="rulerRow"><div id="corner"><button id="bSnap"></button><button id="bFollow"></button><button id="bIce"></button><button id="bWide"></button></div><div id="rw"><canvas id="ruler"></canvas><svg id="ph" aria-hidden="true"><circle cx="7.5" cy="21" r="7.5"/><rect id="pl" x="7" y="21" width="1" height="100%"/><circle id="pt" cx="7.5" cy="21" r="5.5"/></svg></div><button id="bBars" title="Bars on screen, grid lines and magnet"></button></div>
@@ -566,7 +588,7 @@ body:not(.desk):not(.lyr) #app:has(>#sheet:not([hidden]))>#clock{place-self:end;
   </footer>
 </div>
 <div id="scrim" hidden></div>
-<section id="home"></section>
+<div id="chat" role="dialog" aria-label="Chat" hidden></div><section id="home"></section>
 <div id="toasts" role="status"></div><div id="veil" hidden><div><p id="veilT"></p><progress id="veilP" max="1"></progress></div></div>
 <input id="file" type="file" accept="audio/*,video/*" multiple hidden><input id="img" type="file" accept="image/*" hidden><input id="proj" type="file" accept=".saitracks" hidden>
 <script type="text/plain" id="worklets">// Audio-thread processors. Starting values come in processorOptions so offline renders are exact from sample 0.
@@ -1188,7 +1210,7 @@ if (typeof self !== 'undefined' && typeof document === 'undefined') { let held =
   } catch (x) { self.postMessage({ job, error: x.message }); }
 }; }
 </script>
-<script>const VERSION = '0.24.1';
+<script>const VERSION = '0.25.0';
 /* Themes. A theme is a set of colours, given to the styles as --names and to the drawings as TH.
    g0..g5 = surfaces from the timeline up; accent = what is selected or being set; teal = sound (playing, meters);
    on... = text on that colour; cap1, cap2, rim, mark = the knobs and faders; tapes = the first row of track colours.
@@ -1251,6 +1273,7 @@ const ICON = {
   spark: '<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594zM20 2v4M22 4h-4"/>',
   play: '<path d="M6 4.700a1.700 1.700 0 0 1 2.570-1.460l11.300 7.290a1.750 1.750 0 0 1 0 2.940l-11.300 7.290A1.700 1.700 0 0 1 6 19.300z"/>', pause: '<g class="f"><rect x="5" y="4" width="5" height="16" rx="1.500"/><rect x="14" y="4" width="5" height="16" rx="1.500"/></g>',
   mic: '<path stroke="none" fill="currentColor" fill-rule="evenodd" d="M17.21 3.93 L16.47 3.51 L14.71 6.02 L16.10 7.00 L17.86 4.48ZM14.80 3.07 L14.09 3.08 L13.62 3.13 L13.16 3.24 L12.50 3.48 L12.08 3.69 L11.71 3.93 L13.97 5.51 L15.59 3.20ZM10.52 5.11 L10.10 5.85 L12.54 7.55 L13.45 6.24 L11.00 4.53ZM13.27 8.07 L14.67 9.05 L15.58 7.73 L14.19 6.76ZM9.66 7.76 L9.69 8.46 L9.83 9.15 L10.07 9.82 L10.46 10.52 L12.02 8.29 L9.79 6.73 L9.69 7.29ZM11.70 11.79 L12.44 12.22 L14.15 9.78 L12.76 8.81 L11.05 11.24ZM19.26 7.97 L19.22 7.26 L19.08 6.57 L18.84 5.90 L18.45 5.21 L16.84 7.51 L19.09 9.10 L19.22 8.44ZM16.32 8.25 L15.40 9.56 L17.84 11.27 L18.39 10.61 L18.77 9.97ZM14.12 12.65 L14.82 12.65 L15.29 12.59 L15.75 12.48 L16.41 12.24 L17.11 11.86 L14.89 10.30 L13.33 12.53ZM9.58 10.34 L9.41 10.31 L9.18 10.35 L9.02 10.44 L8.90 10.56 L8.16 11.65 L8.11 11.94 L8.15 12.11 L8.23 12.26 L8.36 12.38 L12.34 15.17 L12.51 15.23 L12.68 15.24 L12.85 15.20 L13.01 15.12 L13.13 14.99 L13.87 13.90 L13.92 13.62 L13.88 13.44 L13.80 13.29 L13.67 13.17 L9.74 10.42ZM4.76 19.19 L4.77 19.48 L4.91 19.72 L6.48 20.83 L6.63 20.91 L6.80 20.94 L6.97 20.92 L7.13 20.85 L7.26 20.74 L11.82 15.81 L11.91 15.65 L11.94 15.47 L11.92 15.29 L11.85 15.13 L11.69 14.96 L8.69 12.86 L8.40 12.78 L8.11 12.85 L7.97 12.96 L7.86 13.11 L4.81 19.03Z"></path>',
+  chat: '<path d="M21 11.500a8 8 0 0 1-8.500 7.900 9 9 0 0 1-3.300-.7L4 20l1.400-4.300A7.600 7.600 0 0 1 4 11.500 8.200 8.200 0 0 1 12.500 4 8.200 8.200 0 0 1 21 11.500z"/>', send: '<path d="M12 19V5M5.500 11.500 12 5l6.500 6.500"/>',
   theme: '<path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.250a1.750 1.750 0 0 0-1.400 2.800l.3.4a1.750 1.750 0 0 1-1.400 2.800z"/><g class="f"><circle cx="13.500" cy="6.500" r="1.300"/><circle cx="17.500" cy="10.500" r="1.300"/><circle cx="6.500" cy="12.500" r="1.300"/><circle cx="8.500" cy="7.500" r="1.300"/></g>',
   // SaiTracks' own
   peq: '<path d="M2 12h4c3 0 2-7 5-7s2 14 5 14 2-7 6-7"/>' + dot_(11, 5, 1.8) + dot_(16, 19, 1.8), amp: '<rect x="3" y="4" width="18" height="16" rx="2.500"/><path d="M3 9h18"/><circle cx="12" cy="14.500" r="3"/>' + dot_(7, 6.500, 1) + dot_(11, 6.500, 1), squeal: '<path d="M2 14h5l2-3 3 9 3-9 2 3h5M9 3l6 5M15 3L9 8"/>',
@@ -2626,14 +2649,14 @@ async function home(on, quiet) {
   const y = $('#home').scrollTop; $('#home').className = quiet ? 'still' : ''; if (!built) { built = true; if (!still.matches) buildUp(); }
   const brand = h('div', { class: 'brand' }); brand.innerHTML = LOGO; brand.append(h('b', {}, 'SaiTracks'));
   $('#home').replaceChildren(h('div', { class: 'wrapin' },
-    h('header', {}, brand, h('button', { class: 'ic', title: 'Theme', 'aria-label': 'Theme', onclick: () => sheet('theme') }, ico('theme')), fresh ? null : h('button', { class: 'btn q', 'aria-label': 'Open a song file', title: 'Open a song file', onclick: () => $('#proj').click() }, ico('folder'), h('span', {}, 'Open file')), fresh ? null : h('button', { class: 'btn', onclick: newSong }, ico('plus'), 'New song')),
+    h('header', {}, brand, h('button', { class: 'ic', title: 'Chat', 'aria-label': 'Chat', 'data-chat': '', onclick: () => chatOpen(!SO.on) }, ico('chat')), h('button', { class: 'ic', title: 'Theme', 'aria-label': 'Theme', onclick: () => sheet('theme') }, ico('theme')), fresh ? null : h('button', { class: 'btn q', 'aria-label': 'Open a song file', title: 'Open a song file', onclick: () => $('#proj').click() }, ico('folder'), h('span', {}, 'Open file')), fresh ? null : h('button', { class: 'btn', onclick: newSong }, ico('plus'), 'New song')),
     fresh ? [h('h1', {}, 'What are you making today?'), h('div', { class: 'starts' },
         act('mic', 'Record something', 'Opens an empty song, ready to record', () => top ? openSong(top) : create('My first song'), true),
         act('folder', 'Start from a beat', 'Pick an audio file to sing or play over', async () => { $('#file').click(); /* first: Safari only opens the picker straight from the press */ top ? await openSong(top) : await create('My first song'); }),
         act('file', 'Open a song file', 'Bring in a .saitracks file from another device', () => $('#proj').click()))]
       : [h('div', { class: 'lastw song', 'data-id': top.id }, h('button', { class: 'last open', onclick: () => openSong(top) }, cover(top, 'big'), h('span', {}, h('small', {}, 'Continue'), h('b', {}, top.name), h('em', {}, ago(top.used) + ', ' + top.tracks.length + (top.tracks.length === 1 ? ' track' : ' tracks'))), h('i', {}, ico('play'))), h('button', { class: 'ic more', 'aria-label': 'Options for ' + top.name, onclick: e => songMenu(e.currentTarget, top) }, ico('dots'))),
         library.length > 1 ? h('div', { class: 'lh' }, h('h2', {}, library.length === 2 ? '1 more song' : library.length - 1 + ' more songs'), library.length > 7 ? find : null) : null, list]));
-  $('#home').scrollTop = quiet ? y : 0;
+  soBadge(); $('#home').scrollTop = quiet ? y : 0;
 }
 async function openSong(p) { // the dashboard moves toward you from the song that was pressed, and the song's tracks run in behind it
   const el = document.querySelector(`#home [data-id="${p.id}"]`) || document.querySelector('#home .last'), H = $('#home'), was = atHome(); if (el) el.classList.add('opening');
@@ -2691,7 +2714,7 @@ $('#scrim').onclick = () => sheet(null);
 function menuSheet() {
   const it = (i, t, f, s) => h('button', { onclick: f }, ico(i), h('span', {}, t, s ? h('small', {}, s) : null));
   return [h('div', { class: 'mh' }, h('button', { class: 'mc', 'aria-label': 'Change the picture', onclick: () => pickCover(P) }, cover(P), h('i', {}, ico('image'))), h('button', { class: 'mn', 'aria-label': 'Rename song', onclick: () => renameSong(P) }, h('b', {}, P.name), h('small', {}, 'Rename')), h('button', { class: 'ic', 'aria-label': 'Close', onclick: () => sheet(null) }, ico('x'))),
-    h('div', { class: 'ml' }, it('list', 'All songs', goHome), it('plus', 'New song', () => rec || newSong()), N ? null : it('folder', 'Open a song file', () => { sheet(null); $('#proj').click(); }), h('hr'),
+    h('div', { class: 'ml' }, it('list', 'All songs', goHome), it('chat', 'Chat', () => { sheet(null); chatOpen(true); }, SO.unread ? SO.unread + ' new' : soIn() ? '' : 'With everyone on SaiDeck'), it('plus', 'New song', () => rec || newSong()), N ? null : it('folder', 'Open a song file', () => { sheet(null); $('#proj').click(); }), h('hr'),
       it('down2', 'Save and export', () => { SHEETS.o.done = null; SHEETS.o.tab = 'audio'; sheet('export'); }), N ? null : it('file', 'Save as a song file', () => { SHEETS.o.tab = 'file'; sheet('export'); }), it('wave', 'Import audio', () => { sheet(null); $('#file').click(); }), h('hr'),
       it('song', 'Tempo and song settings', () => sheet('song')), it('edit2', 'Lyrics and notes', () => sheet('notes')), it('grid', 'Background and grid', () => sheet('view')), it('theme', HAND ? 'Theme and size' : 'Theme', () => sheet('theme')), isDesk ? it('keys', 'Keyboard shortcuts', () => sheet('keys')) : null),
     h('p', { class: 'note' }, 'Songs save by themselves every 15 minutes, or whenever you press Save.'), h('p', { class: 'note', onclick: () => toast(screenNote()) }, 'SaiTracks ' + VERSION)];
@@ -2853,6 +2876,176 @@ async function takeBandlab(d) {
   if (unsaved) guard(go); else go();
 }
 addEventListener('message', e => { const d = e.data; if (e.source !== window || e.origin !== location.origin || !d || d.type !== 'saitracks-import' || d.via !== 'saitracks-link' || !Array.isArray(d.tracks) || !Array.isArray(d.files)) return; postMessage({ via: 'saitracks-page', type: 'saitracks-received' }, location.origin); takeBandlab(d); });
+
+/* SaiDeck account and chat. SaiTracks signs in to the same Firebase project with the same username and password, and reads and writes the
+   same rooms as SaiDeck, by plain requests. The sign-in is kept under SaiDeck's own names (sd.chat.*): on saichizu.github.io both apps are
+   one site, so logging in to one is logging in to both. A password only goes to Firebase's sign-in service and is never kept.
+   SaiDeck allows one device at a time for its games; that claim (vault/<uid>/s) isn't touched here, so chatting never freezes SaiDeck. */
+const SO_DB = 'https://saideck-chat-default-rtdb.asia-southeast1.firebasedatabase.app', SO_KEY = 'AIzaSyB70Dgbvg4LNOIIj1Cxszb_qUZLZLJ_XkA', LOBBY = 'saideck-lobby', SO_NAME = 20, SO_PW = 6, SO_REACT = ['\u{1F44D}', '\u2764\uFE0F', '\u{1F602}', '\u{1F62E}', '\u{1F622}', '\u{1F525}', '\u{1F389}', '\u{1F440}'];
+const SO = { tok: '', exp: 0, p: null, cfg: {}, bans: {}, msgs: new Map(), prof: new Map(), es: null, on: false, ready: false, live: '', unread: 0, pick: null, reply: null, mode: 'login', end: false, sent: 0 };
+const soLS = (k, v) => { try { if (v === undefined) return localStorage.getItem('sd.chat.' + k); if (v === null) localStorage.removeItem('sd.chat.' + k); else localStorage.setItem('sd.chat.' + k, String(v)); } catch (e) { return null; } };
+const soName = () => (soLS('name') || '').trim(), soUid = () => soLS('auid') || '', soIn = () => !!(soLS('rt') && soName()), soMe = u => !!u && (u === soUid() || u === soLS('uid'));
+// ----- SaiDeck's word guard, word for word the same -----
+const BAD_ANY = ['fuck','fuk','fck','cunt','nigg','fagg','bitch','whore','porn','pussy','dildo','blowjob','handjob','hentai','jizz','motherf','kontol','memek','ngentot','jembut','bangsat','bokep','pepek','colmek','lonte','pelacur','jancok','jancuk','masturb','orgasm','onlyfans'];
+const BAD_WORD = ['shit','shitty','bullshit','dick','dicks','cock','cocks','cum','sex','sexy','anal','tits','titties','boob','boobs','penis','vagina','nude','nudes','naked','slut','sluts','twat','prick','wank','wanker','horny','milf','xxx','rape','raped','retard','retarded','rapist','fag','fags','kys','asshole','arsehole','bastard','nigga','niger','anjing','anjeng','anjg','ajg','asu','entot','ngewe','sange','coli','peler','titit','taik'];
+function chatNorm(t){
+  return String(t || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase()
+    .replace(/[0@4]/g, m => m === '0' ? 'o' : 'a').replace(/[1!|]/g, 'i').replace(/3/g, 'e').replace(/[5$]/g, 's').replace(/7/g, 't').replace(/8/g, 'b').replace(/v/g, 'u');
+}
+// the admin's extra blocked words (Chat settings): 4+ letters anywhere, shorter ones as whole words
+function chatExtraWords(){
+  const out = { any: [], word: [] };
+  for(const w of String((SO.cfg && SO.cfg.words) || '').split(/[,\n]+/)){ const x = chatNorm(w).replace(/[^a-z]/g, ''); if(x) (x.length >= 4 ? out.any : out.word).push(x); }
+  return out;
+}
+function chatBad(text, isName){
+  const raw = String(text || '');
+  const n = chatNorm(raw), nv = n.replace(/u/g, 'v');                  // ("v" read both ways: fvck / vagina)
+  const words = (x) => x.split(/[^a-z]+/).filter(Boolean);
+  const squash = (w) => w.replace(/(.)\1+/g, '$1');                     // (fuuuuck -> fuck)
+  const ex = chatExtraWords(), ANY = BAD_ANY.concat(ex.any), WORD = BAD_WORD.concat(ex.word);
+  const forms = new Set();
+  for(const x of [n, nv]) for(const w of words(x)){ forms.add(w); forms.add(squash(w)); }
+  // spelled out letter by letter (f.u.c.k, f u c k): runs of 1–2 letter pieces, joined up
+  const joined = [];
+  for(const x of [n, nv]){
+    let run = [];
+    for(const w of [...words(x), '__end__']){ if(w.length <= 2) run.push(w); else { if(run.length >= 3){ const j = run.join(''); joined.push(j, squash(j)); } run = []; } }
+  }
+  for(const w of forms){
+    if(WORD.includes(w) || WORD.includes(squash(w))) return true;
+    for(const b of ANY) if(w.includes(b)) return true;
+  }
+  for(const j of joined){ if(WORD.includes(j)) return true; for(const b of ANY) if(b.length >= 4 && j.includes(b)) return true; }
+  return false;
+}
+
+const soBadName = n => chatBad(n) || /^\s*sai\s*deck/i.test(String(n || '')), soMask = t => String(t || '').replace(/[^\s]+/g, w => chatBad(w) ? '\u2022'.repeat(Math.min(6, w.length)) : w);
+// ----- sign-in -----
+async function soMail(n) { // the hidden address SaiDeck makes from a username
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('saideck:' + n.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase()))); return 'u' + [...h.slice(0, 20)].map(x => x.toString(16).padStart(2, '0')).join('') + '@users.saideck.app';
+}
+async function soAsk(path, body) {
+  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/${path}?key=${SO_KEY}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }), j = await r.json().catch(() => ({}));
+  if (!r.ok) { const m = String(j.error && j.error.message || r.status), e = new Error(m); e.code = m.split(/[ :]/)[0]; throw e; } return j;
+}
+const soWhy = e => ({ EMAIL_EXISTS: 'That username is taken. Pick another one.', EMAIL_NOT_FOUND: 'Wrong username or password.', INVALID_PASSWORD: 'Wrong username or password.', INVALID_LOGIN_CREDENTIALS: 'Wrong username or password.', WEAK_PASSWORD: 'The password needs at least 6 characters.', TOO_MANY_ATTEMPTS_TRY_LATER: 'Too many tries. Wait a few minutes, then try again.', USER_DISABLED: 'This account has been turned off.' })[e && e.code] || 'The server can\u2019t be reached. Check your internet connection.';
+function soKeep(j, name) { soLS('rt', j.refreshToken); soLS('auid', j.localId); soLS('vaultK', null); soLS('devReg', null); soLS('acct', '1'); soLS('name', name.slice(0, SO_NAME)); soLS('lastUser', null); Object.assign(SO, { tok: j.idToken, exp: Date.now() + (+j.expiresIn || 3600) * 1000, p: null }); return soLS('rt') === j.refreshToken; }
+function soAuth() { // a fresh pass, good for an hour
+  if (SO.tok && Date.now() < SO.exp - 60000) return Promise.resolve(SO.tok); if (SO.p) return SO.p; const rt = soLS('rt'); if (!rt) return Promise.reject(new Error('not logged in'));
+  return SO.p = (async () => { try {
+    const r = await fetch('https://securetoken.googleapis.com/v1/token?key=' + SO_KEY, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(rt) }), j = await r.json().catch(() => ({}));
+    if (soLS('rt') !== rt) throw new Error('the account changed');
+    if (!r.ok) { if (r.status === 400 && /TOKEN_EXPIRED|INVALID_REFRESH_TOKEN|USER_DISABLED|USER_NOT_FOUND/.test(JSON.stringify(j))) soOut('You were logged out because the username or password changed.'); throw new Error('sign-in ' + r.status); }
+    soLS('rt', j.refresh_token); soLS('auid', j.user_id); SO.exp = Date.now() + (+j.expires_in || 3600) * 1000; return SO.tok = j.id_token;
+  } finally { SO.p = null; } })();
+}
+const soUrl = async (path, auth, q = '') => `${SO_DB}/${path}.json` + (auth ? '?auth=' + encodeURIComponent(await soAuth()) + (q && '&' + q) : q && '?' + q);
+const soGet = async (path, q, auth) => { const r = await fetch(await soUrl(path, auth, q), { cache: 'no-store' }); if (!r.ok) throw new Error('chat ' + r.status); return r.json(); };
+const soPut = async (method, path, body) => { const r = await fetch(await soUrl(path, true), { method, body: body === undefined ? undefined : JSON.stringify(body) }); if (!r.ok) { const e = new Error('chat ' + r.status); e.no = r.status === 401 || r.status === 403; throw e; } return r.json(); };
+function soOut(note) { const n = soName(); if (n) soLS('lastUser', n); for (const k of ['rt', 'auid', 'acct', 'vaultK', 'devReg', 'name']) soLS(k, null); soReset(); SO.note = note || ''; SO.mode = 'login'; soDraw(); }
+function soReset() { soStop(); Object.assign(SO, { tok: '', exp: 0, p: null, unread: 0, pick: null, reply: null }); SO.msgs.clear(); soBadge(); }
+addEventListener('storage', e => { if (e.key !== 'sd.chat.auid') return; soReset(); if (SO.on) { soDraw(); if (soIn()) soJoin(); } }); // logged in or out in SaiDeck, in another tab
+// ----- rooms -----
+const soCode = s => String(s || '').trim().toLowerCase().replace(/^#/, '').replace(/[\s_]+/g, '-').replace(/[^a-z0-9-]/g, '').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 24), soIsRoom = r => /^g-[a-z0-9-]{3,24}$/.test(r);
+const soGroups = () => { try { const a = JSON.parse(soLS('groups') || '[]'); return Array.isArray(a) ? a.filter(soIsRoom) : []; } catch (e) { return []; } }, soRoom = () => { const r = store.get('room', LOBBY); return r !== LOBBY && soIsRoom(r) && SO.cfg.rooms !== false ? r : LOBBY; };
+function soGo(r) { if (r !== LOBBY) soLS('groups', JSON.stringify([r, ...soGroups().filter(x => x !== r)].slice(0, 20))); store.set('room', r); SO.pick = SO.reply = null; soJoin(); soDraw(); }
+function soStop() { if (SO.es) SO.es.close(); SO.es = null; clearInterval(SO.back); SO.back = 0; }
+const soOk = m => m && typeof m.n === 'string' && typeof m.m === 'string' && typeof m.t === 'number';
+function soJoin() {
+  soStop(); if (!soIn()) return; const room = soRoom(), at = 'rooms/' + room + '/messages'; SO.msgs.clear(); SO.ready = false; SO.end = false; SO.live = ''; soLive('Connecting');
+  const all = d => { const old = SO.msgs, low = old.size ? Math.min(...[...old.values()].map(m => m.t)) : 0, got = Object.entries(d || {}).filter(e => soOk(e[1])), first = got.length ? Math.min(...got.map(e => e[1].t)) : Infinity, n = new Map(); if (low < first) for (const [k, m] of old) if (m.t < first) n.set(k, m); /* older ones already scrolled to */ for (const [k, m] of got) n.set(k, m); SO.msgs = n; SO.ready = true; soList(); };
+  const read = async () => { try { const d = await soGet(at, 'orderBy=%22t%22&limitToLast=30'); if (room !== soRoom() || !SO.on || SO.live === 'on') return; all(d); soLive('Connected'); } catch (e) { if (SO.live !== 'on') soLive('No connection, trying again'); } };
+  const es = SO.es = new EventSource(`${SO_DB}/${at}.json?orderBy=%22t%22&limitToLast=30`), hear = patch => e => {
+    if (SO.es !== es) return; let d; try { d = JSON.parse(e.data); } catch (x) { return; } SO.live = 'on'; soLive('Connected'); const parts = d.path.split('/').filter(Boolean);
+    if (!parts.length && !patch) return all(d.data);
+    const set = (p, v) => { if (p.length === 1) { if (v == null) SO.msgs.delete(p[0]); else if (soOk(v)) SO.msgs.set(p[0], v); return; } let o = SO.msgs.get(p[0]); if (!o) return; for (const k of p.slice(1, -1)) o = o[k] && typeof o[k] === 'object' ? o[k] : o[k] = {}; if (v == null) delete o[p[p.length - 1]]; else o[p[p.length - 1]] = v; };
+    if (patch) for (const [k, v] of Object.entries(d.data || {})) set([...parts, ...k.split('/').filter(Boolean)], v); else set(parts, d.data); soList();
+  };
+  es.addEventListener('put', hear(false)); es.addEventListener('patch', hear(true)); es.onerror = () => { if (SO.es === es) SO.live = ''; };
+  SO.back = setInterval(() => { if (!document.hidden && SO.live !== 'on') { read(); if (es.readyState === 2 && SO.es === es) soJoinSoon(); } }, 4000); // plain reads until the live line works
+}
+let soAgain = 0; function soJoinSoon() { if (Date.now() - soAgain < 20000) return; soAgain = Date.now(); const keep = SO.msgs; soJoin(); SO.msgs = keep; SO.ready = true; soList(); }
+async function soOlder() {
+  if (SO.old || SO.end || !SO.ready || !SO.msgs.size) return; SO.old = true; const room = soRoom(), first = Math.min(...[...SO.msgs.values()].map(m => m.t));
+  try { const d = await soGet('rooms/' + room + '/messages', `orderBy=%22t%22&endAt=${first - 1}&limitToLast=30`), got = Object.entries(d || {}).filter(([k, m]) => soOk(m) && !SO.msgs.has(k)); if (room === soRoom()) { if (got.length < 30) SO.end = true; got.forEach(([k, m]) => SO.msgs.set(k, m)); const b = $('#chat .cb'), from = b.scrollHeight - b.scrollTop; soList(true); b.scrollTop = b.scrollHeight - from; } } catch (e) {} SO.old = false;
+}
+const soBlock = () => SO.bans[soUid()] ? 'You can\u2019t send messages right now.' : SO.cfg.on === false ? 'The chat is paused for now. You can still read it.' : '', soMax = () => { const m = SO.cfg.max; return typeof m === 'number' && m >= 5 && m <= 50 ? m : 50; };
+async function soSend(inp) {
+  const m = inp.value.trim().replace(/\s+/g, ' '); if (!m || Date.now() - SO.sent < 200) return; const why = soBlock() || (m.length > soMax() ? 'Messages can be up to ' + soMax() + ' characters.' : chatBad(m) ? 'That has a word that isn\u2019t allowed.' : soBadName(soName()) ? 'Change your username in SaiDeck first.' : ''); if (why) return soSay(why); SO.sent = Date.now(); soSay('');
+  const msg = { n: soName().slice(0, SO_NAME), m, t: { '.sv': 'timestamp' }, u: soUid() }, r = SO.reply; if (r && r.room === soRoom()) msg.r = { k: r.k, n: r.n.slice(0, 20), m: r.m.slice(0, 60) }; inp.value = ''; SO.reply = null; soBar();
+  try { await soAuth(); msg.u = soUid(); await soPut('POST', 'rooms/' + soRoom() + '/messages', msg); SO.down = true; if (SO.live !== 'on') { const d = await soGet('rooms/' + soRoom() + '/messages', 'orderBy=%22t%22&limitToLast=30'); for (const [k, v] of Object.entries(d || {})) if (soOk(v)) SO.msgs.set(k, v); } soList(); }
+  catch (e) { if (!inp.value) inp.value = m; if (r) { SO.reply = r; soBar(); } if (soIn()) soSay(e.no ? 'The chat didn\u2019t take that message.' : 'Not sent. Check your internet connection.'); log('chat ' + e.message); }
+}
+async function soReact(k, i) { const m = SO.msgs.get(k), u = soUid(); if (!m) return; const why = soBlock(); if (why) return soSay(why); const on = !!(m.x && m.x[i] && m.x[i][u]); SO.pick = null; try { await soPut(on ? 'DELETE' : 'PUT', `rooms/${soRoom()}/messages/${k}/x/${i}/${u}`, on ? undefined : true); m.x = { ...m.x }; m.x[i] = { ...m.x[i] }; if (on) delete m.x[i][u]; else m.x[i][u] = true; } catch (e) { soSay('That didn\u2019t work. Try again.'); } soList(); }
+async function soUnsend(k) { SO.pick = null; try { await soPut('DELETE', `rooms/${soRoom()}/messages/${k}`); SO.msgs.delete(k); } catch (e) { soSay('It couldn\u2019t be unsent. Try again.'); } soList(); }
+// ----- pictures: kept for the visit, only asked for once per person -----
+function soFace(u, n, off) {
+  const e = h('i', { class: 'cf', 'aria-hidden': 'true' }), c = SO.prof.get(u); let a = 0; for (const ch of n || '?') a = (a * 31 + ch.charCodeAt(0)) >>> 0; e.style.background = `hsl(${a % 360} 62% 72%)`; e.textContent = off ? 'S' : ([...(n || '?').trim()][0] || '?').toUpperCase(); const wear = p => { if (p) { e.textContent = ''; e.style.background = `center/cover url("${p}")`; } };
+  if (typeof c === 'string') wear(c); else if (u && !off) { const p = c || soGet('profiles/' + encodeURIComponent(u) + '/p').then(p => typeof p === 'string' && /^data:image\/[a-z]+;base64,[A-Za-z0-9+/=]+$/.test(p) ? p : '').catch(() => ''); SO.prof.set(u, p); p.then(v => { SO.prof.set(u, v); wear(v); }); } return e;
+}
+// ----- the panel -----
+const soSay = t => { const e = $('#chat .cn'); if (e) { e.textContent = t; e.hidden = !t; } }, soLive = t => { SO.say = t; const e = $('#chat .cl'); if (e) { e.textContent = t; e.classList.toggle('on', t === 'Connected'); } };
+const soDay = t => { const d = new Date(t), n = new Date(), y = new Date(); y.setDate(n.getDate() - 1); return d.toDateString() === n.toDateString() ? 'Today' : d.toDateString() === y.toDateString() ? 'Yesterday' : d.toLocaleDateString([], { day: 'numeric', month: 'short' }); }, soTime = t => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+function soList(keep) {
+  const b = $('#chat .cb'); if (!b || !SO.on) return; const low = SO.down || b.scrollHeight - b.scrollTop - b.clientHeight < 60, list = [...SO.msgs].filter(([, m]) => m.a || !SO.bans[m.u]).sort((a, c) => a[1].t - c[1].t), out = []; let day = '', was = null; SO.down = false;
+  if (!SO.ready) out.push(h('p', { class: 'ce' }, 'Loading messages')); else if (!list.length) out.push(h('p', { class: 'ce' }, soRoom() === LOBBY ? 'No messages yet. Say hi!' : 'No messages here yet. Share the code ' + soRoom().slice(2) + ' so friends can join.'));
+  for (const [k, m] of list) {
+    const d = soDay(m.t), me = soMe(m.u), nm = m.a ? 'SaiDeck' : soBadName(m.n) ? 'someone' : m.n; if (d !== day) { out.push(h('div', { class: 'cd' }, d)); day = d; was = null; }
+    if (m.e) { out.push(h('div', { class: 'cg' }, nm + ' ' + soMask(m.m))); was = null; continue; }
+    const same = was && was.u === m.u && !m.r && m.t - was.t < 300000, x = m.x && typeof m.x === 'object' ? Object.entries(m.x).filter(([i, w]) => SO_REACT[i] && w && Object.keys(w).length) : [], open = SO.pick === k; was = m;
+    out.push(h('div', { class: cls('cm', me && 'me', same && 'same', m.a && 'off') }, me ? null : soFace(m.u, nm, m.a), h('div', { class: 'cw' }, same || me ? null : h('b', {}, nm), h('button', { class: 'ct', 'aria-expanded': String(open), 'aria-label': (me ? 'You' : nm) + ': ' + m.m, onclick: () => { SO.pick = open ? null : k; soList(true); const a = $('#chat .ca'); if (a) a.scrollIntoView({ block: 'nearest' }); } }, m.r && m.r.m ? h('small', { class: 'cq' }, (m.r.n || '') + ': ' + soMask(m.r.m)) : null, h('span', {}, soMask(m.m) || (m.f ? 'Freedit: ' + (m.f.name || '') : ''))),
+      x.length ? h('div', { class: 'cx' }, x.map(([i, w]) => h('button', { class: w[soUid()] ? 'on' : '', 'aria-label': SO_REACT[i] + ' ' + Object.keys(w).length, onclick: () => soReact(k, i) }, SO_REACT[i] + ' ' + Object.keys(w).length))) : null,
+      open ? h('div', { class: 'ca' }, h('div', { class: 'cr' }, SO_REACT.map((e, i) => h('button', { 'aria-label': 'React ' + e, onclick: () => soReact(k, i) }, e))), h('div', { class: 'cy' }, h('small', {}, soTime(m.t)), h('button', { onclick: () => { SO.reply = { room: soRoom(), k, n: nm, m: m.m }; SO.pick = null; soBar(); soList(true); $('#chat .ci').focus(); } }, 'Reply'), me ? h('button', { class: 'bad', onclick: () => soUnsend(k) }, 'Unsend') : null)) : null)));
+  }
+  const top = b.scrollTop; b.replaceChildren(...out); b.scrollTop = low && !keep ? b.scrollHeight : top; if (SO.ready && !document.hidden) { const l = list[list.length - 1]; if (l) soLS('seen:' + soRoom(), Math.max(l[1].t, +soLS('seen:' + soRoom()) || 0)); SO.unread = 0; soBadge(); }
+}
+function soBar() { const e = $('#chat .cre'); if (!e) return; const r = SO.reply; e.hidden = !r; e.replaceChildren(...(r ? [h('span', {}, 'Replying to ' + r.n + ': ' + soMask(r.m)), h('button', { class: 'ic', 'aria-label': 'Don\u2019t reply', onclick: () => { SO.reply = null; soBar(); } }, ico('x'))] : [])); }
+const soQuiet = { onkeydown: e => { e.stopPropagation(); if (e.key === 'Escape') chatOpen(false); }, onkeyup: e => e.stopPropagation() }; // typing here never plays, records or deletes
+function soDraw() {
+  const C = $('#chat'); if (!SO.on) return; const x = h('button', { class: 'ic', 'aria-label': 'Close the chat', onclick: () => chatOpen(false) }, ico('x'));
+  if (!soIn()) {
+    const make = SO.mode === 'make', user = h('input', { type: 'text', maxlength: SO_NAME, autocomplete: 'username', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', value: make ? '' : soLS('lastUser') || '' }), pw = h('input', { type: 'password', autocomplete: make ? 'new-password' : 'current-password' }), pw2 = make ? h('input', { type: 'password', autocomplete: 'new-password' }) : null, err = h('p', { class: 'cn', role: 'alert', hidden: !SO.note }, SO.note || ''), go = h('button', { class: 'btn', type: 'submit' }, make ? 'Make my account' : 'Log in'); SO.note = '';
+    const say = t => { err.textContent = t; err.hidden = !t; }, done = async e => {
+      e.preventDefault(); const u = user.value.trim().replace(/\s+/g, ' ').slice(0, SO_NAME), p = pw.value; if (!u) { user.focus(); return say('Type your username.'); } if (!p) { pw.focus(); return say('Type your password.'); }
+      if (make) { if (soBadName(u)) { user.focus(); return say('That name isn\u2019t allowed. Pick a friendly one.'); } if (p.length < SO_PW) { pw.focus(); return say('The password needs at least ' + SO_PW + ' characters.'); } if (p !== pw2.value) { pw2.focus(); return say('The two passwords don\u2019t match.'); } }
+      go.disabled = true; say(''); try {
+        const email = await soMail(u), j = await soAsk(make ? 'accounts:signUp' : 'accounts:signInWithPassword', { email, password: p, returnSecureToken: true }); let nm = u; if (!make) try { const v = await soGet('scores/' + encodeURIComponent(j.localId) + '/n'); if (typeof v === 'string' && v.trim()) nm = v.trim(); } catch (x) {}
+        soReset(); if (!soKeep(j, nm)) { soLS('rt', null); go.disabled = false; return say('This browser can\u2019t save the login. Turn off private browsing, then try again.'); }
+        if (make) soPut('PUT', 'people/' + encodeURIComponent(j.localId), { b: 438, n: nm.slice(0, SO_NAME), t: { '.sv': 'timestamp' } }).catch(() => {}); soHello(); soJoin(); soDraw();
+      } catch (x) { go.disabled = false; say(soWhy(x)); }
+    };
+    C.replaceChildren(h('header', {}, h('h2', {}, make ? 'Make an account' : 'Log in'), x), h('form', { class: 'cs', onsubmit: done, ...soQuiet }, h('p', { class: 'note' }, make ? 'One account for SaiDeck and SaiTracks. Your username is your name in the chat.' : 'Use your SaiDeck username and password. It\u2019s the same account and the same chat.'), h('label', {}, 'Username', user), h('label', {}, 'Password', pw), make ? h('label', {}, 'Password again', pw2) : null, err, go, h('button', { class: 'cz', type: 'button', onclick: () => { SO.mode = make ? 'login' : 'make'; soDraw(); } }, make ? 'I already have an account' : 'I\u2019m new, make an account')));
+    return;
+  }
+  const room = soRoom(), inp = h('input', { type: 'text', class: 'ci', maxlength: soMax(), placeholder: room === LOBBY ? 'Message everyone' : 'Message #' + room.slice(2), 'aria-label': 'Message', enterkeyhint: 'send', autocomplete: 'off', disabled: !!soBlock() }), tab = (r, n) => h('button', { class: r === room ? 'on' : '', role: 'tab', 'aria-selected': String(r === room), onclick: () => r !== room && soGo(r) }, n);
+  const b = h('div', { class: 'cb', role: 'log', 'aria-label': 'Messages', onscroll: () => { if (b.scrollTop < 80) soOlder(); } });
+  C.replaceChildren(h('header', {}, h('button', { class: 'cu', 'aria-label': 'Your account', onclick: e => pop(e.currentTarget, [['reset', 'Log out', () => soLeave()]]) }, soFace(soUid(), soName()), h('span', {}, h('b', {}, soName()), h('small', { class: 'cl' }, 'Connecting'))), x),
+    h('div', { class: 'cv', role: 'tablist' }, tab(LOBBY, 'Everyone'), SO.cfg.rooms === false ? null : soGroups().map(r => tab(r, '#' + r.slice(2))), SO.cfg.rooms === false ? null : h('button', { class: 'cj', 'aria-label': 'Join or start a group', onclick: soGroup }, ico('plus'), 'Group')),
+    SO.cfg.pinned && SO.cfg.pinned.m ? h('p', { class: 'cp' }, soMask(SO.cfg.pinned.m)) : null, b, h('p', { class: 'cn', role: 'alert', hidden: !soBlock() }, soBlock()), h('div', { class: 'cre', hidden: true }),
+    h('form', { class: 'cf2', onsubmit: e => { e.preventDefault(); soSend(inp); }, ...soQuiet }, inp, h('button', { class: 'btn', 'aria-label': 'Send', type: 'submit', onpointerdown: e => e.preventDefault() }, ico('send')))); SO.down = true; soBar(); soList(); soLive(SO.say || 'Connecting');
+}
+function soGroup() {
+  const i = h('input', { type: 'text', class: 'ci', maxlength: 26, placeholder: 'Group code, like band-night', 'aria-label': 'Group code', autocapitalize: 'none', autocorrect: 'off' }), v = $('#chat .cv'), f = h('form', { class: 'cf2 cgr', onsubmit: e => { e.preventDefault(); const c = soCode(i.value); if (c.length < 3) return soSay('A code needs at least 3 letters or numbers.'); if (chatBad(c.replace(/-/g, ' '))) return soSay('That code isn\u2019t allowed.'); soSay(''); soGo('g-' + c); }, ...soQuiet }, i, h('button', { class: 'btn', type: 'submit' }, 'Join'));
+  const was = $('#chat .cgr'); if (was) return was.remove(); v.after(f); i.focus();
+}
+function soLeave() { dialog('Log out?', 'You\u2019ll be logged out of the chat here' + (/github\.io$/.test(location.hostname) ? ', and out of SaiDeck in this browser too.' : '.') + ' Your songs stay on this device.', [['Log out', () => soOut()], ['Cancel', null, 'q']]); }
+function chatOpen(on) {
+  const C = $('#chat'); if (on === SO.on) return; SO.on = on; document.body.classList.toggle('chat', on); if (!on) { soStop(); SO.pick = SO.reply = null; if (C.contains(document.activeElement)) document.activeElement.blur(); bye(C, isDesk ? 'side' : 'down', 200); C.hidden = true; C.replaceChildren(); soFit(); if (!atHome()) requestAnimationFrame(drawLanes); return; }
+  if (!isDesk && sheetName) sheet(null); C.hidden = false; soFit(); soDraw(); C.classList.remove('enter'); void C.offsetWidth; C.classList.add('enter'); if (soIn()) { soHello(); soJoin(); }
+}
+// on a phone the panel stays above the keyboard
+function soFit() { const v = window.visualViewport, C = $('#chat'), typing = SO.on && HAND && v && innerHeight - v.height > 120; C.style.height = typing ? v.height + 'px' : ''; C.style.top = typing ? v.offsetTop + 'px' : ''; C.classList.toggle('kb', !!typing); if (typing) { const b = $('#chat .cb'); if (b) b.scrollTop = b.scrollHeight; } }
+if (window.visualViewport) for (const e of ['resize', 'scroll']) visualViewport.addEventListener(e, () => SO.on && soFit());
+async function soHello() { // the admin's settings and bans, now and then
+  if (Date.now() - (SO.hello || 0) < 30000) return; SO.hello = Date.now(); try { const [c, b] = await Promise.all([soGet('config'), soGet('bans')]), was = JSON.stringify([SO.cfg, SO.bans]); SO.cfg = c || {}; SO.bans = b || {}; if (SO.on && was !== JSON.stringify([SO.cfg, SO.bans]) && !(document.activeElement && document.activeElement.closest('#chat') && document.activeElement.value)) soDraw(); } catch (e) {}
+}
+function soBadge() { const n = SO.unread, t = n > 9 ? '9+' : String(n); for (const e of document.querySelectorAll('[data-chat]')) { if (n) e.dataset.chat = t; else e.dataset.chat = ''; } }
+async function soPeek() { // closed: one small read a minute for the number on the button
+  if (SO.on || document.hidden || !soIn()) return; const room = soRoom(), key = 'seen:' + room, seen = +soLS(key) || 0; try { const d = await soGet('rooms/' + room + '/messages', 'orderBy=%22t%22&limitToLast=10'), l = Object.values(d || {}).filter(soOk); if (SO.on || room !== soRoom()) return; if (!seen) { soLS(key, Math.max(1, ...l.map(m => m.t))); return; } SO.unread = l.filter(m => m.t > seen && !m.e && !soMe(m.u) && !SO.bans[m.u]).length; soBadge(); } catch (e) {}
+}
+setInterval(soPeek, 60000); setTimeout(soPeek, 4000); document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(SO.nap); SO.nap = setTimeout(() => { if (document.hidden) soStop(); }, 30000); } else { clearTimeout(SO.nap); if (SO.on) { if (!SO.es && soIn()) soJoinSoon2(); } else soPeek(); } });
+function soJoinSoon2() { soAgain = 0; soJoinSoon(); soHello(); } // back from the background: a new line, with the messages kept on screen
 
 /* ---------- state ---------- */
 // SaiDeck's track colours, and the darker clip / brighter waveform tones it mixes from them
@@ -4010,7 +4203,7 @@ async function doExport() {
 }
 
 /* ---------- start ---------- */
-for (const [id, i] of [['bSongs', 'list'], ['bUndo', 'undo'], ['bRedo', 'redo'], ['bMix', 'mix'], ['bTune', 'tune'], ['bFx', 'chain'], ['bTempo', 'song'], ['bHome', 'home'], ['bLoop', 'loop'], ['bMetro', 'metro'], ['bMic', 'mic'], ['bSave', 'disk'], ['bExport', 'down2'], ['bAdd', 'plus'], ['bImport', 'folder'], ['bBus', 'bus'], ['vTracks', 'wave'], ['vLyrics', 'lyrics'], ['vSong', 'song'], ['bLyr', 'lyrics'], ['bFull', 'full']]) $('#' + id).prepend(ico(i));
+for (const [id, i] of [['bSongs', 'list'], ['bUndo', 'undo'], ['bRedo', 'redo'], ['bMix', 'mix'], ['bTune', 'tune'], ['bFx', 'chain'], ['bTempo', 'song'], ['bHome', 'home'], ['bLoop', 'loop'], ['bMetro', 'metro'], ['bMic', 'mic'], ['bSave', 'disk'], ['bExport', 'down2'], ['bAdd', 'plus'], ['bImport', 'folder'], ['bBus', 'bus'], ['vTracks', 'wave'], ['vLyrics', 'lyrics'], ['vSong', 'song'], ['bLyr', 'lyrics'], ['bFull', 'full'], ['bChat', 'chat']]) $('#' + id).prepend(ico(i));
 const toggle = n => () => { if (rec && !docks(n)) return; isOpen(n) ? hide(n) : sheet(n); };
 $('#bSong').onclick = toggle('song'); $('#bMix').onclick = toggle('mix'); $('#bFx').onclick = toggle('fx'); $('#bTune').onclick = toggle('tune'); $('#bTempo').onclick = toggle('song'); $('#clock').onclick = () => isDesk && toggle('song')(); $('#bMic').onclick = toggle('mic'); $('#bExport').onclick = () => { if (rec) return; SHEETS.o.done = null; SHEETS.o.tab = 'audio'; toggle('export')(); };
 $('#vTracks').onclick = () => sheetName && sheet(null); $('#vSong').onclick = () => rec || sheet('song'); $('#vLyrics').onclick = $('#bLyr').onclick = () => { if (sheetName === 'notes' && isDesk) return sheet(null); if (sheetName !== 'notes') sheet('notes'); }; // lyrics can be opened while recording
@@ -4027,7 +4220,7 @@ if (IOS && (navigator.standalone || matchMedia('(display-mode:standalone),(displ
 { const D = document, R = D.documentElement, b = $('#bFull'), go = R.requestFullscreen || R.webkitRequestFullscreen, now = () => D.fullscreenElement || D.webkitFullscreenElement, alone = matchMedia('(display-mode:standalone)').matches || navigator.standalone;
   b.hidden = !!N || alone || (!go && !IOS); const mark = () => { b.replaceChildren(ico(now() ? 'unfull' : 'full')); b.title = now() ? 'Leave full screen' : 'Full screen'; b.setAttribute('aria-label', b.title); }; D.addEventListener('fullscreenchange', mark); D.addEventListener('webkitfullscreenchange', mark);
   b.onclick = () => { if (!go) return dialog('Full screen on iPhone', 'Safari only allows it for apps on your Home Screen. Tap Share, then Add to Home Screen, and open SaiTracks from there. That app keeps its own songs, so first save this one as a song file from the menu and open it there.', [['Got it', () => {}]]); const r = now() ? (D.exitFullscreen || D.webkitExitFullscreen).call(D) : go.call(R); if (r && r.catch) r.catch(() => toast('This browser did not allow full screen.')); }; }
-$('#bSongs').onclick = toggle('menu'); $('#bSave').onclick = saveNow;
+$('#bSongs').onclick = toggle('menu'); $('#bChat').onclick = () => chatOpen(!SO.on); $('#bSave').onclick = saveNow;
 $('#bUndo').onclick = undo; $('#bRedo').onclick = redo; $('#bPlay').onclick = togglePlay; $('#bRec').onclick = record; $('#bHome').onclick = () => { view.x = 0; seek(0); }; $('#bAdd').onclick = () => rec || addTrack(); $('#bBus').onclick = () => rec || addBus(); $('#bImport').onclick = () => rec || $('#file').click();
 $('#bBars').onclick = () => sheet(sheetName === 'view' ? null : 'view');
 // a plain mouse wheel scrolls the sideways rows
@@ -4045,8 +4238,8 @@ $('#bLoop').onclick = () => { if (rec) return; const L = P.loop; L.on = !L.on; i
 if (IOS) for (const i of ['#file', '#proj']) $(i).removeAttribute('accept'); // an iPhone greys out files it can't match to the list, MP3s and .saitracks among them; importing checks them anyway
 $('#file').onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) importFiles(f); };
 $('#clipBar').append(h('b', { id: 'clipN' }), ...Object.entries(CLIP).map(([n, f]) => h('button', { class: 'k' + n, onclick: () => rec || f() }, ico('c' + n), h('span', {}, n))), h('button', { class: 'cx', 'aria-label': 'Deselect clip', onclick: () => setPicked([]) }, ico('x')));
-window.onBack = () => { if (modal) { modal.done(); return true; } if (fxPop) { closeFxPop(); return true; } if (prePop) { closePresetPop(); return true; } if (atHome()) { if (sheetName) { leave(); return true; } return false; } if (rec) { stopRec(); return true; } if (sheetName) { leave(); return true; } if (dockName && isDesk && document.activeElement && document.activeElement.closest('#dock')) document.activeElement.blur(); if (picked().length) { setPicked([]); return true; } if (playing) { stop(); return true; } if (N) { goHome(); return true; } return false; };
-addEventListener('keydown', e => { if (e.target.matches('input[type=text],select,textarea')) return; if (atHome()) { if (e.key === 'Escape' && sheetName) leave(); return; } const k = e.key.toLowerCase(); if (k === ' ') { e.preventDefault(); togglePlay(); } else if (k === 'r' && !e.ctrlKey) record(); else if (k === 'i' && !e.ctrlKey) markLoop(false); else if (k === 'o' && !e.ctrlKey) markLoop(true); else if (k === 's' && e.ctrlKey) { e.preventDefault(); saveNow(); } else if (e.ctrlKey && k === 'z') e.shiftKey ? redo() : undo(); else if (e.ctrlKey && k === 'y') redo(); else if (e.ctrlKey && k === 'c' && picked().length) holdClip(); else if (e.ctrlKey && k === 'x' && picked().length) { holdClip(); CLIP.Delete(); } else if (e.ctrlKey && k === 'v') pasteClip(); else if (e.ctrlKey && k === 'd') { e.preventDefault(); if (!rec) CLIP.Copy(); } else if (e.ctrlKey && k === 'a') { e.preventDefault(); if (!rec) setPicked(P.tracks.flatMap(t => t.clips.map(c => c.id))); } else if (k === '?') sheet(sheetName === 'keys' ? null : 'keys'); else if ((k === 'delete' || k === 'backspace') && picked().length) CLIP.Delete(); else if (k === 's' && !e.ctrlKey && picked().length) CLIP.Split(); else if (k === 'escape') onBack(); });
+window.onBack = () => { if (modal) { modal.done(); return true; } if (SO.on) { chatOpen(false); return true; } if (fxPop) { closeFxPop(); return true; } if (prePop) { closePresetPop(); return true; } if (atHome()) { if (sheetName) { leave(); return true; } return false; } if (rec) { stopRec(); return true; } if (sheetName) { leave(); return true; } if (dockName && isDesk && document.activeElement && document.activeElement.closest('#dock')) document.activeElement.blur(); if (picked().length) { setPicked([]); return true; } if (playing) { stop(); return true; } if (N) { goHome(); return true; } return false; };
+addEventListener('keydown', e => { if (e.target.matches('input[type=text],input[type=password],input[type=search],select,textarea')) return; if (SO.on && e.key === 'Escape') return chatOpen(false); if (atHome()) { if (e.key === 'Escape' && sheetName) leave(); return; } const k = e.key.toLowerCase(); if (k === ' ') { e.preventDefault(); togglePlay(); } else if (k === 'r' && !e.ctrlKey) record(); else if (k === 'i' && !e.ctrlKey) markLoop(false); else if (k === 'o' && !e.ctrlKey) markLoop(true); else if (k === 's' && e.ctrlKey) { e.preventDefault(); saveNow(); } else if (e.ctrlKey && k === 'z') e.shiftKey ? redo() : undo(); else if (e.ctrlKey && k === 'y') redo(); else if (e.ctrlKey && k === 'c' && picked().length) holdClip(); else if (e.ctrlKey && k === 'x' && picked().length) { holdClip(); CLIP.Delete(); } else if (e.ctrlKey && k === 'v') pasteClip(); else if (e.ctrlKey && k === 'd') { e.preventDefault(); if (!rec) CLIP.Copy(); } else if (e.ctrlKey && k === 'a') { e.preventDefault(); if (!rec) setPicked(P.tracks.flatMap(t => t.clips.map(c => c.id))); } else if (k === '?') sheet(sheetName === 'keys' ? null : 'keys'); else if ((k === 'delete' || k === 'backspace') && picked().length) CLIP.Delete(); else if (k === 's' && !e.ctrlKey && picked().length) CLIP.Split(); else if (k === 'escape') onBack(); });
 { const o = new ResizeObserver(() => drawLanes()); o.observe($('#tl')); o.observe($('#cvWrap')); } document.fonts.ready.then(() => drawLanes());
 // what was still unsaved when the app closed: changes, a take that was being recorded, or both
 async function continueSession() {
