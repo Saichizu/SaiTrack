@@ -41,7 +41,7 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke
 #bBars{position:absolute;right:6px;top:4px;height:24px;padding:0 10px;border-radius:8px;background:var(--g3);color:var(--dim);font-size:12px;font-weight:600;white-space:nowrap}#bBars.on{color:var(--text)}
 #lanes{display:flex}#heads{width:var(--head);flex:none;position:relative;z-index:2;border-right:1px solid var(--line);background:var(--g1)}
 #heads,#corner{transition:width .24s var(--out)}body.wide{--head:268px}
-#cvWrap{flex:1;min-width:0;position:relative}#cv{position:absolute;left:0;top:0;touch-action:pan-y}
+#cvWrap{flex:1;min-width:0;position:relative}#cv{position:absolute;left:0;top:0;touch-action:none}
 .head{height:var(--lane);border-bottom:1px solid var(--g0);padding:6px 10px 0 14px;position:relative}
 .head:before{content:"";position:absolute;left:0;top:0;bottom:1px;width:4px;background:var(--c)}
 .head.sel{background:var(--g3)}.head.in{animation:rowIn .35s var(--out)}
@@ -1299,7 +1299,7 @@ onmessage = e => {
   const p = m.flush(); if (p.length) out.push(new Uint8Array(p)); postMessage({ out }, out.map(x => x.buffer));
 };
 </script>
-<script>const VERSION = '0.31.3';
+<script>const VERSION = '0.31.4';
 /* Themes. A theme is a set of colours, given to the styles as --names and to the drawings as TH.
    g0..g5 = surfaces from the timeline up; accent = what is selected or being set; teal = sound (playing, meters);
    on... = text on that colour; cap1, cap2, rim, mark = the knobs and faders; tapes = the first row of track colours.
@@ -4248,8 +4248,19 @@ function zoomTo(pps, t, x) { zoom = { pps, t, x }; if (still.matches) { view.pps
 let coast = 0, brake = false; // brake: a finger came down on it, so it comes to rest within a few frames
 let swipe = { x: 0, t: 0, v: 0 };
 const swiping = x => { const n = performance.now(), dt = n - swipe.t; if (dt > 100) swipe.v = 0; else if (dt > 0) swipe.v += ((x - swipe.x) / dt - swipe.v) * Math.min(1, dt / 30); swipe.x = x; swipe.t = n; };
+/* A finger on the tracks scrolls both ways, and all of it is done here: left to the phone, a little up or down in a sideways swipe took the
+   touch away in the middle. The first few pixels choose the way. Sideways stays sideways until the finger lifts, up or down turns sideways as
+   soon as the finger clearly goes there. */
+let coastY = 0, yAt = 0; const swipeY = { y: 0, t: 0, v: 0 }, canY = () => { const t = $('#tl'); return t.scrollHeight > t.clientHeight + 1; };
+const swipingY = y => { const n = performance.now(), dt = n - swipeY.t; if (dt > 100) swipeY.v = 0; else if (dt > 0) swipeY.v += ((y - swipeY.y) / dt - swipeY.v) * Math.min(1, dt / 40); swipeY.y = y; swipeY.t = n; };
+const letGoY = () => { if (!still.matches && performance.now() - swipeY.t < 100 && Math.abs(swipeY.v) > 0.12) { coastY = clamp(swipeY.v, -5, 5); yAt = $('#tl').scrollTop; coastAt = performance.now(); brake = false; } swipeY.v = 0; };
+function panTouch(d, x, y) { // y: on the screen, because the tracks themselves move
+  const tl = $('#tl'); swiping(x); swipingY(y); if (!d.moved) { d.moved = true; coast = coastY = 0; d.x = x; d.vx = view.x; d.y = y; d.sy = tl.scrollTop; d.axis = d.only || (canY() && Math.abs(y - d.y0) > Math.abs(x - d.x0) * 1.3) ? 'y' : 'x'; }
+  if (d.axis === 'y' && !d.only && Math.abs(x - d.x) > 14 && Math.abs(swipe.v) > Math.abs(swipeY.v) * 1.2) { d.axis = 'x'; d.x = x; d.vx = view.x; }
+  if (d.axis === 'y') { tl.scrollTop = d.sy - (y - d.y); return; } view.x = Math.max(0, d.vx - (x - d.x) / view.pps); drawLanes();
+}
 const letGo = () => { if (!still.matches && !(playing && followOn) && performance.now() - swipe.t < 100 && Math.abs(swipe.v) > 0.12) { coast = clamp(swipe.v, -5, 5); coastAt = performance.now(); brake = false; } swipe.v = 0; };
-const catchIt = () => { const c = !!coast; brake = c; swipe.t = 0; return c; };
+const catchIt = () => { const c = !!coast || !!coastY; swipeY.t = 0; brake = c; swipe.t = 0; return c; };
 let coastAt = 0;
 /* Carrying a track: its panel and its lane follow the pointer together, the others make room, and the song changes on release. */
 let lift = null; const rowOff = new Map(); // track id -> how far its row is from its place, in pixels
@@ -4279,6 +4290,7 @@ function moveTrack(from, to) { // everything keeps its place on screen and slide
 function stepMotion() {
   stepRows(); stepRaise();
   if (coast) { const n = performance.now(), dt = Math.min(50, n - coastAt); coastAt = n; view.x = Math.max(0, view.x - coast * dt / view.pps); coast *= Math.exp(-dt / (brake ? 24 : 325)); if (Math.abs(coast) < 0.02 || !view.x || zoom || rec || (playing && followOn)) coast = 0; dirty = true; }
+  if (coastY) { const n = performance.now(), dt = coast ? 16 : Math.min(50, n - coastAt), tl = $('#tl'), end = tl.scrollHeight - tl.clientHeight; coastAt = n; yAt = clamp(yAt - coastY * dt, 0, end); tl.scrollTop = yAt; coastY *= Math.exp(-dt / (brake ? 24 : 325)); if (Math.abs(coastY) < 0.02 || yAt <= 0 || yAt >= end) coastY = 0; }
   if (zoom) { const q = zoom.pps / view.pps; if (Math.abs(q - 1) < 0.002) { view.pps = zoom.pps; view.x = Math.max(0, zoom.t - zoom.x / zoom.pps); zoom = null; } else { view.pps *= Math.pow(q, 0.22); const to = Math.max(0, zoom.t - zoom.x / view.pps); view.x += (to - view.x) * (zoom.x ? 1 : 0.3); } dirty = true; }
   for (const [id, g] of glides) { const c = findClip(id)[1]; if (!c) { glides.delete(id); continue; } const e = c.start + c.dur, k = 0.34; g.s += (c.start - g.s) * k; g.e += (e - g.e) * k; if ((!drag || drag.o === undefined) && Math.max(Math.abs(c.start - g.s), Math.abs(e - g.e)) * view.pps < 0.4) glides.delete(id); dirty = true; }
 }
@@ -4341,9 +4353,9 @@ function stepRaise() { if (!raised) return; const to = raised.up ? 1 : 0; raised
 function pickUp(me) { if (drag !== me || me.moved || ptrs.size !== 1) return; me.held = true; me.mode = 'move'; const [x, y] = [...ptrs.values()][0]; me.x = x; me.y = y; if (!picked().includes(me.c.id)) { sel = { track: me.t.id, clip: me.c.id }; drawHeads(); drawClipBar(); refreshSheet(); } raise(picked()); if (navigator.vibrate) navigator.vibrate(12); }
 cv.addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); });
 cv.addEventListener('pointerdown', e => {
-  if (rec || e.button === 2) return; const [x, y] = local(e), touch = e.pointerType === 'touch'; ptrs.set(e.pointerId, [x, y]); try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+  if (e.button === 2) return; const [x, y] = local(e), touch = e.pointerType === 'touch'; if (rec) { if (touch && !ptrs.size) { catchIt(); ptrs.set(e.pointerId, [x, y]); drag = { mode: 'pan', caught: true, only: true, x, y, x0: x, y0: e.clientY }; } return; } /* while recording a finger only moves the tracks up and down */ ptrs.set(e.pointerId, [x, y]); try { cv.setPointerCapture(e.pointerId); } catch (x) {}
   if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; if (drag) { clearTimeout(drag.wait); lower(); } if (drag && drag.undo) { P = JSON.parse(undoS.pop()); } drag = { mode: 'pinch', d: Math.max(20, Math.abs(a[0] - b[0])), pps: view.pps, t: T((a[0] + b[0]) / 2) }; return; }
-  const caught = catchIt(); const k = hit(x, y), c = k.c, mid = e.button === 1; drag = { mode: 'pan', caught, mid, x, y, vx: view.x, ...k }; if (mid) return;
+  const caught = catchIt(); const k = hit(x, y), c = k.c, mid = e.button === 1; drag = { mode: 'pan', caught, mid, x, y, x0: x, y0: e.clientY, vx: view.x, ...k }; if (mid) return;
   if (c && c.id === sel.clip && atEdge(c, x)) drag.mode = atEdge(c, x);
   else if (c && !touch) drag.mode = 'move'; // a mouse can grab any clip straight away
   else if (!c && (!touch || second(x, y))) { drag.mode = 'box'; drag.t0 = T(x); drag.keep = e.ctrlKey || e.shiftKey ? picked() : []; }
@@ -4358,9 +4370,9 @@ function boxMove(x, y) {
 cv.addEventListener('pointermove', e => {
   if (!drag || drag.mode === 'none' || !ptrs.has(e.pointerId)) return; const [x, y] = local(e); ptrs.set(e.pointerId, [x, y]);
   if (drag.mode === 'pinch') { if (ptrs.size < 2) return; P.bars = null; zoom = null; const [a, b] = [...ptrs.values()]; view.pps = clamp(drag.pps * Math.max(20, Math.abs(a[0] - b[0])) / drag.d, 2, 600); view.x = Math.max(0, drag.t - (a[0] + b[0]) / 2 / view.pps); return drawLanes(); }
-  const dx = x - drag.x, box = drag.mode === 'box'; if (!drag.moved && Math.abs(dx) < (box || drag.held ? 4 : drag.fade ? 2 : 7) && Math.abs(y - drag.y) < (box ? 4 : 12)) return; clearTimeout(drag.wait);
+  const dx = x - drag.x, box = drag.mode === 'box'; if (!drag.moved && Math.abs(dx) < (box || drag.held ? 4 : drag.fade ? 2 : 7) && Math.abs(y - drag.y) < (box ? 4 : e.pointerType === 'touch' && drag.mode === 'pan' ? 9 : 12)) return; clearTimeout(drag.wait);
   if (drag.mode === 'fade') { if (!drag.moved) { const k = drag.c, a = X(k.start), z = X(k.start + k.dur); if (Math.abs(fadeX(k, 'fi', a, z) - fadeX(k, 'fo', a, z)) < 7) drag.fade = dx < 0 ? 'fi' : 'fo'; } /* both in one spot: the way it is pulled tells which */ const { c, o, fade: s } = drag, other = s === 'fi' ? o.fo : o.fi; if (!drag.moved) { drag.moved = drag.undo = true; sel = { track: drag.t.id, clip: c.id }; snap(); drawHeads(); drawClipBar(); } c[s] = +clamp(o[s] + (s === 'fi' ? dx : -dx) / view.pps, 0, Math.min(10, Math.max(0, o.dur - other))).toFixed(2); return drawLanes(); }
-  if (drag.mode === 'pan') { if (!drag.moved) { drag.moved = true; coast = 0; if (e.pointerType === 'touch') { drag.x = x; drag.vx = view.x; } } /* from where it is now, so nothing jumps */ swiping(x); view.x = Math.max(0, drag.vx - (x - drag.x) / view.pps); return drawLanes(); }
+  if (drag.mode === 'pan') { if (e.pointerType === 'touch') return panTouch(drag, x, e.clientY); drag.moved = true; coast = 0; swiping(x); view.x = Math.max(0, drag.vx - (x - drag.x) / view.pps); return drawLanes(); }
   if (box) { if (!drag.moved) { drag.moved = true; if (sheetName === 'clip' || sheetName === 'track') sheet(null); clearInterval(drag.tick); const me = drag; me.tick = setInterval(() => drag === me ? boxMove(me.x2, me.y2) : clearInterval(me.tick), 30); } return boxMove(x, y); }
   if (!drag.moved) { if (!picked().includes(drag.c.id)) { sel = { track: drag.t.id, clip: drag.c.id }; drawHeads(); drawClipBar(); refreshSheet(); } if (drag.mode === 'move' && !drag.held) raise(picked()); snap(); drag.moved = drag.undo = true; drag.set = (drag.mode === 'move' ? chosen() : [findClip(drag.c.id)]).map(([t, c]) => ({ c, s: c.start, i: P.tracks.indexOf(t) })); drag.row = P.tracks.indexOf(drag.t); drag.dr = 0; }
   const o = drag.o, c = drag.c, glide = P.snap !== 'off' && !free(e) && !still.matches; for (const { c: k } of drag.set) if (!glide) glides.delete(k.id); else if (!glides.get(k.id)) glides.set(k.id, { s: k.start, e: k.start + k.dur, trim: drag.mode === 'left' });
@@ -4382,7 +4394,7 @@ const endPtr = e => {
     for (const t of P.tracks) { const mine = t.clips.filter(q => all.has(q)); if (!mine.length) continue; t.clips = t.clips.filter(q => !all.has(q)); for (const c of mine) { const u = t.clips.find(q => q.start < c.start + c.dur - 0.03 && q.start + q.dur > c.start + 0.03); if (u) over = over || u.name || t.name; carve(t, c.start, c.start + c.dur); } t.clips.push(...mine); }
     changed(); if (over) toast((all.size > 1 ? 'These clips now cover' : 'This clip now covers') + ' part of ' + over + '.', ['Undo', undo]); return;
   }
-  if (d.moved && d.mode === 'pan' && e.pointerType === 'touch' && e.type === 'pointerup') letGo();
+  if (d.moved && d.mode === 'pan' && e.pointerType === 'touch' && e.type === 'pointerup') { if (d.axis === 'y') letGoY(); else letGo(); }
   if (d.moved || d.caught || e.type === 'pointercancel') return; if (d.held) { lastTap = { t: 0 }; return drawAll(); }
   if (!d.c && e.pointerType === 'touch') tapped = { t: performance.now(), x: d.x, y: d.y };
   if (d.c && (e.ctrlKey || e.metaKey)) { const l = picked(); return setPicked(l.includes(d.c.id) ? l.filter(x => x !== d.c.id) : [...l, d.c.id]); }
