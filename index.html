@@ -346,7 +346,7 @@ input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;ba
 input[type=range]::-webkit-slider-thumb{width:16px;height:22px;margin-top:-8px;border-radius:5px;border:1px solid var(--rim);background:linear-gradient(90deg,transparent calc(50% - 1px),var(--mark) 0 calc(50% + 1px),transparent 0),var(--cap);box-shadow:0 2px 6px rgb(0 0 0/calc(.7*var(--sk)))}
 input[type=range]:active::-webkit-slider-thumb,input[type=range]:focus-visible::-webkit-slider-thumb{border-color:var(--tc,var(--accent));background:linear-gradient(90deg,transparent calc(50% - 1px),var(--tc,var(--accent)) 0 calc(50% + 1px),transparent 0),var(--cap)}
 input[type=range]:focus-visible{outline:0}@media (hover:hover){input[type=range]:hover::-webkit-slider-thumb{border-color:var(--rim2)}}
-.hv::-webkit-slider-runnable-track{height:4px!important}.hv::-webkit-slider-thumb{width:12px!important;height:18px!important;margin-top:-7px!important;border-radius:4px!important}@media (pointer:coarse){.hv::-webkit-slider-thumb{width:16px!important;height:22px!important;margin-top:-9px!important}}
+.hv::-webkit-slider-runnable-track{height:4px!important}.hv::-webkit-slider-thumb{width:11px!important;height:12px!important;margin-top:-4px!important;border-radius:4px!important}@media (pointer:coarse){.hv::-webkit-slider-thumb{width:15px!important;height:14px!important;margin-top:-5px!important}}
 .db0,.mid0{background:linear-gradient(var(--rim2),var(--rim2)) no-repeat calc((100% - 16px)*var(--z,.5) + 7px) calc(50% + 10px)/2px 4px!important}.hv.db0{background-position:calc((100% - 12px)*var(--z,.5) + 5px) calc(50% + 8px)!important;background-size:2px 3px!important}
 .kn{left:7px;width:30px;height:24px;margin-bottom:-1px;border-radius:6px;border:1px solid var(--rim);background:var(--cap);box-shadow:0 4px 10px rgb(0 0 0/calc(.75*var(--sk)))}.kn:after{left:3px;right:3px;top:10px;height:2px;border-radius:1px;background:var(--mark)}.fad:active .kn,.fad:focus-visible .kn{border-color:var(--c,var(--accent))}.fad:active .kn:after,.fad:focus-visible .kn:after{background:var(--c,var(--accent))}
 .fad:focus-visible{outline:0}@media (hover:hover){.fad:hover .kn{border-color:var(--rim2)}}
@@ -1278,7 +1278,7 @@ onmessage = e => {
   const p = m.flush(); if (p.length) out.push(new Uint8Array(p)); postMessage({ out }, out.map(x => x.buffer));
 };
 </script>
-<script>const VERSION = '0.30.0';
+<script>const VERSION = '0.30.1';
 /* Themes. A theme is a set of colours, given to the styles as --names and to the drawings as TH.
    g0..g5 = surfaces from the timeline up; accent = what is selected or being set; teal = sound (playing, meters);
    on... = text on that colour; cap1, cap2, rim, mark = the knobs and faders; tapes = the first row of track colours.
