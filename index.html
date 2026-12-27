@@ -560,6 +560,11 @@ body.chat .pop,body.chat .mbox{z-index:60}
 .vlc{display:block;width:100%;height:188px;border-radius:12px;touch-action:none;cursor:crosshair;margin:4px 0 8px}.vlb{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:40px}.vls{font-weight:600;font-variant-numeric:tabular-nums}.vlb .btn:disabled{opacity:.35}
 #clipBar:not(.tk) .kTakes{display:none}
 .desk #sheet:is([data-name=takes],[data-name=vline]){width:min(620px,calc(100vw - 40px))}
+/* backup and storage, tips */
+.keep{display:flex;align-items:center;gap:14px;width:100%;margin:22px 0 8px;padding:14px 16px;border-radius:16px;background:var(--g1);box-shadow:inset 0 0 0 1px var(--line);text-align:left}.keep span{flex:1;min-width:0}.keep b{display:block;font-weight:600}.keep small{color:var(--dim)}.keep svg{color:var(--dim);flex:none}.keep.due{box-shadow:inset 0 0 0 1.5px var(--accent)}.keep.due svg:first-child{color:var(--act)}@media (hover:hover){.keep:hover{background:var(--g2)}}
+.stt{display:flex;align-items:baseline;gap:9px;margin:18px 0 12px}.stt b{font:800 22px Manrope,sans-serif}.stt span{color:var(--dim)}.str{position:relative;display:flex;justify-content:space-between;gap:12px;padding:8px 0 14px}.str span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.str em{font-style:normal;color:var(--dim);font-variant-numeric:tabular-nums;flex:none}.str i{position:absolute;left:0;right:0;bottom:4px;height:4px;border-radius:2px;background:linear-gradient(var(--accent),var(--accent)) 0/var(--w) 100% no-repeat var(--g3)}
+.tip{position:fixed;z-index:70;max-width:min(290px,calc(100vw - 20px));background:var(--text);color:var(--g0);border-radius:15px;padding:12px 14px 8px;font-size:14px;line-height:1.42;box-shadow:0 10px 30px rgb(0 0 0/calc(.5*var(--sk)));animation:tipIn .3s cubic-bezier(.25,1.4,.45,1)}.tip:before{content:"";position:absolute;left:var(--a);top:-6px;width:13px;height:13px;margin-left:-6px;background:inherit;border-radius:3px;rotate:45deg}.tip.up:before{top:auto;bottom:-6px}.tip span{display:block}.tip button{display:block;margin:2px -6px 0 auto;height:38px;padding:0 8px;color:inherit;font-weight:700}@keyframes tipIn{from{opacity:0;scale:.86}}
+.ml button>span>small{display:block;margin-top:1px;color:var(--dim);font-weight:400}
 </style></head><body class="home">
 <div id="splash"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="capG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap1)"/><stop offset="1" style="stop-color:var(--cap2)"/></linearGradient><linearGradient id="capR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--rim2)"/><stop offset=".5" style="stop-color:var(--rim)"/><stop offset="1" style="stop-color:var(--edge)"/></linearGradient><linearGradient id="capC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap2)"/><stop offset="1" style="stop-color:var(--cap1)"/></linearGradient></defs></svg>
@@ -1246,7 +1251,7 @@ if (typeof self !== 'undefined' && typeof document === 'undefined') { let held =
   } catch (x) { self.postMessage({ job, error: x.message }); }
 }; }
 </script>
-<script>const VERSION = '0.27.0';
+<script>const VERSION = '0.28.0';
 /* Themes. A theme is a set of colours, given to the styles as --names and to the drawings as TH.
    g0..g5 = surfaces from the timeline up; accent = what is selected or being set; teal = sound (playing, meters);
    on... = text on that colour; cap1, cap2, rim, mark = the knobs and faders; tapes = the first row of track colours.
@@ -1285,6 +1290,7 @@ const ICON = {
   reset: '<path d="M3 12a9 9 0 1 0 9-9 9.750 9.750 0 0 0-6.740 2.740L3 8M3 3v5h5"/>',
   left: '<path d="m15 18-6-6 6-6"/>', right: '<path d="m9 18 6-6-6-6"/>', wide: '<path d="m9 18 6-6-6-6"/>', up: '<path d="m18 15-6-6-6 6"/>', down: '<path d="m6 9 6 6 6-6"/>', down3: '<path d="m6 9 6 6 6-6"/>',
   cSplit: '<path d="M12 2v20M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3"/>',
+  plane: '<path d="M20.500 3.500 10 14M20.500 3.500 14 20.500 10 14 3.500 10z"/>', safe: '<path d="M12 3 4.500 6v5.500c0 4.600 3.100 8.100 7.500 9.500 4.400-1.400 7.500-4.900 7.500-9.500V6z"/><path d="m8.800 12 2.300 2.300 4.200-4.400"/>', go2: '<path d="m9 5 7 7-7 7"/>',
   cTakes: '<path d="M3 6h18M3 12h7M14 12h7M3 18h12"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="18" r="1.6"/>',
   cCopy: '<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"/>',
   cEdit: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.320a2 2 0 0 0 .83-.497zM15 5l4 4"/>',
@@ -2652,7 +2658,7 @@ let library = [];
 const LOGO = `<img class="logo" src="${LOGO_SRC}" alt="">`;
 const ago = t => { const s = (Date.now() - t) / 1000, n = (v, u) => v + ' ' + u + (v === 1 ? '' : 's') + ' ago'; return s < 90 ? 'Just now' : s < 3600 ? n(Math.round(s / 60), 'minute') : s < 86400 ? n(Math.round(s / 3600), 'hour') : s < 86400 * 7 ? n(Math.round(s / 86400), 'day') : new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }); };
 const clock = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
-const size = b => b > 1e9 ? (b / 1e9).toFixed(1) + ' GB' : b > 1e6 ? Math.round(b / 1e6) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB';
+const size = b => b > 1e9 ? (b / 1e9).toFixed(1) + ' GB' : b > 1e7 ? Math.round(b / 1e6) + ' MB' : b > 1e6 ? (b / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB';
 const blank = p => p && !p.tracks.some(t => t.clips.length) && p.tracks.length < 2 && !p.cover;
 
 // Every song gets its own picture: an uploaded one, or a pattern drawn from its id and track colours
@@ -2706,9 +2712,9 @@ async function home(on, quiet) {
     fresh ? [h('h1', {}, 'What are you making today?'), h('div', { class: 'starts' },
         act('mic', 'Record something', 'Opens an empty song, ready to record', () => top ? openSong(top) : create('My first song'), true),
         act('folder', 'Start from a beat', 'Pick an audio file to sing or play over', async () => { $('#file').click(); /* first: Safari only opens the picker straight from the press */ top ? await openSong(top) : await create('My first song'); }),
-        act('file', 'Open a song file', 'Bring in a .saitracks file from another device', () => $('#proj').click()))]
+        act('file', 'Open a song file', 'Bring in a song or a backup from another device', () => $('#proj').click()))]
       : [h('div', { class: 'lastw song', 'data-id': top.id }, h('button', { class: 'last open', onclick: () => openSong(top) }, cover(top, 'big'), h('span', {}, h('small', {}, 'Continue'), h('b', {}, top.name), h('em', {}, ago(top.used) + ', ' + top.tracks.length + (top.tracks.length === 1 ? ' track' : ' tracks'))), h('i', {}, ico('play'))), h('button', { class: 'ic more', 'aria-label': 'Options for ' + top.name, onclick: e => songMenu(e.currentTarget, top) }, ico('dots'))),
-        library.length > 1 ? h('div', { class: 'lh' }, h('h2', {}, library.length === 2 ? '1 more song' : library.length - 1 + ' more songs'), library.length > 7 ? find : null) : null, list]));
+        library.length > 1 ? h('div', { class: 'lh' }, h('h2', {}, library.length === 2 ? '1 more song' : library.length - 1 + ' more songs'), library.length > 7 ? find : null) : null, list, keepRow(library)]));
   soBadge(); $('#home').scrollTop = quiet ? y : 0;
 }
 async function openSong(p) { // the dashboard moves toward you from the song that was pressed, and the song's tracks run in behind it
@@ -2728,7 +2734,7 @@ async function removeSong(p) {
 async function copySong(p) { if (p.id === P.id) await save(true); const c = clone(p.id === P.id ? P : p); c.id = uid(); c.name = p.name.slice(0, 34) + ' copy'; c.made = c.used = Date.now(); await DB.put('projects', c); home(true, true); }
 const renameSong = p => ask('Rename song', p.name, async n => { sheet(null); await edit(p, x => { x.name = n; }); });
 function songMenu(at, p) {
-  pop(at, [['edit', 'Rename', () => renameSong(p)], ['image', p.cover ? 'Change picture' : 'Add a picture', () => pickCover(p)], p.cover ? ['reset', 'Use the drawn picture', () => edit(p, x => { delete x.cover; })] : null, ['cCopy', 'Duplicate', () => copySong(p)], N ? null : ['file', 'Save as a file', () => saveSongFile(p)],
+  pop(at, [['edit', 'Rename', () => renameSong(p)], ['image', p.cover ? 'Change picture' : 'Add a picture', () => pickCover(p)], p.cover ? ['reset', 'Use the drawn picture', () => edit(p, x => { delete x.cover; })] : null, ['cCopy', 'Duplicate', () => copySong(p)], N ? null : ['plane', 'Send to a friend', () => sendSong(p)], N ? null : ['file', 'Save as a file', () => saveSongFile(p)],
     ['cDelete', 'Delete', () => ask('Delete ' + p.name + '?', null, () => { sheet(null); removeSong(p); }, 'Delete song', 'This removes the song and its recordings from this device. It can\u2019t be undone.'), 'bad']]);
 }
 function pop(at, items) {
@@ -2746,21 +2752,21 @@ async function songBlob(p) {
   return new Blob(['SAITRK1\n', len, head2, ...body], { type: 'application/octet-stream' });
 }
 async function saveSongFile(p = P) {
-  try { veil('Saving ' + p.name); if (p.id === P.id) await save(true); const b = await songBlob(p.id === P.id ? P : p), a = h('a', { href: URL.createObjectURL(b), download: safe(p.name) + '.saitracks' }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); SHEETS.o.file = { name: safe(p.name) + '.saitracks', size: b.size }; if (atHome()) toast('Saved ' + safe(p.name) + '.saitracks to your downloads.'); }
+  try { veil('Saving ' + p.name); if (p.id === P.id) await save(true); const b = await songBlob(p.id === P.id ? P : p); veil(null); const r = await giveFile(b, safe(p.name) + '.saitracks', p.name + ' is ready', 'Pick Save to Files to keep it.'); if (!r) return; SHEETS.o.file = { name: safe(p.name) + '.saitracks', size: b.size, r }; if (atHome() && r === 'saved') toast('Saved ' + safe(p.name) + '.saitracks to your downloads.'); }
   catch (e) { toast('The song file could not be saved: ' + e.message); } finally { veil(null); if (!atHome()) refreshSheet(); }
 }
 async function readSongFile(f) {
   const bad = () => new Error('This isn\u2019t a SaiTracks song file, or it is damaged.');
   if (await f.slice(0, 8).text() !== 'SAITRK1\n') throw bad(); const n = new DataView(await f.slice(8, 12).arrayBuffer()).getUint32(0, true); let d; try { d = JSON.parse(await f.slice(12, 12 + n).text()); } catch (e) { throw bad(); }
   let at = 12 + n; const ids = {}; if (at + d.takes.reduce((s, t) => s + t.sizes.reduce((a, b) => a + b, 0), 0) !== f.size) throw bad();
-  for (const t of d.takes) { const parts = []; for (const s of t.sizes) { parts.push(f.slice(at, at + s)); at += s; } const id = ids[t.id] = uid(); await DB.put('takes', t.kind === 'file' ? { id, kind: 'file', name: t.name, blob: new Blob([await parts[0].arrayBuffer()], { type: t.type }), made: Date.now() } : { id, kind: 'f32', ch: await Promise.all(parts.map(x => x.arrayBuffer())), made: Date.now() }); }
+  for (const t of d.takes) { const parts = []; for (const s of t.sizes) { parts.push(f.slice(at, at + s)); at += s; } const id = ids[t.id] = d.project.org ? t.id : uid(); /* a song sent to a friend keeps its recordings' names, so its versions can be compared */ if (d.project.org && await DB.get('takes', id)) continue; await DB.put('takes', t.kind === 'file' ? { id, kind: 'file', name: t.name, blob: new Blob([await parts[0].arrayBuffer()], { type: t.type }), made: Date.now() } : { id, kind: 'f32', ch: await Promise.all(parts.map(x => x.arrayBuffer())), made: Date.now() }); }
   const p = d.project; p.id = uid(); p.used = Date.now(); p.tracks.forEach(t => t.clips.forEach(c => { c.take = ids[c.take] || c.take; if (c.tk) c.tk.forEach(k => { k.take = ids[k.take] || k.take; }); })); return p;
 }
 async function openSongFile(f) {
   try { veil('Opening ' + f.name); const p = await readSongFile(f); await DB.put('projects', clone(p)); await openProject(p); home(false); drawAll(); refreshSheet(); toast(p.name + ' is ready.'); }
   catch (e) { veil(null); toast(e.name === 'QuotaExceededError' ? 'There isn\u2019t enough space on this device for that song.' : e.message); }
 }
-$('#proj').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) guard(() => openSongFile(f)); };
+$('#proj').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) guard(() => openAny(f)); };
 
 /* ---------- menu, top left ---------- */
 $('#scrim').onclick = () => sheet(null);
@@ -2768,8 +2774,8 @@ function menuSheet() {
   const it = (i, t, f, s) => h('button', { onclick: f }, ico(i), h('span', {}, t, s ? h('small', {}, s) : null));
   return [h('div', { class: 'mh' }, h('button', { class: 'mc', 'aria-label': 'Change the picture', onclick: () => pickCover(P) }, cover(P), h('i', {}, ico('image'))), h('button', { class: 'mn', 'aria-label': 'Rename song', onclick: () => renameSong(P) }, h('b', {}, P.name), h('small', {}, 'Rename')), h('button', { class: 'ic', 'aria-label': 'Close', onclick: () => sheet(null) }, ico('x'))),
     h('div', { class: 'ml' }, it('list', 'All songs', goHome), it('chat', 'Chat', () => { sheet(null); chatOpen(true); }, SO.unread ? SO.unread + ' new' : soIn() ? '' : 'With everyone on SaiDeck'), it('plus', 'New song', () => rec || newSong()), N ? null : it('folder', 'Open a song file', () => { sheet(null); $('#proj').click(); }), h('hr'),
-      it('down2', 'Save and export', () => { SHEETS.o.done = null; SHEETS.o.tab = 'audio'; sheet('export'); }), N ? null : it('file', 'Save as a song file', () => { SHEETS.o.tab = 'file'; sheet('export'); }), it('wave', 'Import audio', () => { sheet(null); $('#file').click(); }), h('hr'),
-      it('song', 'Tempo and song settings', () => sheet('song')), it('edit2', 'Lyrics and notes', () => sheet('notes')), it('grid', 'Background and grid', () => sheet('view')), it('theme', HAND ? 'Theme and size' : 'Theme', () => sheet('theme')), isDesk ? it('keys', 'Keyboard shortcuts', () => sheet('keys')) : null),
+      it('down2', 'Save and export', () => { SHEETS.o.done = null; SHEETS.o.tab = 'audio'; sheet('export'); }), N ? null : it('plane', 'Send to a friend', () => { sheet(null); sendSong(); }), N ? null : it('file', 'Save as a song file', () => { SHEETS.o.tab = 'file'; sheet('export'); }), N ? null : it('safe', 'Backup and storage', () => rec || sheet('storage'), backupDue(library.length ? library : [P]) ? 'It\u2019s time for a backup' : ''), it('wave', 'Import audio', () => { sheet(null); $('#file').click(); }), h('hr'),
+      it('song', 'Tempo and song settings', () => sheet('song')), it('edit2', 'Lyrics and notes', () => sheet('notes')), it('grid', 'Background and grid', () => sheet('view')), it('theme', HAND ? 'Theme and size' : 'Theme', () => sheet('theme')), isDesk ? it('keys', 'Keyboard shortcuts', () => sheet('keys')) : null, it('spark', 'Show the tips again', () => { store.set('tips', []); sheet(null); tipsOn = true; setTimeout(() => tipTick(true), 500); })),
     h('p', { class: 'note' }, 'Songs save by themselves every 15 minutes, or whenever you press Save.'), h('p', { class: 'note', onclick: () => toast(screenNote()) }, 'SaiTracks ' + VERSION)];
 }
 
@@ -2778,7 +2784,7 @@ function exportSheet() {
   const o = SHEETS.o, can = P.tracks.filter(t => t.clips.length), seg = (items, k, l) => h('div', { class: 'seg', role: 'radiogroup', 'aria-label': l }, items.map(([v, n, off]) => h('button', { class: o[k] === v ? 'on' : '', role: 'radio', 'aria-checked': String(o[k] === v), disabled: off, onclick: () => { o[k] = v; o.done = null; refreshSheet(); } }, n)));
   const tabs = N ? null : seg([['audio', 'Audio (WAV)'], ['file', 'Song file']], 'tab', 'What to save');
   if (o.tab === 'file' && !N) return [title('Save and export'), tabs, h('div', { class: 'filecard' }, cover(P), h('span', {}, h('b', {}, safe(P.name) + '.saitracks'), h('small', {}, 'All tracks, clips, effects and recordings'))), h('p', { class: 'note' }, 'Use it as a backup, or to carry on in SaiTracks on another computer. Other music apps can\u2019t open it: export WAV for those.'),
-    o.file ? h('div', { class: 'okline' }, ico('check'), h('span', {}, 'Saved to your downloads', h('small', {}, o.file.name + ', ' + size(o.file.size)))) : null, h('div', { class: 'go' }, h('button', { class: 'btn', onclick: () => saveSongFile() }, 'Save song file'))];
+    o.file ? h('div', { class: 'okline' }, ico('check'), h('span', {}, o.file.r === 'shared' ? 'Done' : 'Saved to your downloads', h('small', {}, o.file.name + ', ' + size(o.file.size)))) : null, h('div', { class: 'go' }, h('button', { class: 'btn', onclick: () => saveSongFile() }, 'Save song file'), btn('Send to a friend', () => sendSong(), 'q'))];
   if (!can.length) return [title('Save and export'), tabs, h('p', { class: 'note' }, 'There is no audio yet. Record or import something first.')];
   if (!P.loop.on && o.range === 'loop') o.range = 'all'; const L = P.loop, stems = o.what === 'tracks', buses = stems && o.sound === 'fx' ? P.buses.filter(b => members(b).some(t => t.clips.length)) : [];
   const picked = stems ? can.filter(t => !o.skip.has(t.id)).length + buses.filter(b => o.bus.has(b.id)).length : 1, secs = o.range === 'loop' ? L.b - L.a : clipsEnd(P.tracks);
@@ -3194,6 +3200,102 @@ const EDITORS = {
   }
 };
 
+/* Keeping songs safe and passing them on: one file with everything in it, what uses the space, and songs that travel to a friend and back.
+   A backup is "SAITRK2\n", the length of the description, the description {projects, takes, presets}, then the audio. A song file (home.js) is
+   the same with one project and version 1. */
+const readHead = async f => { const m = await f.slice(0, 8).text(); if (m !== 'SAITRK1\n' && m !== 'SAITRK2\n') return null; const n = new DataView(await f.slice(8, 12).arrayBuffer()).getUint32(0, true); let d; try { d = JSON.parse(await f.slice(12, 12 + n).text()); } catch (e) { return null; } return Array.isArray(d.takes) && 12 + n + d.takes.reduce((s, t) => s + t.sizes.reduce((a, b) => a + b, 0), 0) === f.size ? { d, at: 12 + n, all: m === 'SAITRK2\n' } : null; };
+const songTakes = p => [...new Set(p.tracks.flatMap(t => t.clips.flatMap(takeIds)))], bytesOf = t => t.kind === 'file' ? t.blob.size : t.ch.reduce((n, c) => n + c.byteLength, 0);
+const bigScreen = () => matchMedia('(pointer:fine)').matches;
+// Hands a finished file to the phone's share menu (Files, AirDrop, chats), or to the downloads where there is none. true once it is out.
+async function giveFile(blob, name, title, why) {
+  const f = new File([blob], name, { type: 'application/octet-stream' }), can = !bigScreen() && navigator.canShare && (() => { try { return navigator.canShare({ files: [f] }); } catch (e) { return false; } })();
+  if (!can) { const a = h('a', { href: URL.createObjectURL(blob), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); return 'saved'; }
+  return new Promise(done => dialog(title, size(blob.size) + '. ' + why, [['Send or save', () => navigator.share({ files: [f] }).then(() => done('shared'), e => { if (e.name !== 'AbortError') toast('The share menu did not open: ' + e.message); done(''); })], ['Not now', () => done(''), 'q']])); // a phone only opens its share menu straight from a press
+}
+/* ----- backup ----- */
+async function backupBlob(list) {
+  const ids = [...new Set(list.flatMap(songTakes))], info = [], body = [];
+  for (let i = 0; i < ids.length; i++) { veil('Packing your songs', i / ids.length); const t = await DB.get('takes', ids[i]); if (!t) continue; const parts = (t.kind === 'file' ? [t.blob] : t.ch).map(x => x instanceof Blob ? x : new Blob([x])); /* a blob right away, so only one recording is held in memory */ info.push({ id: t.id, kind: t.kind, name: t.name, type: t.kind === 'file' ? t.blob.type : '', sizes: parts.map(x => x.size) }); body.push(...parts); }
+  const head = new TextEncoder().encode(JSON.stringify({ v: 2, made: Date.now(), projects: list, takes: info, presets: myPresets() })), len = new Uint8Array(4); new DataView(len.buffer).setUint32(0, head.length, true); return new Blob(['SAITRK2\n', len, head, ...body], { type: 'application/octet-stream' });
+}
+async function backup() {
+  if (busy || rec) return; try {
+    if (unsaved) await save(true); const l = (await DB.all('projects')).filter(p => !blank(p)); if (!l.length) return toast('There is nothing to back up yet.'); const b = await backupBlob(l); veil(null); const d = new Date(), n = 'SaiTracks backup ' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + '.saitracks';
+    const r = await giveFile(b, n, 'Your backup is ready', 'Pick Save to Files, or send it somewhere that isn\u2019t this phone.'); if (!r) return; store.set('backup', Date.now()); toast(r === 'saved' ? n + ' is in your downloads.' : 'Backed up ' + l.length + (l.length === 1 ? ' song.' : ' songs.')); if (atHome()) home(true, true); refreshSheet();
+  } catch (e) { toast('The backup could not be made: ' + e.message); log('backup ' + e.message); } finally { veil(null); }
+}
+async function restoreAll(f, { d, at }) {
+  const go = async () => {
+    let back = 0, same = 0; try {
+      const here = new Map((await DB.all('projects')).map(p => [p.id, p])), want = []; for (const p of d.projects) { const q = here.get(p.id), key = p.id + ':' + p.used; if ((q && !blank(q) && q.used >= p.used) || [...here.values()].some(x => x.from === key)) { same++; continue; } if (q && !blank(q)) { p.from = key; p.id = uid(); p.name = p.name.slice(0, 31) + ' (backup)'; } want.push(p); }
+      const need = new Set(want.flatMap(songTakes)), have = new Set(await DB.run('takes', 'readonly', o => o.getAllKeys())); let i = 0;
+      for (const t of d.takes) { veil('Bringing your songs back', i++ / d.takes.length); const parts = t.sizes.map(s => { const x = f.slice(at, at + s); at += s; return x; }); if (!need.has(t.id) || have.has(t.id)) continue; await DB.put('takes', await takeFrom(t, parts, t.id)); }
+      for (const p of want) { await DB.put('projects', p); back++; } const mine = myPresets(); store.set('presets', [...mine, ...(d.presets || []).filter(p => !mine.some(q => q[0] === p[0]))]);
+      if (P && blank(P) && !want.some(p => p.id === P.id) && want.length) { const old = P.id; unsaved = false; dropDraft(); await openProject(want.sort((a, b) => b.used - a.used)[0]); await DB.del('projects', old); } else if (want.some(p => p.id === P.id)) await openProject(want.find(p => p.id === P.id)); veil(null); sheet(null); await home(true); toast((back ? back + (back === 1 ? ' song is' : ' songs are') + ' back.' : 'Nothing was missing.') + (same ? ' ' + same + (same === 1 ? ' was' : ' were') + ' already here.' : ''));
+    } catch (e) { veil(null); toast(e.name === 'QuotaExceededError' ? 'There isn\u2019t enough space on this device. ' + back + ' songs came back.' : 'The backup could not be opened: ' + e.message); log('restore ' + e.message); home(true, true); }
+  };
+  dialog('Bring this backup back?', d.projects.length + (d.projects.length === 1 ? ' song' : ' songs') + ' from ' + new Date(d.made).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) + '. Songs that are already here stay as they are.', [['Bring them back', go], ['Cancel', null, 'q']]);
+}
+const takeFrom = async (t, parts, id) => t.kind === 'file' ? { id, kind: 'file', name: t.name, blob: new Blob([await parts[0].arrayBuffer()], { type: t.type }), made: Date.now() } : { id, kind: 'f32', ch: await Promise.all(parts.map(x => x.arrayBuffer())), made: Date.now() };
+const lastBackup = () => +store.get('backup', 0), backupDue = l => { const b = lastBackup(), w = l.filter(p => p && !blank(p) && p.used > b + 60000); return !!w.length && Date.now() - (b || Math.min(...w.map(p => p.made || p.used))) > (b ? 7 : 2) * 86400000; };
+const keepRow = l => { const b = lastBackup(), due = backupDue(l); return h('button', { class: cls('keep', due && 'due'), onclick: () => sheet('storage') }, ico('safe'), h('span', {}, h('b', {}, 'Backup and storage'), h('small', {}, b ? 'Backed up ' + ago(b).toLowerCase() : 'Your songs are only on this device')), ico('go2')); };
+/* ----- what uses the space ----- */
+const takeSize = new Map();
+async function weigh() { // one recording at a time, only the ones not weighed yet
+  const ids = await DB.run('takes', 'readonly', o => o.getAllKeys()); for (const id of [...takeSize.keys()]) if (!ids.includes(id)) takeSize.delete(id); for (const id of ids) if (!takeSize.has(id)) { const t = await DB.get('takes', id); if (t && (t.blob || t.ch)) takeSize.set(id, bytesOf(t)); }
+  const l = (await DB.all('projects')).map(p => (P && p.id === P.id ? P : p)), sum = a => a.reduce((n, id) => n + (takeSize.get(id) || 0), 0), spare = p => { const q = clone(p); tidyTakes(q); const left = new Set(songTakes(q)); return songTakes(p).filter(id => !left.has(id)); };
+  const est = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate().catch(() => null) : null; return { songs: l.filter(p => !blank(p)).map(p => ({ p, n: sum(songTakes(p)) })).sort((a, b) => b.n - a.n), all: sum([...new Set(l.flatMap(songTakes))]), spare: sum([...new Set(l.flatMap(spare))]), free: est && est.quota ? Math.max(0, est.quota - est.usage) : null };
+}
+function tidyTakes(p) { let n = 0; for (const t of p.tracks) for (const c of t.clips) for (let j = (c.tk || []).length - 1; j >= 0 && c.tk; j--) if (dropTake(t, c, j)) n++; return n; }
+async function tidyAll() {
+  try { veil('Cleaning up'); if (unsaved) await save(true); for (const p of await DB.all('projects')) { const q = P && p.id === P.id ? P : p; if (tidyTakes(q)) await DB.put('projects', clone(q)); } undoS = []; redoS = []; await sweep(); veil(null); drawAll(); toast('Unused takes are gone.'); if (sheetName === 'storage') refreshSheet(); } catch (e) { veil(null); toast('That did not work: ' + e.message); }
+}
+let lowSaid = false; async function checkSpace() { if (lowSaid || !navigator.storage || !navigator.storage.estimate) return; const e = await navigator.storage.estimate().catch(() => null); if (e && e.quota && e.quota - e.usage < 250e6) { lowSaid = true; toast('Space is running low: ' + size(Math.max(0, e.quota - e.usage)) + ' left for songs.', ['See what uses it', () => sheet('storage')], 9000); } }
+function storageSheet() {
+  const box = h('div', { class: 'stl' }, h('p', { class: 'note' }, 'Adding it up')), b = lastBackup(), go = btn('Back up everything', backup);
+  weigh().then(w => { if (!box.isConnected) return; go.textContent = w.all ? 'Back up everything, ' + size(w.all) : 'Back up everything'; const top = Math.max(1, ...w.songs.map(s => s.n));
+    box.replaceChildren(h('div', { class: 'stt' }, h('b', {}, size(w.all)), h('span', {}, 'used by your songs' + (w.free != null ? ', ' + size(w.free) + ' free' : ''))), ...w.songs.map(s => h('div', { class: 'str' }, h('span', {}, s.p.name), h('em', {}, size(s.n)), h('i', { css: '--w:' + (s.n / top * 100).toFixed(1) + '%' }))), w.spare > 0 ? h('div', { class: 'acts' }, btn('Delete unused takes, frees ' + size(w.spare), () => dialog('Delete unused takes?', 'Only takes that no song plays are removed, in all your songs. This can\u2019t be undone.', [['Delete them', tidyAll, 'bad'], ['Cancel', null, 'q']]), 'q')) : ''); }).catch(e => { box.replaceChildren(h('p', { class: 'note' }, 'The sizes could not be read: ' + e.message)); });
+  return [title('Backup and storage'), h('p', { class: 'note' }, b ? 'Last backup: ' + ago(b).toLowerCase() + '.' : 'No backup yet.', ' Your songs live only on this device. A backup puts them all in one file that you can keep somewhere else.'), h('div', { class: 'acts' }, go, btn('Bring a backup back', () => $('#proj').click(), 'q')), box];
+}
+/* ----- a song to a friend and back. `org` stays with a song wherever it goes, so its versions recognise each other ----- */
+async function sendSong(p = P) {
+  try { veil('Packing ' + p.name); if (p.id === P.id) await save(true); const q = p.id === P.id ? P : p, b = await songBlob({ ...q, org: q.org || q.id }), name = safe(p.name) + '.saitracks'; veil(null); const r = await giveFile(b, name, p.name + ' is ready', 'Your friend opens it in SaiTracks with Open file, adds a part, and sends it back the same way.'); if (r) { SHEETS.o.file = { name, size: b.size, r }; if (!atHome()) refreshSheet(); toast(r === 'saved' ? name + ' is in your downloads.' : 'Sent.'); } }
+  catch (e) { toast('The song could not be packed: ' + e.message); log('send ' + e.message); } finally { veil(null); }
+}
+// what a returned version has that this song doesn't: new tracks, and tracks with recordings that are new
+const newIn = (mine, theirs) => { const have = new Set(songTakes(mine)); return theirs.tracks.filter(t => t.clips.some(c => !have.has(c.take))); };
+async function mergeSong(f, head, mine) {
+  try {
+    if (!P || P.id !== mine.id) await openProject(mine); const add = newIn(P, head.d.project), need = new Set(add.flatMap(t => t.clips.flatMap(takeIds))), have = new Set(songTakes(P)); let at = head.at;
+    for (const t of head.d.takes) { const parts = t.sizes.map(s => { const x = f.slice(at, at + s); at += s; return x; }); if (!need.has(t.id) || have.has(t.id)) continue; veil('Adding the new parts'); if (!await DB.get('takes', t.id)) await DB.put('takes', await takeFrom(t, parts, t.id)); await loadTake(t.id); }
+    snap(); const ids = []; for (const t of add) { const n = clone(t), old = P.tracks.find(x => x.id === t.id); if (old) { n.id = uid(); n.name = t.name.slice(0, 17) + ' new'; n.clips = n.clips.filter(c => !have.has(c.take)); n.clips.forEach(c => { c.id = uid(); }); } n.solo = false; if (n.bus && !P.buses.some(b => b.id === n.bus)) n.bus = null; P.tracks.push(n); ids.push(n.id); }
+    retint(P); sel = { track: ids[0], clip: null }; syncGraphs(); veil(null); home(false); changed(); drawAll(); refreshSheet(); requestAnimationFrame(showSel); toast(add.length + (add.length === 1 ? ' new track was' : ' new tracks were') + ' added to ' + P.name + '.', ['Undo', undo]);
+  } catch (e) { veil(null); toast('The new parts could not be added: ' + e.message); log('merge ' + e.message); }
+}
+async function openAny(f) {
+  const x = await readHead(f).catch(() => null); if (x && x.all) return restoreAll(f, x); if (!x) return openSongFile(f);
+  const o = x.d.project.org, list = o ? await DB.all('projects') : [], mine = o && (list.find(p => p.id === o) || list.find(p => p.org === o)), own = mine && P && P.id === mine.id ? P : mine, add = own ? newIn(own, x.d.project) : []; if (!add.length) return openSongFile(f);
+  dialog(own.name + ' came back', 'It has ' + (add.length === 1 ? 'a new part: ' : add.length + ' new parts: ') + add.slice(0, 3).map(t => t.name).join(', ') + (add.length > 3 ? ' and more' : '') + '.', [['Add to my song', () => mergeSong(f, x, own)], ['Open as its own song', () => openSongFile(f), 'q'], ['Cancel', null, 'q']]);
+}
+/* ----- tips: one small bubble at a time, each only once, when nothing else is going on ----- */
+let tipsOn = !navigator.webdriver, tipAt = 0, tipBox = null; const tipSeen = () => store.get('tips', []);
+const TIPS = [
+  ['clip', () => { const t = P.tracks.find(t => t.clips.some(c => X(c.start + c.dur) > 60 && X(c.start) < laneW - 60)), i = P.tracks.indexOf(t); if (!t || picked().length) return null; const c = t.clips.find(c => X(c.start + c.dur) > 60 && X(c.start) < laneW - 60), r = cv.getBoundingClientRect(), x = (Math.max(0, X(c.start)) + Math.min(laneW, X(c.start + c.dur))) / 2; return { left: r.left + x, right: r.left + x, top: r.top + i * HEAD_H + 8, bottom: r.top + (i + 1) * HEAD_H - 4 }; }, () => bigScreen() ? 'Click a clip to split, copy or edit it. Drag it to move it.' : 'Tap a clip to split, copy or edit it. Hold it to move it. Pinch to zoom.'],
+  ['wide', () => isDesk || opened ? null : $('#bWide'), () => 'Volume, mute, solo and effects for each track are in here.'],
+  ['song', () => clipsEnd(P.tracks) > 8 ? isDesk ? $('#clock') : $('#vSong') : null, () => 'SaiTracks can find the tempo and key of your beat. It\u2019s in here.'],
+  ['takes', () => P.tracks.some(t => t.clips.some(c => (takes.get(c.take) || {}).recorded)) ? $('#bRec') : null, () => 'Record over the same part again and every take is kept, so you can pick the best bits.'],
+  ['fx', () => sel.track && track() && track().clips.length && !track().fx.length ? $('#bFx') : null, () => 'Add effects to the selected track, or start from a ready preset.'],
+  ['chat', () => soIn() ? null : isDesk ? $('#bChat') : $('#bSongs'), () => isDesk ? 'Chat with everyone on SaiDeck, with the same account.' : 'Chat, export, themes and all your songs are in this menu.'],
+];
+function tipClose() { if (!tipBox) return; const e = tipBox; tipBox = null; bye(e, 'shrink', 130); e.remove(); removeEventListener('pointerdown', tipOut, true); tipAt = Date.now(); }
+const tipOut = e => { if (tipBox && !tipBox.contains(e.target)) tipClose(); };
+function tipTick(now) {
+  if (!tipsOn || tipBox || !P || atHome() || rec || playing || busy || sheetName || modal || SO.on || drag || !$('#veil').hidden || document.hidden || $('#splash') || $('#toasts').children.length || document.querySelector('.pop') || (!now && Date.now() - tipAt < 45000)) return;
+  const seen = tipSeen(); for (const [id, where, text] of TIPS) { if (seen.includes(id)) continue; const w = where(), r = w && (w.getBoundingClientRect ? w.offsetWidth ? w.getBoundingClientRect() : null : w); if (!r || r.bottom < 40 || r.top > innerHeight - 20) continue; store.set('tips', [...seen, id]);
+    const e = tipBox = h('div', { class: 'tip', role: 'status' }, h('span', {}, text()), h('button', { onclick: tipClose }, 'Got it')); document.body.append(e); const W = e.offsetWidth, H = e.offsetHeight, x = (r.left + r.right) / 2, up = r.bottom + H + 20 > innerHeight, l = clamp(x - W / 2, 10, innerWidth - W - 10); e.style.left = l + 'px'; e.style.top = (up ? r.top - H - 12 : r.bottom + 12) + 'px'; e.classList.toggle('up', up); e.style.setProperty('--a', clamp(x - l, 18, W - 18) + 'px'); addEventListener('pointerdown', tipOut, true); return; }
+}
+setInterval(() => tipTick(), 2500);
+
 /* ---------- state ---------- */
 // SaiDeck's track colours, and the darker clip / brighter waveform tones it mixes from them
 // RED is the theme's accent (what you control), TEAL its second colour (sound and readiness); see themes.js.
@@ -3567,7 +3669,7 @@ async function stopRec() {
       if (got.file) N.dropRec(got.file);
       remember(id, got.buf, true); snap(); const c = { id: uid(), take: id, start, offset, dur, gain: 0, fi: 0, fo: 0 }, nth = keepTakes(t, c); carve(t, start, start + dur); t.clips.push(c); if (nth) setTimeout(() => toast('Take ' + nth + ' is on top. The one before is kept.', ['Compare', () => { if (findClip(c.id)[1]) { sel = { track: t.id, clip: c.id }; drawAll(); sheet('takes'); } }], 9000), 60); sel = { track: t.id, clip: null }; head = r.pos;
       if (Math.max(...peaksOf(got.buf)) >= 0.999) toast('That take hit the maximum level and may crackle. Turn the mic down or move back.');
-      save(); keepDraft(); endParts(r);
+      save(); keepDraft(); endParts(r); checkSpace();
     }
   } catch (e) { if (r.keep && r.keep.free) r.keep.free(); toast('The take could not be saved: ' + e.message); log('stop ' + e.message); }
   rec = null; busy = false; level = 0; if (N) N.awake(false); drawAll();
@@ -4290,7 +4392,7 @@ const SHEETS = {
   },
   export: () => exportSheet(),
   menu: () => menuSheet(),
-  psave: () => psaveSheet(),
+  psave: () => psaveSheet(), storage: () => storageSheet(),
   keys: () => [title('Keyboard shortcuts'), h('div', { class: 'keys' }, [['Space', 'Play or stop'], ['R', 'Record'], ['I and O', 'Start and end of the loop'], ['S', 'Split the clip at the playhead'], ['Ctrl S', 'Save'], ['Drag on empty space', 'Select several clips'], ['Ctrl click, Ctrl A', 'Add a clip, or select all'], ['Drag the ruler', 'Move along the song'], ['Click the ruler', 'Put the playhead there'], ['Ctrl D', 'Copy the clip after itself'], ['Ctrl C, Ctrl V', 'Copy, then paste at the playhead'], ['Ctrl X', 'Cut the clip'], ['Delete', 'Delete the clip'], ['Ctrl Z, Ctrl Y', 'Undo and redo'], ['Shift while dragging', 'Skip the magnet, or turn a dial finely'], ['Ctrl and wheel', 'Zoom'], ['Shift and wheel', 'Scroll sideways'], ['Double-click', 'Clip settings, or reset a dial']].map(([k, t]) => h('div', {}, h('span', {}, t), h('kbd', {}, k))))],
   ask() { const a = SHEETS.q, inp = a.v === null ? null : h('input', { type: 'text', value: a.v, maxlength: 40, 'aria-label': a.t }); const go = () => { const v = inp ? inp.value.trim() : true; if (!v) return inp.focus(); a.f(v); }; if (inp) { inp.onkeydown = e => { if (e.key === 'Enter') go(); }; setTimeout(() => inp.focus(), 50); } return [title(a.t), a.note ? h('p', { class: 'note' }, a.note) : null, inp, h('div', { class: 'acts' }, btn(a.ok, go), btn('Cancel', leave, 'q'))]; },
   o: { tab: 'audio', what: 'tracks', range: 'all', sound: 'fx', bits: 24, skip: new Set(), bus: new Set(), done: null }, all: [],
