@@ -575,6 +575,9 @@ body.folding :is(.hb,.tname,.dbv,#bSnap,#bFollow,#bIce){opacity:0;transition:opa
 :is(#sheet,#dock,#heads).still *,:is(#sheet,#dock,#heads).still *:before,:is(#sheet,#dock,#heads).still *:after{transition:none!important}
 /* the picture has the round corners itself: an iPhone draws a rounded cut-out in strips and shows the seams when it fades or sits on half a pixel */
 .pcover{overflow:visible}.pcover .cover{border-radius:inherit;display:block}.fxh .pcover{margin-bottom:1px}
+.moncard{margin:4px 0 12px}.moncard .note{margin:9px 0 6px}
+.desk #bMic.mon svg{color:var(--act)}
+.monl{margin-top:14px}.moncard{margin-top:10px}
 </style></head><body class="home">
 <div id="splash"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="capG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap1)"/><stop offset="1" style="stop-color:var(--cap2)"/></linearGradient><linearGradient id="capR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--rim2)"/><stop offset=".5" style="stop-color:var(--rim)"/><stop offset="1" style="stop-color:var(--edge)"/></linearGradient><linearGradient id="capC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap2)"/><stop offset="1" style="stop-color:var(--cap1)"/></linearGradient></defs></svg>
@@ -1287,7 +1290,7 @@ onmessage = e => {
   const p = m.flush(); if (p.length) out.push(new Uint8Array(p)); postMessage({ out }, out.map(x => x.buffer));
 };
 </script>
-<script>const VERSION = '0.30.5';
+<script>const VERSION = '0.31.0';
 /* Themes. A theme is a set of colours, given to the styles as --names and to the drawings as TH.
    g0..g5 = surfaces from the timeline up; accent = what is selected or being set; teal = sound (playing, meters);
    on... = text on that colour; cap1, cap2, rim, mark = the knobs and faders; tapes = the first row of track colours.
@@ -1800,11 +1803,12 @@ function peaksOf(buf) {
 }
 const addWorklets = ctx => ctx.audioWorklet.addModule(workletUrl || (workletUrl = location.protocol === 'file:' ? 'data:text/javascript;charset=utf-8,' + encodeURIComponent($('#worklets').textContent) : URL.createObjectURL(new Blob([$('#worklets').textContent], { type: 'text/javascript' }))));
 let acReady, acSick = false, acDoubt = false, waking = null;
+let acFast = false; // the quickest sound the browser can give, while you hear yourself
 function audio() {
   if (acSick && !rec) freshSound();
   if (!acReady) acReady = (async () => {
     if (!webLive()) soundFor('playback');
-    const c = AC = new AudioContext({ sampleRate: SR, latencyHint: 'balanced' }); c.onstatechange = () => { if (c === AC && c.state === 'interrupted') { acDoubt = true; onInterrupt(); } }; c.resume().catch(() => {}); // at once: an iPhone only allows it straight from the press
+    const c = AC = new AudioContext({ sampleRate: SR, latencyHint: acFast ? 'interactive' : 'balanced' }); c.onstatechange = () => { if (c === AC && c.state === 'interrupted') { acDoubt = true; onInterrupt(); } }; c.resume().catch(() => {}); // at once: an iPhone only allows it straight from the press
     await addWorklets(AC);
     master = AC.createGain(); masterAn = node(AC, 'Analyser', { fftSize: 2048 }); masterPre = node(AC, 'Analyser', { fftSize: 2048 }); master.connect(masterPre); // before the limiter, to see when the mix is too loud
     const lim = worklet(AC, 'sai-limit', {});
@@ -2021,7 +2025,7 @@ const webAsk = (raw, id) => ({ audio: { ...(id ? { deviceId: { exact: id } } : {
 const webClean = raw => ({ echoCancellation: false, noiseSuppression: !raw, autoGainControl: !raw });
 const webName = s => s.getAudioTracks()[0].label.replace(/^(Default|Communications) - /, '');
 const webDrop = () => { clearTimeout(webTimer); if (webHeld) webHeld.stream.getTracks().forEach(t => t.stop()); webHeld = null; soundFor('playback'); };
-const webRest = () => { clearTimeout(webTimer); if (IOS) { webDrop(); if (AC && AC.state !== 'running') AC.resume().catch(() => {}); } else if (location.protocol !== 'file:') webTimer = setTimeout(webDrop, 60000); }; // websites are remembered by the browser, so the mic can be let go
+const webRest = () => { clearTimeout(webTimer); if (mon.on) return; if (IOS) { webDrop(); if (AC && AC.state !== 'running') AC.resume().catch(() => {}); } else if (location.protocol !== 'file:') webTimer = setTimeout(webDrop, 60000); }; // websites are remembered by the browser, so the mic can be let go
 const micError = e => ({ NotAllowedError: 'Microphone access is blocked. Click the icon beside the address bar, allow the microphone, then try again.', NotFoundError: 'No microphone found. Plug one in and try again.',
   NotReadableError: 'Another app is using this microphone, or Windows is blocking it. Close other recording apps and try again.', OverconstrainedError: 'That microphone is no longer available. Pick it again in the mic list.' })[e.name] || e.message || String(e);
 async function webStream(want, raw, id) {
@@ -2045,11 +2049,12 @@ async function openWeb(mic, input, raw, write) {
   m.wrong = !!mic && !/^Microphone \d+$/.test(mic.label) && m.routed.name !== mic.label;
   const split = AC.createChannelSplitter(2), w = new AudioWorkletNode(AC, 'sai-rec', { numberOfOutputs: 0, channelCount: input === 'stereo' ? 2 : 1, channelCountMode: 'explicit' });
   if (input === 'left' || input === 'right') { src.connect(split); split.connect(w, input === 'left' ? 0 : 1); } else src.connect(w);
+  m.out = new GainNode(AC, { channelCount: input === 'stereo' ? 2 : 1, channelCountMode: 'explicit' }); if (input === 'left' || input === 'right') split.connect(m.out, input === 'left' ? 0 : 1); else src.connect(m.out);
   w.port.onmessage = e => { if (write) chunks.push(e.data); let p = 0; for (const b of e.data.b) for (let i = 0; i < b.length; i++) p = Math.max(p, Math.abs(b[i])); if (liveMic === m) onLevel(p, e.data.b, e.data.t, (AC.outputLatency || AC.baseLatency || 0) + lat); };
   const lat = stream.getAudioTracks()[0].getSettings().latency || 0;
-  stream.getAudioTracks()[0].onended = () => liveMic === m &&  onMicLost('The microphone was disconnected.');
+  m.lat = lat; monWire(m); stream.getAudioTracks()[0].onended = () => liveMic === m &&  onMicLost('The microphone was disconnected.');
   m.stop = async () => {
-    await wait(write ? 150 : 0); const out = AC.outputLatency || AC.baseLatency || 0; w.port.postMessage('die'); src.disconnect(); webRest();
+    await wait(write ? 150 : 0); const out = AC.outputLatency || AC.baseLatency || 0; w.port.postMessage('die'); src.disconnect(); m.out.disconnect(); webRest();
     if (liveMic === m) liveMic = null;
     if (!write) return null;
     if (!chunks.length) throw new Error('Nothing was recorded.');
@@ -2732,7 +2737,7 @@ function buildUp() {
 }
 async function home(on, quiet) {
   const was = atHome(); document.body.classList.toggle('home', on); if (!N) { const st = history.state && history.state.st; if (!on && !st) history.pushState({ st: 1 }, ''); else if (on && st) { skipPop = true; history.back(); } } if (!on) { $('#home').replaceChildren(); drawLanes(); return; }
-  if (playing) stop(); if (!quiet) sheet(null); if (P && ice.size) { meltAll(); bakeSoon(); } // leaving the song lifts every freeze
+  if (playing) stop(); if (mon.on) monSet(false); if (!quiet) sheet(null); if (P && ice.size) { meltAll(); bakeSoon(); } // leaving the song lifts every freeze
   library = (await DB.all('projects').catch(() => [])).sort((a, b) => b.used - a.used); if (!atHome()) return;
   const top = library[0], fresh = library.length <= 1 && (!top || blank(top)), row = (p, i) => {
     const n = p.tracks.length, len = p.len != null ? p.len : clipsEnd(p.tracks);
@@ -3422,6 +3427,41 @@ function finishSheet() {
 const loudSeg = () => { const f = fin(); return h('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'Loudness' }, [['asis', 'As it is'], ['stream', 'Streaming'], ['loud', 'Loud']].map(([v, n]) => h('button', { class: f.loud === v ? 'on' : '', role: 'radio', 'aria-checked': String(f.loud === v), onclick: () => { setFin({ loud: v }); save(); SHEETS.o.done = null; refreshSheet(); } }, n))); };
 const loudNote = () => ({ asis: 'Exactly what you hear here.', stream: 'About what Spotify and YouTube play at (-14 LUFS).', loud: 'Close to modern hits (-9 LUFS). Less punch.' })[fin().loud];
 
+/* Hear yourself: the mic goes straight to your headphones while the song view is open, plain or through a copy of the selected track's own
+   chain (Tune and effects, its volume and pan). The recording is taken before all of this, so takes stay clean. It leaves out the bus and the
+   song's effects, which would only add delay, and asks the browser for its quickest sound. Never on by itself: speakers would howl. */
+const mon = { on: false, input: null, out: null, vol: null, g: null, t: null, key: '', loud: 0, sure: false, busy: false };
+const monMode = () => micPref().mon || 'fx', monTrack = () => rec ? P.tracks.find(t => t.id === rec.track) : track(), monKey = t => JSON.stringify(monMode() === 'fx' && t ? [t.id, P.bpm, activeFx(t).map(f => [f.id, f.type, f.p])] : 'plain');
+function monDrop() { if (mon.g) killGraph(mon.g); mon.g = null; mon.key = ''; }
+function monWire(m) { // a mic was opened: its sound goes in here
+  if (!mon.on || !m.out) return; if (!mon.input || mon.input.context !== AC) { mon.input = AC.createGain(); mon.vol = stereo(AC.createGain()); mon.vol.gain.value = 0; mon.vol.connect(mon.out = worklet(AC, 'sai-limit', { ceil: -1 })).connect(AC.destination); mon.g = null; mon.key = ''; }
+  m.out.connect(mon.input); monSync(true);
+}
+function monSync(fade) { // follows the selected track, its effects, volume and pan
+  if (!mon.on || !mon.input || mon.input.context !== AC || !P) return; const t = monTrack(), fx = monMode() === 'fx' && !!t, key = monKey(t), v = db2(micPref().monVol || 0);
+  if (key !== mon.key) { mon.input.disconnect(); if (mon.g) killGraph(mon.g); mon.g = null; if (fx) { mon.g = trackGraph(AC, t, mon.vol, P.bpm); mon.input.connect(mon.g.input); } else mon.input.connect(mon.vol); mon.key = key; mon.t = t && t.id; fade = true; }
+  if (mon.g) { setP(AC, mon.g.vol.gain, db2(t.vol), true); setP(AC, mon.g.pan.pan, t.pan, true); }
+  const g = mon.vol.gain, now = AC.currentTime; if (fade) { g.cancelScheduledValues(now); g.setValueAtTime(0, now); g.linearRampToValueAtTime(v, now + 0.06); } else setP(AC, g, v, true); // a new chain starts from silence, without a click
+}
+function monParam(t, f) { const n = mon.on && mon.g && mon.t === t.id && mon.g.chain.find(x => x.id === f.id); if (n) { n.n.set(f.p); mon.key = monKey(t); } }
+function monLevel(p) { if (!mon.on) return; mon.loud = p > 0.93 ? mon.loud + 1 : 0; if (mon.loud > 55) { monSet(false); toast('That was starting to howl, so I switched it off. Put headphones on first.'); } } // more than a second at full level without a gap: speakers feeding the mic
+const monDelay = () => { if (!AC || !mon.on) return 0; return ((AC.baseLatency || 0) + (AC.outputLatency || 0) + 95 / SR + (liveMic && liveMic.lat || 0) + (mon.g ? mon.g.lat : 0)) * 1000; };
+function monMark() { const b = $('#bMic'); b.classList.toggle('used', mon.on); b.classList.toggle('mon', mon.on); if (sheetName === 'mic') refreshSheet(); }
+async function monSet(on) {
+  if (mon.busy || mon.on === on) return; if (!on) { mon.on = false; mon.loud = 0; monDrop(); if (mon.input) { mon.input.disconnect(); mon.vol.disconnect(); if (mon.out) mon.out.port.postMessage('die'); mon.input = mon.out = mon.vol = null; } acFast = false; monMark(); if (rec) return; if (sheetName !== 'mic' && liveMic) await liveMic.stop().catch(() => {}); else if (sheetName !== 'mic') webRest(); return; }
+  if (rec || busy) return; mon.busy = true;
+  try { if (playing) stop(true); if (AC && !acFast) { if (liveMic) await liveMic.stop().catch(() => {}); freshSound(); } acFast = true; const a = audio(); /* at once: an iPhone wants it straight from the press */ mon.on = true; monMark(); await a; mon.busy = false; await openMeter(); if (!liveMic) { await monSet(false); if (sheetName !== 'mic') toast('The microphone could not be opened.'); } else monMark(); }
+  catch (e) { mon.busy = false; await monSet(false); toast('That did not work: ' + e.message); log('monitor ' + e.message); } finally { mon.busy = false; }
+}
+const monAsk = () => { if (mon.on) return monSet(false); if (rec) return toast('Stop recording first.'); if (mon.sure) return monSet(true); dialog('Are your headphones on?', 'Without them the speaker feeds your mic and it starts to howl. Wired ones are best: Bluetooth is too late to sing along with.', [['They\u2019re on', () => { mon.sure = true; monSet(true); }], ['Not yet', null, 'q']]); };
+function monCard() {
+  if (N) return null; const p = micPref(), t = monTrack(), m = monMode(), n = t ? activeFx(t).length : 0, set = o => { store.set('mic', { ...micPref(), ...o }); monSync(); refreshSheet(); }, ms = monDelay();
+  return [h('div', { class: 'line monl' }, h('span', {}, 'Hear yourself', h('small', {}, 'Your voice in your headphones, live. Stays on when you close this.')), sw(mon.on, monAsk, 'Hear yourself')),
+    mon.on ? h('div', { class: 'moncard' }, h('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'What you hear' }, [['dry', 'Plain voice'], ['fx', 'With track effects']].map(([v, x]) => h('button', { class: m === v ? 'on' : '', role: 'radio', 'aria-checked': String(m === v), onclick: () => set({ mon: v }) }, x))),
+      h('p', { class: 'note' }, m === 'dry' ? 'Straight from the mic, with the least delay.' : t ? 'You sound like ' + t.name + (n ? ', with its ' + (n === 1 ? 'effect' : n + ' effects') : '. It has no effects yet') + '. Select another track to switch.' : 'Select a track to use its effects.', ms ? ' About ' + Math.round(ms) + ' ms behind you.' : '', ' Your recording stays clean either way.'),
+      slider(ctl('monVol', 'Volume', -24, 12, 0, 'dB', 0.5), p.monVol || 0, v => { store.set('mic', { ...micPref(), monVol: v }); monSync(); })) : null];
+}
+
 /* ---------- state ---------- */
 // SaiDeck's track colours, and the darker clip / brighter waveform tones it mixes from them
 // RED is the theme's accent (what you control), TEAL its second colour (sound and readiness); see themes.js.
@@ -3548,7 +3588,7 @@ function applyMix() {
   syncVols();
   if (!AC || !master) return;
   setP(AC, master.gain, db2(P.master), true);
-  for (const t of [...P.tracks, ...P.buses]) { const g = graphs.get(t.id); if (!g) continue; setP(AC, g.vol.gain, db2(t.vol), true); setP(AC, g.pan.pan, t.pan, true); setP(AC, g.gate.gain, audible(t) ? 1 : 0, true); setDuck(AC, g, t); }
+  for (const t of [...P.tracks, ...P.buses]) { const g = graphs.get(t.id); if (!g) continue; setP(AC, g.vol.gain, db2(t.vol), true); setP(AC, g.pan.pan, t.pan, true); setP(AC, g.gate.gain, audible(t) ? 1 : 0, true); setDuck(AC, g, t); } monSync();
 }
 // Solo on a bus plays its tracks; solo on a track inside it narrows that down
 function audible(t) {
@@ -3561,9 +3601,9 @@ const lead = () => Math.max(0, ...P.tracks.map(totalLat)); // how early playback
 function chainChanged(t) {
   save(); const g = graphs.get(t.id);
   if (g) { const was = g.lat, cold = g.frozen; g.frozen = false; buildChain(AC, g, t, P.bpm); if (playing && !rec && (cold || Math.abs(was - g.lat) > 1e-4)) isBus(t) ? play(songPos()) : switchTrack(t); }
-  drawHeads(); refreshSheet(); markBaked();
+  drawHeads(); refreshSheet(); markBaked(); monSync();
 }
-function fxParam(t, f) { save(); thaw(t); const g = graphs.get(t.id), n = g && g.chain.find(x => x.id === f.id); if (n) n.n.set(f.p); }
+function fxParam(t, f) { save(); monParam(t, f); thaw(t); const g = graphs.get(t.id), n = g && g.chain.find(x => x.id === f.id); if (n) n.n.set(f.p); }
 
 /* Tracks with effects are rendered once in the background while the song is stopped. Playback then uses that audio and
    the live effects are taken out completely. A track goes live again as soon as its clips or effects change, while its
@@ -3729,7 +3769,7 @@ async function micReady() {
 let level = 0;
 // ids that went over full level: track and bus ids, 'master', 'mic'. The light stays on until playback restarts or it is clicked.
 const clipped = new Map(), unclip = id => { clipped.delete(id); };
-onLevel = (p, bufs, t, lag) => { if (sheetName === 'mic') { const e = $('.mlev i'); if (e) { const v = Math.max(clamp(1 + Math.log10(p + 1e-6) / 2.7, 0, 1), (e.v || 0) - 0.03); e.v = v; e.style.transform = `scaleX(${v})`; } } level = Math.max(level * 0.8, p); if (p >= 0.985) { clipped.set('mic', performance.now()); if (rec && !rec.done) clipped.set(rec.track, 1); }
+onLevel = (p, bufs, t, lag) => { monLevel(p); if (sheetName === 'mic') { const e = $('.mlev i'); if (e) { const v = Math.max(clamp(1 + Math.log10(p + 1e-6) / 2.7, 0, 1), (e.v || 0) - 0.03); e.v = v; e.style.transform = `scaleX(${v})`; } } level = Math.max(level * 0.8, p); if (p >= 0.985) { clipped.set('mic', performance.now()); if (rec && !rec.done) clipped.set(rec.track, 1); }
   if (rec && rec.when && !rec.done) { livePeaks(rec, p, bufs, t, lag); if (bufs) keepPart(rec, bufs, t); } };
 /* A browser take is also written to storage every two seconds, as 'part:' records, until the finished take is stored. If the page dies first, the next start finds the parts (rescue). */
 const PARTS = r => IDBKeyRange.bound('part:' + r, 'part:' + r + '\uffff'), dropParts = r => DB.run('takes', 'readwrite', o => o.delete(PARTS(r))).catch(() => {});
@@ -3774,7 +3814,7 @@ async function record() {
     syncGraphs(); prepare(); rec.when = AC.currentTime + 0.12 + lead();
     document.body.classList.add('rec'); sel.clip = null; delete sel.many; if (sheetName !== 'notes') sheet(null); play(head, rec.when);
   } catch (e) { toast(e.message || String(e)); log('rec ' + e.message); rec = null; }
-  finally { busy = false; drawAll(); }
+  finally { busy = false; drawAll(); if (mon.on && !rec) openMeter(); }
 }
 async function stopRec() {
   if (!rec || busy) return; busy = true;
@@ -3798,9 +3838,9 @@ async function stopRec() {
       save(); keepDraft(); endParts(r); checkSpace();
     }
   } catch (e) { if (r.keep && r.keep.free) r.keep.free(); toast('The take could not be saved: ' + e.message); log('stop ' + e.message); }
-  rec = null; busy = false; level = 0; if (N) N.awake(false); drawAll();
+  rec = null; busy = false; level = 0; if (N) N.awake(false); drawAll(); if (mon.on) openMeter();
 }
-onMicLost = e => { if (rec) { toast(e + ' Keeping what was recorded.'); stopRec(); } };
+onMicLost = e => { if (rec) { toast(e + ' Keeping what was recorded.'); stopRec(); } else if (mon.on) { monSet(false); toast(e); } };
 onRoute = r => { if (rec) toast('The mic changed to ' + describeRoute(r) + ' while recording.'); };
 onDevices = () => { const before = chosenMic(); loadMics().then(() => { const m = chosenMic(); if (m && before && m.key !== before.key && !rec) { toast('Now using ' + m.label + '.'); if (sheetName === 'mic') openMeter(); } }); };
 // iPhones silence the mic when you leave the page or a call comes in, so the take ends there and is kept. Computers carry on in the background.
@@ -3809,9 +3849,9 @@ let lock2 = null, locking = false; async function awake(on) { // keeps the scree
 }
 function cutOff(why) { if (!rec || rec.done) return; flushPart(rec); toast(why + ' Your take is kept.'); stopRec(); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { acDoubt = true; flushPart(rec); if (IOS) cutOff('Recording stopped because you left SaiTracks.'); } else { if (playing || rec) awake(true); if (AC) wakeSound(); } });
-onFresh = () => { stopSources(); graphs.forEach(killGraph); graphs.clear(); }; onFrozen = () => { if (playing) stop(true); }; // stays at the last thing you heard
+onFresh = () => { if (mon.on && !mon.busy) monSet(false); stopSources(); graphs.forEach(killGraph); graphs.clear(); }; onFrozen = () => { if (playing) stop(true); }; // stays at the last thing you heard
 onInterrupt = () => cutOff('Recording stopped because something else took over the sound.');
-onBackground = () => { if (rec) stopRec(); else if (liveMic) sheet(null); };
+onBackground = () => { if (rec) stopRec(); else { if (mon.on) monSet(false); if (liveMic && sheetName === 'mic') sheet(null); } };
 if (!N && navigator.mediaDevices) navigator.mediaDevices.addEventListener('devicechange', () => onDevices());
 
 /* Delay fix: plays beats into the headphones, which are held against the mic, and measures how late they come back.
@@ -3830,7 +3870,7 @@ function beatSound() { // a thump to follow, with a bright tick on top that is e
   const n = 5760, b = new AudioBuffer({ length: n, numberOfChannels: 1, sampleRate: SR }), d = b.getChannelData(0), tick = new Float32Array(480); for (let i = 0; i < 480; i++) tick[i] = Math.sin(i * 2 * Math.PI * 2500 / SR) * Math.exp(-i / 90); for (let i = 0; i < n; i++) d[i] = (i < 480 ? tick[i] * 0.75 : 0) + Math.sin(2 * Math.PI * (70 * i / SR + 3.2 * (1 - Math.exp(-i / 700)))) * Math.exp(-i / 1500) * 0.35 * Math.min(1, i / 60); return [b, tick];
 }
 async function fixDelay() {
-  if (busy || rec) return; const from = sheetName, show = o => { dly = o; if (sheetName === 'mic') refreshSheet(); }, timers = [];
+  if (busy || rec) return; if (mon.on) await monSet(false); const from = sheetName, show = o => { dly = o; if (sheetName === 'mic') refreshSheet(); }, timers = [];
   try {
     if (!await micReady()) return; busy = true; stop(); await audio(); const pref = micPref(), m = await Mic.open({ mic: askMic(), input: pref.input, raw: pref.raw, write: true }), t0 = AC.currentTime + 0.9, [b, tick] = beatSound(); show({ st: 'run' });
     for (let i = 0; i < BEATS; i++) { const s = AC.createBufferSource(); s.buffer = b; s.connect(AC.destination); s.start(t0 + i * GAP); timers.push(setTimeout(() => { const e = document.querySelectorAll('.beats i')[i]; if (e) e.classList.add('on'); }, (t0 + i * GAP - AC.currentTime) * 1000)); }
@@ -3987,7 +4027,7 @@ function paint() {
     for (const c of t.clips) drawClip(g, c, t, y, w, dim);
     if (rec && rec.track === t.id) { const dur = (rec.done ? rec.end : pos) - rec.pos; if (dur > 0) drawClip(g, { id: 'live', take: 'live', live: rec.live, start: rec.pos, offset: 0, dur, gain: 0, fi: 0, fo: 0 }, t, y, w, dim); }
   });
-  if (slim()) P.tracks.forEach((t, i) => { if (!t.clips.length && P.tracks.length > 1) { g.fillStyle = TH.w(.35); g.font = '600 12.5px Inter'; g.fillText(t.name, 14, i * HEAD_H + 38); } });
+  if (slim()) P.tracks.forEach((t, i) => { if (!t.clips.length && P.tracks.length > 1 && (i || rec || clipsEnd(P.tracks))) { g.fillStyle = TH.w(.35); g.font = '600 12.5px Inter'; g.fillText(t.name, 14, i * HEAD_H + 38); } });
   P.buses.forEach((b, i) => seen(P.tracks.length + i) && drawBus(g, b, (P.tracks.length + i) * HEAD_H, w));
   if (!clipsEnd(P.tracks) && !rec && P.tracks.length) { g.fillStyle = TH.dim; g.font = '400 14px Inter'; g.fillText(matchMedia('(pointer:fine)').matches ? 'Drop audio files here,' : 'Press the round button to', 16, 34); g.fillText(matchMedia('(pointer:fine)').matches ? 'or press R to record.' : 'record, or import audio.', 16, 54); }
   if (drag && drag.mode === 'box' && drag.moved) { const a = X(drag.t0), x = Math.min(a, drag.x2), y = Math.min(drag.y, drag.y2), W = Math.abs(a - drag.x2), Q = Math.abs(drag.y - drag.y2); g.fillStyle = TH.ac(.14); g.strokeStyle = RED; g.lineWidth = 1.5; g.beginPath(); g.roundRect(x, y, W, Q, 4); g.fill(); g.stroke(); }
@@ -4189,7 +4229,7 @@ function drawTop() { markTabs(); $('#bIce').classList.toggle('on', ice.size > 0)
 function drawClipBar() { const n = picked().length, b = $('#clipBar'), was = !b.hidden;
   if (was && !n) { const g = bye(b, 'late', 300); if (g) [...g.children].reverse().forEach((c, i) => c.animate([{ opacity: 1, translate: '0 0', scale: 1 }, { opacity: 0, translate: '0 20px', scale: 0.7 }], { duration: 170, delay: i * 22, fill: 'both', easing: 'cubic-bezier(.5,0,.9,.5)' })); if (!isDesk && !still.matches) [...$('#tabs').children].filter(c => c !== b && !c.classList.contains('bye')).forEach((c, i) => c.animate([{ opacity: 0, translate: '0 14px' }, { opacity: 1, translate: '0 0' }], { duration: 260, delay: 110 + i * 28, fill: 'backwards', easing: 'cubic-bezier(.2,1.2,.4,1)' })); }
   b.hidden = !n; b.classList.toggle('many', n > 1); b.classList.toggle('tk', n === 1 && !!(findClip(sel.clip)[1] || {}).tk); $('#clipN').textContent = n > 1 ? n + ' clips' : ''; }
-function drawAll() { if (!P) return; drawTop(); drawHeads(); pinSel(); markBaked(); drawTransport(); drawClipBar(); drawLanes(); }
+function drawAll() { if (!P) return; drawTop(); drawHeads(); pinSel(); markBaked(); drawTransport(); drawClipBar(); drawLanes(); monSync(); }
 let followOn = store.get('follow', true), lock = null, shown = null;
 // Zooming glides to its new size around the pointer (or the left edge), and clips slide onto the grid instead of jumping
 let zoom = null; const glides = new Map(), still = matchMedia('(prefers-reduced-motion:reduce)');
@@ -4413,7 +4453,7 @@ function setDock(name, quiet) { const was = dockName, d = $('#dock'); if (!name 
 // Saving a preset and yes/no questions are side steps: their X, Back, Esc and Cancel return to the panel underneath.
 const SIDE = { psave: 1, ask: 1 }; let backTo = null;
 function leave() { const b = SIDE[sheetName] && backTo; sheet(b || null); }
-function popup(name) { if (SIDE[name]) { if (!SIDE[sheetName]) backTo = sheetName; } else backTo = null; const keep = name && (SIDE[name] || SIDE[sheetName]); if (sheetName === 'mic' && name !== 'mic' && liveMic && !rec && !busy) liveMic.stop().catch(() => {}); const was = sheetName, S = $('#sheet'); if (was && !name && !flung) { bye(S, sheetWay(), isDesk ? 150 : 210); bye($('#scrim'), 'fade', 210); } sheetName = name; S.scrollTop = 0; if (name !== 'fx' && !dockName && !keep) fxAdd = fxBrowse = false; refreshSheet(); S.dataset.name = name || ''; if (name && name !== was) arrive(S, was ? 'swap' : 'enter'); if (name === 'mic') openMeter(); drawTabs(); $('#scrim').hidden = !(name === 'menu' && !isDesk); requestAnimationFrame(() => { drawLanes(); showSel(); }); }
+function popup(name) { if (SIDE[name]) { if (!SIDE[sheetName]) backTo = sheetName; } else backTo = null; const keep = name && (SIDE[name] || SIDE[sheetName]); if (sheetName === 'mic' && name !== 'mic' && liveMic && !rec && !busy && !mon.on) liveMic.stop().catch(() => {}); const was = sheetName, S = $('#sheet'); if (was && !name && !flung) { bye(S, sheetWay(), isDesk ? 150 : 210); bye($('#scrim'), 'fade', 210); } sheetName = name; S.scrollTop = 0; if (name !== 'fx' && !dockName && !keep) fxAdd = fxBrowse = false; refreshSheet(); S.dataset.name = name || ''; if (name && name !== was) arrive(S, was ? 'swap' : 'enter'); if (name === 'mic') openMeter(); drawTabs(); $('#scrim').hidden = !(name === 'menu' && !isDesk); requestAnimationFrame(() => { drawLanes(); showSel(); }); }
 function fill(s, kids) { const keep = [s, ...s.querySelectorAll('.chips,.rack,.strip,.pcards,.chs')].map(e => [e.scrollLeft, e.scrollTop]); s.replaceChildren(...[kids].flat(9).filter(Boolean)); [s, ...s.querySelectorAll('.chips,.rack,.strip,.pcards,.chs')].forEach((e, i) => { if (keep[i]) [e.scrollLeft, e.scrollTop] = keep[i]; }); }
 /* Panels and track heads are drawn anew after every change, so a switch would simply be there in its new position. `carry` remembers how the
    switches, and what they dim, looked before; the returned function puts the new ones in the old state and lets them move from there. */
@@ -4536,7 +4576,7 @@ const SHEETS = {
     const pickMic = h('select', { 'aria-label': 'Microphone', onchange: e => { const x = mics.find(q => q.key === e.target.value); set(x ? { key: x.key, id: N ? undefined : x.id } : { key: 'auto' }); } }, h('option', { value: 'auto' }, N ? 'Automatic (external mic first)' : 'Automatic (your device\u2019s default)'), mics.map(x => h('option', { value: x.key }, x.label))); pickMic.value = mics.some(x => x.key === p.key) ? p.key : 'auto';
     return [title('Microphone'), h('div', { class: 'micdev' }, ico('mic'), pickMic), h('div', { class: 'mlev', 'aria-hidden': 'true' }, h('i')), h('p', { class: 'note', id: 'route' }, 'Plug in a USB or headset mic and it appears here.'),
       asFile() ? h('div', { class: 'card' }, h('b', {}, 'See every microphone here'), h('p', {}, 'Browsers hide the list from pages opened as a file. Open SaiTracks with its starter and all your mics show up, and you are asked only once.'), h('ol', {}, h('li', {}, 'Double-click Start SaiTracks, in the same folder as this file.'), h('li', {}, 'Press the button below. Your songs and presets come along.')), h('div', { class: 'acts' }, btn('Bring my songs over', sendSongs), btn('Switch mic here', async () => { webDrop(); store.set('mic', { ...micPref(), key: 'auto', id: undefined }); openMeter(); }, 'q'))) : null, m && m.kind === 'bluetooth' ? h('p', { class: 'note warn' }, 'Bluetooth mics record at phone-call quality and add delay. A wired or USB mic sounds better.') : null,
-      lab('Input'), h('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'Input' }, [['mono', 'Mono'], ['stereo', 'Stereo'], ['left', 'Input 1'], ['right', 'Input 2']].map(([v, n]) => h('button', { class: p.input === v ? 'on' : '', role: 'radio', 'aria-checked': String(p.input === v), title: v === 'left' || v === 'right' ? 'For an audio interface: the input your mic is plugged into' : '', onclick: () => set({ input: v }) }, n))),
+      monCard(), lab('Input'), h('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'Input' }, [['mono', 'Mono'], ['stereo', 'Stereo'], ['left', 'Input 1'], ['right', 'Input 2']].map(([v, n]) => h('button', { class: p.input === v ? 'on' : '', role: 'radio', 'aria-checked': String(p.input === v), title: v === 'left' || v === 'right' ? 'For an audio interface: the input your mic is plugged into' : '', onclick: () => set({ input: v }) }, n))),
       h('div', { class: 'line' }, h('span', {}, 'Natural sound', h('small', {}, 'Off lets your device reduce noise and level your voice')), sw(p.raw, () => set({ raw: !p.raw }), 'Natural sound')),
       lab('Recording delay'), delayCard(),
       h('div', { class: 'acts' }, btn('Copy mic report', () => copyText(JSON.stringify({ info: N ? JSON.parse(N.info()) : navigator.userAgent, mics: N ? JSON.parse(N.mics()) : mics, pref: p, sync: store.get(syncKey(), 0), audio: AC && { rate: AC.sampleRate, base: AC.baseLatency, out: AC.outputLatency }, logs }, null, 1)), 'q'))];
@@ -4620,9 +4660,9 @@ let meterRun = 0;
 async function openMeter() {
   if (rec || busy) return; const run = ++meterRun, el = () => $('#route');
   try {
-    if (!await micReady() || run !== meterRun || sheetName !== 'mic') return; const p = micPref(), m = chosenMic();
+    if (!await micReady() || run !== meterRun || (sheetName !== 'mic' && !mon.on)) return; const p = micPref(), m = chosenMic();
     if (!N) await audio();
-    const r = await Mic.open({ mic: askMic(), input: p.input, raw: p.raw, write: false }); if (sheetName !== 'mic' && !rec) return r.stop(); if (el()) { const via = describeRoute(r.routed) || (m ? m.label : 'your microphone'); drawMic(); el().textContent = r.wrong ? (N ? 'Android' : 'Your browser') + ' is using ' + via + ' instead. Unplug and reconnect your mic.' : 'Listening through ' + via + '.'; el().classList.toggle('warn', !!r.wrong); } }
+    const r = await Mic.open({ mic: askMic(), input: p.input, raw: p.raw, write: false }); if (sheetName !== 'mic' && !rec && !mon.on) return r.stop(); if (el()) { const via = describeRoute(r.routed) || (m ? m.label : 'your microphone'); drawMic(); el().textContent = r.wrong ? (N ? 'Android' : 'Your browser') + ' is using ' + via + ' instead. Unplug and reconnect your mic.' : 'Listening through ' + via + '.'; el().classList.toggle('warn', !!r.wrong); } }
   catch (e) { if (run === meterRun && el()) { el().textContent = e.message; el().classList.add('warn'); } }
 }
 
