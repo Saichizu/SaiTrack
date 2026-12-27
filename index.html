@@ -525,8 +525,8 @@ body:not(.desk) #tabs:has(>#clipBar:not([hidden]):not(.bye))>button{visibility:h
 @keyframes bdPlate{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}@keyframes bdFrame{0%{opacity:1}45%{opacity:1}100%{opacity:0}}@keyframes bdPop{from{opacity:0;scale:.3}}@keyframes bdWrite{from{clip-path:inset(0 100% 0 0);translate:-6px 0}to{clip-path:inset(0 -2px 0 0);translate:0 0}}
 .nofxp{flex:1}
 /* dashboard: the last song is only on its card */
-.lastw.song{position:relative;display:block;padding:0;margin:0}.song .last.open{display:flex;grid-template-columns:none;padding:16px;padding-right:62px}.lastw>.more{position:absolute;right:12px;top:12px}.lh{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:28px 0 10px}.lh h2{margin:0!important}.find{height:38px;width:220px;min-width:0;border-radius:11px;padding:0 13px;background:var(--g2);color:var(--text);font-size:max(14px,calc(14px*var(--inp,1)))}
-@media (max-width:600px){.song .last.open{padding:12px;padding-right:50px}.lastw>.more{right:6px;top:6px}.find{width:160px;font-size:calc(16px*var(--inp,1))}#home header .btn.q{width:42px;padding:0;justify-content:center}#home header .btn.q span{display:none}#home header .btn.q svg{display:block!important}}
+.lastw.song{position:relative;display:block;padding:0;margin:0}.song .last.open{display:flex;grid-template-columns:none;padding:16px;padding-right:62px}.lastw>.more{position:absolute;right:12px;top:12px}.lh{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:28px 0 10px}.lh h2{margin:0!important}input.find{height:38px;width:220px;min-width:0;border-radius:11px;padding:0 13px;background:var(--g2);color:var(--text);font-size:max(14px,calc(14px*var(--inp,1)))}
+@media (max-width:600px){.song .last.open{padding:12px;padding-right:50px}.lastw>.more{right:6px;top:6px}input.find{width:160px;font-size:calc(16px*var(--inp,1))}#home header .btn.q{width:42px;padding:0;justify-content:center}#home header .btn.q span{display:none}#home header .btn.q svg{display:block!important}}
 /* time pill steps aside while a panel is open */
 body:not(.desk):not(.lyr) #app:has(>#sheet:not([hidden]))>#clock{place-self:end;margin:0 8px 7px;height:27px;padding:0 11px;font-size:13px}
 /* computer top bar: nothing squeezed or cut */
@@ -553,6 +553,8 @@ body.chat .pop,body.chat .mbox{z-index:60}
 .desk #micRow{flex:none}.desk #clock{flex:none}@media (max-width:1440px){.desk #bLyr span{display:none}.desk #bLyr{min-width:36px;padding:0 9px}}
 .desk #tR{flex:1 0 auto;min-width:auto}
 .desk #top{grid-template-columns:minmax(110px,1fr) auto minmax(max-content,1fr)}@media (max-width:1160px){.desk #tBar,.desk #micMeter{display:none}}@media (max-width:1700px){.desk #micName{display:none}.desk #bMic,.desk #bMic.on{width:36px;padding:0;justify-content:center}.desk #micRow{gap:2px;margin-right:4px}}
+.tmp .btn[disabled]{opacity:.6}.acts.tmp{margin:8px 0 2px;flex-wrap:nowrap}.acts.tmp .find{flex:1}
+.acts.tmp .find{height:auto;align-self:stretch;justify-content:center;font-size:inherit}
 </style></head><body class="home">
 <div id="splash"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="capG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap1)"/><stop offset="1" style="stop-color:var(--cap2)"/></linearGradient><linearGradient id="capR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--rim2)"/><stop offset=".5" style="stop-color:var(--rim)"/><stop offset="1" style="stop-color:var(--edge)"/></linearGradient><linearGradient id="capC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap2)"/><stop offset="1" style="stop-color:var(--cap1)"/></linearGradient></defs></svg>
@@ -1159,6 +1161,35 @@ function chroma(x) {
   }
   return [...out];
 }
+// The tempo: how much louder each part of the sound gets every 10 ms, and which steady pulse fits that best over the whole song.
+// -> { bpm, first: the beat the music starts on (s), quiet: silence before anything is heard (s), sure: 0..1 }
+function tempo(x) {
+  const N = 1024, H = 480, FR = SR / H, F = Math.floor((x.length - N) / H), B = 20, on = new Float32Array(Math.max(0, F)), low = new Float32Array(Math.max(0, F)), re = new Float64Array(N), im = new Float64Array(N), was = new Float64Array(B), win = new Float64Array(N), rev = new Uint16Array(N), cs = new Float64Array(N / 2), sn = new Float64Array(N / 2);
+  if (F < 600) return { sure: 0 }; for (let i = 0; i < N; i++) { win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N); let r = 0; for (let b = 0; b < 10; b++) if (i >> b & 1) r |= 512 >> b; rev[i] = r; } for (let i = 0; i < N / 2; i++) { cs[i] = Math.cos(2 * Math.PI * i / N); sn[i] = -Math.sin(2 * Math.PI * i / N); }
+  const edge = Array.from({ length: B + 1 }, (_, i) => Math.round(1 + 340 * (Math.pow(60, i / B) - 1) / 59)); for (let i = 1; i <= B; i++) edge[i] = Math.max(edge[i], edge[i - 1] + 1); let quiet = -1;
+  for (let f = 0; f < F; f++) {
+    let pk = 0; for (let i = 0; i < N; i++) { const v = x[f * H + i], j = rev[i]; re[j] = v * win[i]; im[j] = 0; if (v > pk) pk = v; else if (-v > pk) pk = -v; } if (quiet < 0 && pk > 0.006) quiet = f / FR;
+    for (let L = 2; L <= N; L <<= 1) { const h = L >> 1, st = N / L; for (let i = 0; i < N; i += L) for (let k = 0; k < h; k++) { const c = cs[k * st], z = sn[k * st], a = i + k, b = a + h, u = re[b] * c - im[b] * z, v = re[b] * z + im[b] * c; re[b] = re[a] - u; im[b] = im[a] - v; re[a] += u; im[a] += v; } }
+    let sum = 0; for (let b = 0; b < B; b++) { let e = 0; for (let k = edge[b]; k < edge[b + 1]; k++) e += re[k] * re[k] + im[k] * im[k]; const l = Math.log10(1e-3 + e / (edge[b + 1] - edge[b])), d = l - was[b]; was[b] = l; if (d > 0 && f) { sum += d; if (b < 3) low[f] += d; } } on[f] = sum;
+  }
+  const flat = a => { const o = new Float32Array(F); let s = 0; const W = 60; for (let f = 0; f < F + W; f++) { if (f < F) s += a[f]; if (f >= 2 * W + 1) s -= a[f - 2 * W - 1]; const m = f - W; if (m >= 0 && m < F) o[m] = Math.max(0, a[m] - s / (2 * W + 1)); } return o; }, o = flat(on), lo = flat(low);
+  let e = 0; for (const v of o) e += v; if (!(e > 0)) return { sure: 0 };
+  // how strongly the changes repeat after each delay, then the delays that stand for a beat, two beats and a bar are weighed together
+  const top = Math.ceil(FR * 60 / 50 * 4) + 2, ac = new Float64Array(top + 1); let e0 = 0; for (const v of o) e0 += v * v; for (let L = 20; L <= top; L++) { let q = 0; for (let f = L; f < F; f++) q += o[f] * o[f - L]; ac[L] = q / e0 * F / (F - L); }
+  let base = 0; for (let L = 20; L <= top; L++) base += ac[L]; base /= top - 19; const at = p => { const i = Math.floor(p), t = p - i; return Math.max(ac[i] * (1 - t) + ac[i + 1] * t, i ? ac[i - 1] * 0.9 : 0, ac[i + 1] * 0.9) - base; };
+  const list = []; for (let b = 60; b <= 200; b += 0.25) { const p = FR * 60 / b; list.push([b, (at(p) + 0.7 * at(2 * p) + 0.6 * at(4 * p) + 0.35 * at(p / 2)) * Math.exp(-0.5 * (Math.log2(b / 115) / 0.75) ** 2)]); }
+  list.sort((a, b) => b[1] - a[1]); let bpm = list[0][0]; const sure0 = at(FR * 60 / bpm) + at(2 * FR * 60 / bpm);
+  // over a whole song the pulse can be measured far finer: try speeds around it and keep the one whose beats stay together best
+  const fold = (b, src) => { const w = 2 * Math.PI * b / 60 / FR; let r = 0; for (let n = 1; n <= 4; n *= 2) { let c = 0, s = 0; const dc = Math.cos(w * n), ds = Math.sin(w * n); let k = 1, z = 0; for (let f = 0; f < F; f++) { c += src[f] * k; s += src[f] * z; const t = k * dc - z * ds; z = k * ds + z * dc; k = t; if (!(f & 4095)) { const m = Math.hypot(k, z); k /= m; z /= m; } } r += Math.hypot(c, s); } return r; };
+  const fine = Math.max(0.004, 60 * FR / F / 24); let best = -1, mid = bpm; for (let b = mid - 1.5; b <= mid + 1.5; b += fine) { const v = fold(b, o); if (v > best) { best = v; bpm = b; } } if (Math.abs(bpm - Math.round(bpm)) < Math.max(0.04, 60 * FR / F / 6)) bpm = Math.round(bpm); else bpm = Math.round(bpm * 100) / 100;
+  // where in the pulse the beat falls: everything folded onto one beat, the low end counting most
+  const P = FR * 60 / bpm, Q = 96, h = new Float64Array(Q); for (let f = 0; f < F; f++) { const u = f % P / P * Q, i = Math.floor(u) % Q, t = u - Math.floor(u), v = o[f] + 4 * lo[f]; h[i] += v * (1 - t); h[(i + 1) % Q] += v * t; } let ph = 0, hi = -1; for (let i = 0; i < Q; i++) { let v = 0; for (let j = -3; j <= 3; j++) v += h[(i + j + Q) % Q] * (4 - Math.abs(j)); if (v > hi) { hi = v; ph = i; } }
+  { let v = 0, w = 0; for (let j = -4; j <= 4; j++) { const q = h[(ph + j + Q) % Q]; v += q * j; w += q; } ph += w ? v / w : 0; }
+  const beat = 60 / bpm, late = 0.0105; let first = (ph / Q * P) / FR + late; while (first - beat > Math.max(0, quiet) - 0.06) first -= beat; while (first < Math.max(0, quiet) - 0.06) first += beat;
+  // the first beat that is about as strong as the ones after it is where the music starts
+  const near = t => { const f = Math.round((t - late) * FR); let m = 0; for (let j = -3; j <= 3; j++) m = Math.max(m, o[f + j] || 0); return m; }, few = []; for (let i = 0; i < 24; i++) few.push(near(first + i * beat)); const typ = [...few].sort((a, b) => a - b)[12]; if (first > 0.06 + quiet || few[0] > typ * 0.45 || quiet > 0.03) for (let i = 0; i < 8; i++) if (few[i] > typ * 0.45) { first += i * beat; break; }
+  return { bpm, first: Math.max(0, first), quiet: Math.max(0, quiet), sure: Math.max(0, Math.min(1, sure0 / 0.9)) };
+}
 // moves a whole recording up or down by semitones without changing its speed, chords and drums included: a phase vocoder
 // that keeps the bins around each peak locked together and starts afresh on hits. `nat` leaves the colour of a voice in place.
 function shift(ch, semi, nat, tell) { let told = Date.now(); const say = v => { const n = Date.now(); if (tell && n - told > 90) { told = n; tell(v); } };
@@ -1204,13 +1235,13 @@ function shift(ch, semi, nat, tell) { let told = Date.now(); const say = v => { 
   return st.map((s, c) => { const o = new Float32Array(len); for (let n = 0; n < len; n++) { if (!(n & 65535)) say(0.88 + 0.12 * (c + n / len) / C); const p = (n + pad) * r, i = Math.floor(p), f = Math.round((p - i) * S) * 2 * T, b = i - T + 1; let v = 0; if (b >= 0 && b + 2 * T <= s.length) for (let k = 0; k < 2 * T; k++) v += s[b + k] * tab[f + k]; o[n] = v; } return o; });
 }
 if (typeof self !== 'undefined' && typeof document === 'undefined') { let held = { id: null }; self.onmessage = e => {
-  const { job, id, ch, notes, key, semi, nat } = e.data; if (semi) { try { const o = shift(ch, semi, nat, part => self.postMessage({ part })); self.postMessage({ job, ch: o }, o.map(c => c.buffer)); } catch (x) { self.postMessage({ job, error: x.message }); } return; } if (ch) held = { id, ch, f: null }; try {
+  if (e.data.mono) return self.postMessage(tempo(e.data.mono)); const { job, id, ch, notes, key, semi, nat } = e.data; if (semi) { try { const o = shift(ch, semi, nat, part => self.postMessage({ part })); self.postMessage({ job, ch: o }, o.map(c => c.buffer)); } catch (x) { self.postMessage({ job, error: x.message }); } return; } if (ch) held = { id, ch, f: null }; try {
     if (held.id !== id) throw new Error('missing'); if (key) { const c = held.ch; return self.postMessage({ job, chroma: chroma(c.length > 1 ? c[0].map((v, i) => (v + c[1][i]) / 2) : c[0]) }); } if (!held.f) { const c = held.ch, mono = c.length > 1 ? c[0].map((v, i) => (v + c[1][i]) / 2) : c[0]; held.f = find(mono); }
     if (notes) { const o = retune(held.ch, held.f.f0, notes); self.postMessage({ job, ch: o }, o.map(c => c.buffer)); } else self.postMessage({ job, f0: held.f.f0, notes: held.f.notes });
   } catch (x) { self.postMessage({ job, error: x.message }); }
 }; }
 </script>
-<script>const VERSION = '0.25.1';
+<script>const VERSION = '0.26.0';
 /* Themes. A theme is a set of colours, given to the styles as --names and to the drawings as TH.
    g0..g5 = surfaces from the timeline up; accent = what is selected or being set; teal = sound (playing, meters);
    on... = text on that colour; cap1, cap2, rim, mark = the knobs and faders; tapes = the first row of track colours.
@@ -3573,7 +3604,7 @@ async function importFiles(files, to) {
   } finally { busy = false; veil(null); }
   if (!ok) undoS.pop(); else if (!was) { P.bars = null; view.x = 0; view.pps = clamp($('#cvWrap').clientWidth / clipsEnd(P.tracks), 3, 45); }
   if (moved) toast('There is already audio there on ' + moved + ', so the file got its own track.');
-  changed(); keepDraft();
+  changed(); keepDraft(); if (ok && !was) offerTempo(P.tracks.flatMap(t => t.clips).sort((a, b) => b.dur - a.dur)[0]);
 }
 
 /* drop audio files anywhere: over a lane they land on that track at that beat, elsewhere they get a new track */
@@ -4003,8 +4034,8 @@ document.addEventListener('touchstart', () => {}, { passive: true }); // without
 const PAGES = ['notes', 'song']; // on a phone these fill the space between the header and the play bar
 const sheetWay = () => PAGES.includes(sheetName) && !isDesk && !atHome() ? 'fade' : sheetName === 'notes' && isDesk ? 'right' : sheetName === 'menu' && !isDesk && !atHome() ? 'left' : isDesk ? 'up' : atHome() ? 'shrink' : innerHeight < innerWidth ? 'right' : 'down';
 let flung = false;
-function toast(m, act) { const e = h('div', { class: act ? 'act' : '' }, m, act ? h('button', { onclick: () => { bye(e, 'up'); e.remove(); act[1](); } }, act[0]) : null); const box = $('#toasts'), low = !isDesk && !document.body.classList.contains('home'), at = low ? $('#app') : document.body; if (box.parentNode !== at) at.append(box); // phone: in the time's place at the bottom, one at a time
-  box.append(e); while (box.children.length > (low ? 1 : 2)) box.firstChild.remove(); setTimeout(() => { bye(e, 'up', 220); e.remove(); }, act ? 6000 : low ? Math.min(4500, 1500 + m.length * 35) : 4500); }
+function toast(m, act, ms) { const e = h('div', { class: act ? 'act' : '' }, m, act ? h('button', { onclick: () => { bye(e, 'up'); e.remove(); act[1](); } }, act[0]) : null); const box = $('#toasts'), low = !isDesk && !document.body.classList.contains('home'), at = low ? $('#app') : document.body; if (box.parentNode !== at) at.append(box); // phone: in the time's place at the bottom, one at a time
+  box.append(e); while (box.children.length > (low ? 1 : 2)) box.firstChild.remove(); setTimeout(() => { bye(e, 'up', 220); e.remove(); }, ms ? ms : act ? 6000 : low ? Math.min(4500, 1500 + m.length * 35) : 4500); }
 function veil(t, p) { $('#veil').hidden = !t; if (!t) return; $('#veilT').textContent = t; if (p == null) $('#veilP').removeAttribute('value'); else $('#veilP').value = p; }
 /* Panels. On a computer, Effects and Mixer live in a dock under the timeline and everything else opens as a small
    window on top of it. On a phone they all share one sheet above the controls. */
@@ -4136,7 +4167,8 @@ const SHEETS = {
   },
   song: () => [title('Song'), h('label', { class: 'row' }, h('span', {}, 'Name'), h('input', { type: 'text', value: P.name, maxlength: 40, css: 'grid-column:2/4', oninput: e => { P.name = e.target.value || 'Untitled'; save(); drawTop(); } })),
     slider(ctl('bpm', 'Tempo', 40, 240, 100, 'BPM'), P.bpm, v => { P.bpm = v; save(); drawTop(); drawLanes(); clearTimeout(SHEETS.t); SHEETS.t = setTimeout(() => { syncGraphs(true); if (playing && !rec) play(songPos()); }, 250); }),
-    h('button', { class: 'tap', onpointerdown: e => { shock(e); tapTempo(); }, onclick: e => { if (!e.detail) { shock(e); tapTempo(); } } }, h('b', {}, 'Tap tempo'), h('span', { id: 'tapHint' }, taps.length >= 4 && performance.now() - taps[taps.length - 1] < 2000 ? P.bpm + ' BPM' : 'Tap along to the beat')), lab('Beats in a bar'), chips([2, 3, 4, 5, 6, 7].map(n => [n, String(n)]), P.beats, v => { snap(); P.beats = v; changed(); }),
+    h('button', { class: 'tap', onpointerdown: e => { shock(e); tapTempo(); }, onclick: e => { if (!e.detail) { shock(e); tapTempo(); } } }, h('b', {}, 'Tap tempo'), h('span', { id: 'tapHint' }, taps.length >= 4 && performance.now() - taps[taps.length - 1] < 2000 ? P.bpm + ' BPM' : 'Tap along to the beat')),
+    h('div', { class: 'acts tmp' }, h('button', { class: 'btn q find', title: 'Listen to the song and work out its tempo', onclick: e => findTempo(e.currentTarget) }, ico('spark'), 'Find tempo'), btn('Half', () => { snap(); setTempo(+(P.bpm / 2).toFixed(2)); }, 'q'), btn('Double', () => { snap(); setTempo(+(P.bpm * 2).toFixed(2)); }, 'q')), lab('Beats in a bar'), chips([2, 3, 4, 5, 6, 7].map(n => [n, String(n)]), P.beats, v => { snap(); P.beats = v; changed(); }),
     lab('Key'), keyPicker(), h('p', { class: 'note' }, 'Tune uses this key on every track.'),
     h('div', { class: 'line' }, h('span', {}, 'Metronome'), sw(P.metro, () => { P.metro = !P.metro; save(); drawTransport(); refreshSheet(); }, 'Metronome'))],
   notes() {
@@ -4160,6 +4192,28 @@ function tapTempo() {
   const n = performance.now(); if (taps.length && n - taps[taps.length - 1] > 2000) taps = []; taps.push(n); if (taps.length > 8) taps.shift();
   const hint = $('#tapHint'), left = 4 - taps.length; if (left > 0) { if (hint) hint.textContent = left + ' more'; return; }
   snap(); P.bpm = clamp(Math.round(60000 * (taps.length - 1) / (n - taps[0])), 40, 240); syncGraphs(true); changed();
+}
+/* Finding the tempo: a worker of its own listens to the recording and is let go right after. Matching sets the tempo and puts the
+   music's first beat on a bar line: silence in front of a lone clip is trimmed, otherwise every clip moves by the same amount. */
+function hearTempo(id) {
+  return new Promise((ok, no) => {
+    const b = takes.get(id).buf, m = b.getChannelData(0).slice(); if (b.numberOfChannels > 1) { const r = b.getChannelData(1); for (let i = 0; i < m.length; i++) m[i] = (m[i] + r[i]) / 2; }
+    const u = URL.createObjectURL(new Blob([$('#pitchwork').textContent], { type: 'text/javascript' })), w = new Worker(u), end = f => v => { w.terminate(); URL.revokeObjectURL(u); f(v); }; w.onmessage = e => end(ok)(e.data); w.onerror = e => end(no)(new Error(e.message || 'it stopped')); w.postMessage({ mono: m }, [m.buffer]);
+  });
+}
+function setTempo(v) { P.bpm = clamp(v, 40, 240); P.bars = null; syncGraphs(true); changed(); }
+function matchTempo(c, r) {
+  snap(); P.bpm = r.bpm; const all = P.tracks.flatMap(t => t.clips), tl = c.start + r.first - c.offset;
+  if (all.length === 1 && !c.offset && c.start < 0.001 && r.first < r.quiet + 0.09) { c.offset = Math.max(0, r.first - 0.003); c.dur -= c.offset; }
+  else { const low = Math.min(...all.map(k => k.start)); let d = Math.round(tl / bar()) * bar() - tl; if (low + d < -1e-6) d += bar(); if (Math.abs(d) > 0.001) all.forEach(k => { k.start = Math.max(0, k.start + d); }); }
+  P.bars = null; syncGraphs(true); changed(); const other = r.bpm > 115 ? r.bpm / 2 : r.bpm * 2; toast('Set to ' + r.bpm + ' BPM, with the beat on the bars.', other >= 40 && other <= 240 ? ['Use ' + +other.toFixed(2), () => { snap(); setTempo(+other.toFixed(2)); }] : null);
+}
+async function findTempo(btn) {
+  const one = findClip(sel.clip)[1], c = one || P.tracks.filter(t => !t.mute).flatMap(t => t.clips).sort((a, b) => b.dur - a.dur)[0]; if (!c || !takes.has(c.take)) return toast('Record or import something first, then I can find the tempo.');
+  btn.disabled = true; btn.classList.add('busy'); try { const r = await hearTempo(c.take); if (!findClip(c.id)[1]) return; if (!(r.sure > 0.35)) return toast('I couldn\u2019t hear a steady beat. Tap along instead.'); matchTempo(c, r); } catch (e) { toast('The tempo could not be found: ' + e.message); log('tempo ' + e.message); } finally { btn.disabled = false; btn.classList.remove('busy'); }
+}
+async function offerTempo(c) { // after the first import into an empty song
+  if (c.dur < 8) return; const song = P.id, was = P.bpm; try { const r = await hearTempo(c.take); if (P.id !== song || rec || P.bpm !== was || !findClip(c.id)[1] || !(r.sure > 0.45)) return; toast('This sounds like ' + r.bpm + ' BPM.', ['Match the song', () => findClip(c.id)[1] && matchTempo(findClip(c.id)[1], r)], 14000); } catch (e) { log('tempo ' + e.message); }
 }
 // a ring spreads from the pad on every tap; it lives on the page so redrawing the panel doesn't cut it short
 function shock(e) { const b = e.currentTarget.getBoundingClientRect(), s = h('i', { class: 'shock', css: `left:${b.left + b.width / 2}px;top:${b.top + b.height / 2}px;width:${b.width}px;height:${b.height}px` }), s2 = s.cloneNode(); s2.classList.add('late'); document.body.append(s, s2); setTimeout(() => { s.remove(); s2.remove(); }, 800); }
