@@ -1210,7 +1210,7 @@ if (typeof self !== 'undefined' && typeof document === 'undefined') { let held =
   } catch (x) { self.postMessage({ job, error: x.message }); }
 }; }
 </script>
-<script>const VERSION = '0.25.0';
+<script>const VERSION = '0.25.1';
 /* Themes. A theme is a set of colours, given to the styles as --names and to the drawings as TH.
    g0..g5 = surfaces from the timeline up; accent = what is selected or being set; teal = sound (playing, meters);
    on... = text on that colour; cap1, cap2, rim, mark = the knobs and faders; tapes = the first row of track colours.
@@ -1720,17 +1720,33 @@ function peaksOf(buf) {
   return out;
 }
 const addWorklets = ctx => ctx.audioWorklet.addModule(workletUrl || (workletUrl = location.protocol === 'file:' ? 'data:text/javascript;charset=utf-8,' + encodeURIComponent($('#worklets').textContent) : URL.createObjectURL(new Blob([$('#worklets').textContent], { type: 'text/javascript' }))));
-let acReady;
+let acReady, acSick = false, acDoubt = false, waking = null;
 function audio() {
+  if (acSick && !rec) freshSound();
   if (!acReady) acReady = (async () => {
     if (!webLive()) soundFor('playback');
-    AC = new AudioContext({ sampleRate: SR, latencyHint: 'balanced' }); AC.onstatechange = () => { if (AC.state === 'interrupted') onInterrupt(); };
+    const c = AC = new AudioContext({ sampleRate: SR, latencyHint: 'balanced' }); c.onstatechange = () => { if (c === AC && c.state === 'interrupted') { acDoubt = true; onInterrupt(); } }; c.resume().catch(() => {}); // at once: an iPhone only allows it straight from the press
     await addWorklets(AC);
     master = AC.createGain(); masterAn = node(AC, 'Analyser', { fftSize: 2048 }); masterPre = node(AC, 'Analyser', { fftSize: 2048 }); master.connect(masterPre); // before the limiter, to see when the mix is too loud
     const lim = worklet(AC, 'sai-limit', {});
     master.connect(lim).connect(masterAn).connect(AC.destination);
   })();
-  return acReady.then(() => { if (AC.state !== 'running') return Promise.race([AC.resume(), wait(1500)]); });
+  return acReady.then(async () => {
+    if (AC.state !== 'running') await Promise.race([AC.resume().catch(() => {}), wait(acDoubt ? 500 : 1500)]);
+    if (!acDoubt || rec) return; if (await ticking()) { acDoubt = false; return; } acDoubt = false; freshSound(); return audio();
+  });
+}
+/* After switching apps or a call, an iPhone can leave the sound clock frozen, even while it says it is running: nothing plays and
+   the playhead stands still. So it is checked that the clock moves; if it can't be woken, the next press starts a new one. */
+async function ticking() { const c = AC, t = c.currentTime; for (let i = 0; i < 12; i++) { await wait(25); if (c !== AC || c.currentTime > t) return true; } return false; }
+function freshSound() { log('new sound engine'); const old = AC; acSick = false; acReady = null; onFresh(); previews.clear(); AC = master = masterAn = masterPre = undefined; if (old) { old.onstatechange = null; old.close().catch(() => {}); } }
+function wakeSound() {
+  if (!AC || rec || waking) return waking; const c = AC, ok = async () => c.state === 'running' && await ticking();
+  return waking = (async () => { try {
+    if (c.state !== 'running') await Promise.race([c.resume().catch(() => {}), wait(500)]); if (c !== AC || await ok()) return void (acDoubt = false);
+    await Promise.race([c.suspend().catch(() => {}), wait(300)]); await Promise.race([c.resume().catch(() => {}), wait(500)]); if (c !== AC || await ok()) return void (acDoubt = false);
+    if (!rec) { acSick = true; onFrozen(); }
+  } finally { waking = null; } })();
 }
 function remember(id, buf, recorded) {
   for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let i = 0; i < d.length; i++) if (!(d[i] < 64 && d[i] > -64)) d[i] = 0; } // one broken sample in a file would otherwise jam every filter after it
@@ -1840,7 +1856,7 @@ function wavBytes(ch, bits) {
 const N = window.SaiNative;
 const waiting = {};
 const once = (type, ms) => new Promise((ok, no) => { const t = setTimeout(() => { delete waiting[type]; no(new Error('Android did not answer. Try again.')); }, ms); waiting[type] = d => { clearTimeout(t); delete waiting[type]; ok(d); }; });
-let onInterrupt = () => {}, onRoute = () => {}, onDevices = () => {}, onBackground = () => {}, onMicLost = () => {}, onLevel = () => {};
+let onFresh = () => {}, onFrozen = () => {}, onInterrupt = () => {}, onRoute = () => {}, onDevices = () => {}, onBackground = () => {}, onMicLost = () => {}, onLevel = () => {};
 let liveMic = null;
 window.fromNative = (type, d) => {
   if (type === 'lvl') { if (liveMic && d.token === liveMic.token) onLevel(d.p); return; }
@@ -3290,7 +3306,7 @@ function songPos(lagged) {
   if (!playing) return head;
   const now = AC.currentTime - (lagged ? AC.outputLatency || 0 : 0);
   let s = playing.segs[0]; for (const x of playing.segs) if (x.when <= now) s = x;
-  return Math.max(rec ? s.pos - 60 : 0, s.pos + now - s.when);
+  return Math.max(s.pos, s.pos + now - s.when); // while the sound is being got ready the playhead waits where it is
 }
 function segment(pos, when, until) {
   for (const t of P.tracks) {
@@ -3304,19 +3320,22 @@ function click(when, strong) {
   const o = AC.createOscillator(), g = AC.createGain(); o.frequency.value = strong ? 1760 : 1175;
   g.gain.setValueAtTime(0.35, when); g.gain.exponentialRampToValueAtTime(0.001, when + 0.05); o.connect(g).connect(AC.destination); o.start(when); o.stop(when + 0.06); sources.add(o); o.onended = () => sources.delete(o);
 }
-function play(pos, when) {
+// `from` is where Play was pressed (or the ruler, meanwhile): pausing goes back there. Restarts for an edit keep it.
+function play(pos, when, from = playing ? playing.from : pos) {
+  const seen = playing && playing.from === from ? playing.seen : { x: view.x, pps: view.pps };
   if (!playing) clipped.clear();
   stopSources(); syncGraphs(); prepare();
   const L = P.loop, loop = L.on && !rec && L.b - L.a > 0.2;
   if (loop && (pos >= L.b - 0.02 || pos < L.a)) pos = L.a;
   when = when || AC.currentTime + 0.12 + lead();
-  playing = { segs: [], loop, metroAt: null };
+  playing = { segs: [], loop, metroAt: null, from, seen };
   segment(pos, when, loop ? L.b : 1e9);
   playing.nextBeat = Math.ceil(pos / beat() - 1e-6);
   clearInterval(metroTimer); metroTimer = setInterval(pump, 40); pump(); drawTransport();
 }
 function pump() {
   if (!playing) return;
+  if (AC.currentTime !== playing.tick) { playing.tick = AC.currentTime; playing.tickAt = performance.now(); } else if (performance.now() - playing.tickAt > 700 && !document.hidden && !rec) return void wakeSound();
   const now = AC.currentTime, last = playing.segs[playing.segs.length - 1];
   if (P.metro) for (;;) {
     const at = playing.nextBeat * beat(); if (at >= last.until - 1e-6) break;
@@ -3325,12 +3344,15 @@ function pump() {
   } else playing.nextBeat = Math.max(playing.nextBeat, Math.ceil((last.pos + now - last.when) / beat()));
   if (playing.loop) { const end = last.when + last.until - last.pos; if (end < now + 0.2 + lead()) { segment(P.loop.a, end, P.loop.b); playing.nextBeat = Math.ceil(P.loop.a / beat() - 1e-6); } }
 }
-function stop() { if (playing) head = Math.max(0, songPos()); playing = null; clearInterval(metroTimer); if (AC) stopSources(); bakeSoon(); drawTransport(); drawLanes(); }
+function stop(here) {
+  if (playing) { head = Math.max(0, here ? songPos() : playing.from);
+    if (!here && followOn && !away) { const v = playing.seen, w = cv.clientWidth, sees = x => head >= x - 1e-6 && (head - x) * view.pps <= w; if (v.pps === view.pps && sees(v.x)) view.x = v.x; else if (!sees(view.x)) view.x = Math.max(0, head - w * 0.3 / view.pps); } }
+  playing = null; clearInterval(metroTimer); if (AC) stopSources(); bakeSoon(); drawTransport(); drawLanes(); }
 async function togglePlay() {
   if (busy) return; if (rec) return stopRec(); if (playing) return stop();
   await audio(); play(head);
 }
-function seek(p) { p = Math.max(0, p); if (rec) return; if (playing) play(p); else head = p; drawTransport(); drawLanes(); }
+function seek(p) { p = Math.max(0, p); if (rec) return; if (playing) play(p, 0, p); else head = p; drawTransport(); drawLanes(); }
 
 /* ---------- recording ---------- */
 const micPref = () => { const p = store.get('mic', { key: 'auto', input: 'mono', raw: true }); if (/^web:\d+$/.test(p.key)) p.key = 'auto'; return p; };
@@ -3380,7 +3402,7 @@ async function record() {
   if (busy) return; if (rec) return stopRec();
   busy = true;
   try {
-    stop(); await audio(); if (!await micReady()) return;
+    stop(true); await audio(); if (!await micReady()) return;
     if (!track()) { snap(); addTrack(true); }
     const pref = micPref(), mic = askMic();
     const m = await Mic.open({ mic, input: pref.input, raw: pref.raw, write: true });
@@ -3428,7 +3450,8 @@ let lock2 = null, locking = false; async function awake(on) { // keeps the scree
   if (N || !navigator.wakeLock) return; if (!on) { const l = lock2; lock2 = null; if (l) l.release().catch(() => {}); return; } if (lock2 || locking || document.hidden) return; locking = true; try { const l = await navigator.wakeLock.request('screen'); if (!playing && !rec) return l.release(); lock2 = l; l.addEventListener('release', () => { if (lock2 === l) lock2 = null; }); } catch (e) {} finally { locking = false; }
 }
 function cutOff(why) { if (!rec || rec.done) return; flushPart(rec); toast(why + ' Your take is kept.'); stopRec(); }
-document.addEventListener('visibilitychange', () => { if (document.hidden) { flushPart(rec); if (IOS) cutOff('Recording stopped because you left SaiTracks.'); } else { if (playing || rec) awake(true); if (AC && playing && AC.state !== 'running') AC.resume().catch(() => {}); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { acDoubt = true; flushPart(rec); if (IOS) cutOff('Recording stopped because you left SaiTracks.'); } else { if (playing || rec) awake(true); if (AC) wakeSound(); } });
+onFresh = () => { stopSources(); graphs.forEach(killGraph); graphs.clear(); }; onFrozen = () => { if (playing) stop(true); }; // stays at the last thing you heard
 onInterrupt = () => cutOff('Recording stopped because something else took over the sound.');
 onBackground = () => { if (rec) stopRec(); else if (liveMic) sheet(null); };
 if (!N && navigator.mediaDevices) navigator.mediaDevices.addEventListener('devicechange', () => onDevices());
@@ -3824,9 +3847,10 @@ function followView(pos) {
 }
 // The audio clock ticks in uneven steps, so the drawn position runs on the screen's clock and is pulled gently toward it
 function smoothPos(ts) {
-  const raw = songPos(true); if (!playing) { shown = null; return raw; }
+  const raw = songPos(true); if (!playing || AC.currentTime - (AC.outputLatency || 0) < playing.segs[0].when) { shown = null; return raw; }
   const dt = shown ? (ts - shown.ts) / 1000 : 9, est = shown ? shown.v + dt : raw, err = raw - est;
-  shown = { ts, v: dt > 0.25 || Math.abs(err) > 0.06 ? raw : est + err * 0.08 }; return shown.v;
+  const at = shown && raw === shown.raw ? shown.at : ts; // a clock that stands still holds the playhead instead of tugging at it
+  shown = { ts, raw, at, v: dt > 0.25 || ts - at > 80 ? Math.max(raw, shown && raw === shown.raw && dt <= 0.25 ? shown.v : raw) : Math.abs(err) > 0.06 ? raw : est + err * 0.08 }; return shown.v;
 }
 let lastVu = 0; const vuBuf = new Float32Array(2048);
 let vuOn = 1;
@@ -3939,7 +3963,7 @@ let rg = null, away = false; // away: moved off by hand while playing, so follow
 const onHead = x => !playing && Math.abs(x - X(head)) < 9;
 const rulerGrab = x => { const L = P.loop; return L.on && Math.abs(x - X(L.a)) < 16 ? 'a' : L.on && Math.abs(x - X(L.b)) < 16 ? 'b' : onHead(x) ? 'head' : 'pan'; };
 ruler.addEventListener('pointerdown', e => { if (rec || e.button === 2) return; ruler.setPointerCapture(e.pointerId); rd = rulerGrab(e.offsetX); rg = { x: e.offsetX, v: view.x, moved: false }; });
-const scrub = (x, f) => { head = Math.max(0, f ? T(x) : snapTime(T(x))); if (playing) play(head); drawTransport(); drawLanes(); };
+const scrub = (x, f) => { head = Math.max(0, f ? T(x) : snapTime(T(x))); if (playing) play(head, 0, head); drawTransport(); drawLanes(); };
 ruler.addEventListener('pointermove', e => {
   if (!rd) { if (P && e.pointerType !== 'touch') { const k = rulerGrab(e.offsetX); ruler.style.cursor = k === 'pan' ? 'grab' : 'ew-resize'; } return; } const x = e.offsetX; if (!rg.moved && Math.abs(x - rg.x) < 4) return; rg.moved = true;
   if (rd === 'pan') { ruler.style.cursor = 'grabbing'; zoom = null; lock = null; swiping(x); view.x = Math.max(0, rg.v - (x - rg.x) / view.pps); return drawLanes(); } if (rd === 'head') return scrub(x, free(e));
