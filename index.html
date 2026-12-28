@@ -587,6 +587,8 @@ body.folding :is(.hb,.tname,.dbv,#bSnap,#bFollow,#bIce){opacity:0;transition:opa
 #sheet[data-name=menu].enter:not(.calm)>:is(.mq,.ml){animation:rise .36s var(--out) backwards}#sheet[data-name=menu].enter>.mq{animation-delay:60ms!important}#sheet[data-name=menu].enter>.ml{animation-delay:100ms!important}#sheet[data-name=menu].enter>.ml+.ml{animation-delay:140ms!important}#sheet[data-name=menu].enter>.ml+.ml+.ml{animation-delay:180ms!important}
 .lh small{color:var(--dim);font-size:14px;margin-right:auto;margin-left:-5px}
 #sheet.after.enter{animation-delay:.1s!important;animation-fill-mode:backwards!important}#sheet.after.enter:not([data-name=menu])>*{animation-delay:calc(100ms + var(--n,8)*22ms)}
+.keep+.keep{margin-top:8px}
+.steps{margin:0 0 6px;padding-left:20px}.steps li{margin:7px 0;padding-left:4px}.steps b{color:var(--text)}
 </style></head><body class="home">
 <div id="splash"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="capG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap1)"/><stop offset="1" style="stop-color:var(--cap2)"/></linearGradient><linearGradient id="capR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--rim2)"/><stop offset=".5" style="stop-color:var(--rim)"/><stop offset="1" style="stop-color:var(--edge)"/></linearGradient><linearGradient id="capC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap2)"/><stop offset="1" style="stop-color:var(--cap1)"/></linearGradient></defs></svg>
@@ -1299,7 +1301,7 @@ onmessage = e => {
   const p = m.flush(); if (p.length) out.push(new Uint8Array(p)); postMessage({ out }, out.map(x => x.buffer));
 };
 </script>
-<script>const VERSION = '0.31.4';
+<script>const VERSION = '0.32.0';
 /* Themes. A theme is a set of colours, given to the styles as --names and to the drawings as TH.
    g0..g5 = surfaces from the timeline up; accent = what is selected or being set; teal = sound (playing, meters);
    on... = text on that colour; cap1, cap2, rim, mark = the knobs and faders; tapes = the first row of track colours.
@@ -1794,7 +1796,7 @@ const DB = {
   },
   get(s, id) { return this.run(s, 'readonly', o => o.get(id)); },
   all(s) { return this.run(s, 'readonly', o => o.getAll()); },
-  put(s, v) { return this.run(s, 'readwrite', o => o.put(v)); },
+  async put(s, v) { const r = await this.run(s, 'readwrite', o => o.put(v)); if (s === 'projects') dirMark(v.id); return r; },
   del(s, id) { return this.run(s, 'readwrite', o => o.delete(id)); },
 };
 
@@ -2764,10 +2766,10 @@ async function home(on, quiet) {
         act('folder', 'Start from a beat', 'Pick an audio file to sing or play over', async () => { $('#file').click(); /* first: Safari only opens the picker straight from the press */ top ? await openSong(top) : await create('My first song'); }),
         act('file', 'Open a song file', 'Bring in a song or a backup from another device', () => $('#proj').click()))]
       : [h('div', { class: 'lastw song', 'data-id': top.id }, h('button', { class: 'last open', onclick: () => openSong(top) }, cover(top, 'big'), h('span', {}, h('small', {}, 'Continue'), h('b', {}, top.name), h('em', {}, ago(top.used) + ', ' + top.tracks.length + (top.tracks.length === 1 ? ' track' : ' tracks'))), h('i', {}, ico('play'))), h('button', { class: 'ic more', 'aria-label': 'Options for ' + top.name, onclick: e => songMenu(e.currentTarget, top) }, ico('dots'))),
-        library.length > 1 ? h('div', { class: 'lh' }, h('h2', {}, 'All songs'), h('small', {}, String(library.length)), library.length > 7 ? find : null) : null, list, keepRow(library)]));
+        library.length > 1 ? h('div', { class: 'lh' }, h('h2', {}, 'All songs'), h('small', {}, String(library.length)), library.length > 7 ? find : null) : null, list, dirRow(), keepRow(library)], fresh ? dirRow() : null));
   soBadge(); $('#home').scrollTop = quiet ? y : 0;
 }
-async function openSong(p, from) { // the dashboard moves toward you from the song that was pressed, and the song's tracks run in behind it
+async function openSong(p, from) { if (DIR.state === 'ask' && !DIR.asked) dirAllow(); // the dashboard moves toward you from the song that was pressed, and the song's tracks run in behind it
   const el = from || document.querySelector(`#home [data-id="${p.id}"]`) || document.querySelector('#home .last'), H = $('#home'), was = atHome(); if (el) el.classList.add('opening');
   try { if (!P || p.id !== P.id) await openProject(p); } finally { if (el) el.classList.remove('opening'); }
   if (was) { const r = (el || H).getBoundingClientRect(), q = H.getBoundingClientRect(); H.style.transformOrigin = `${r.left + r.width / 2 - q.left}px ${r.top + r.height / 2 - q.top}px`; bye(H, 'open', 280); }
@@ -2779,13 +2781,13 @@ const newSong = () => guard(askNewSong);
 async function askNewSong() { if (!library.length) library = await DB.all('projects'); ask('New song', nextName(), n => { sheet(null); create(n); }, 'Create'); }
 async function removeSong(p) {
   if (p.id === P.id) { unsaved = false; dropDraft(); } const rows = document.querySelectorAll(`.song[data-id="${p.id}"]`); if (rows.length) { rows.forEach(r => r.classList.add('gone')); await wait(200); }
-  await DB.del('projects', p.id); library = library.filter(x => x.id !== p.id); if (p.id === P.id) await openProject(library[0] || newProject('My first song')); home(true, true);
+  await DB.del('projects', p.id); dirRemoved(p); library = library.filter(x => x.id !== p.id); if (p.id === P.id) await openProject(library[0] || newProject('My first song')); home(true, true);
 }
 async function copySong(p) { if (p.id === P.id) await save(true); const c = clone(p.id === P.id ? P : p); c.id = uid(); c.name = p.name.slice(0, 34) + ' copy'; c.made = c.used = Date.now(); await DB.put('projects', c); home(true, true); }
 const renameSong = p => ask('Rename song', p.name, async n => { sheet(null); await edit(p, x => { x.name = n; }); });
 function songMenu(at, p) {
   pop(at, [['edit', 'Rename', () => renameSong(p)], ['image', p.cover ? 'Change picture' : 'Add a picture', () => pickCover(p)], p.cover ? ['reset', 'Use the drawn picture', () => edit(p, x => { delete x.cover; })] : null, ['cCopy', 'Duplicate', () => copySong(p)], N ? null : ['plane', 'Send to a friend', () => sendSong(p)], N ? null : ['file', 'Save as a file', () => saveSongFile(p)],
-    ['cDelete', 'Delete', () => ask('Delete ' + p.name + '?', null, () => { sheet(null); removeSong(p); }, 'Delete song', 'This removes the song and its recordings from this device. It can\u2019t be undone.'), 'bad']]);
+    ['cDelete', 'Delete', () => ask('Delete ' + p.name + '?', null, () => { sheet(null); removeSong(p); }, 'Delete song', 'This removes the song and its recordings from this device' + (DIR.h ? ' and from your project folder' : '') + '. It can\u2019t be undone.'), 'bad']]);
 }
 function pop(at, items) {
   document.querySelectorAll('.pop').forEach(e => e.remove()); const b = at.getBoundingClientRect(), close = () => { bye(e, 'shrink', 130); e.remove(); removeEventListener('pointerdown', out, true); removeEventListener('keydown', esc, true); }, out = v => { if (!e.contains(v.target)) close(); }, esc = v => { if (v.key === 'Escape') { v.stopPropagation(); close(); at.focus(); } };
@@ -3299,7 +3301,7 @@ async function restoreAll(f, { d, at }) {
 }
 const takeFrom = async (t, parts, id) => t.kind === 'file' ? { id, kind: 'file', name: t.name, blob: new Blob([await parts[0].arrayBuffer()], { type: t.type }), made: Date.now() } : { id, kind: 'f32', ch: await Promise.all(parts.map(x => x.arrayBuffer())), made: Date.now() };
 const lastBackup = () => +store.get('backup', 0), backupDue = l => { const b = lastBackup(), w = l.filter(p => p && !blank(p) && p.used > b + 60000); return !!w.length && Date.now() - (b || Math.min(...w.map(p => p.made || p.used))) > (b ? 7 : 2) * 86400000; };
-const keepRow = l => { const b = lastBackup(), due = backupDue(l); return h('button', { class: cls('keep', due && 'due'), onclick: () => sheet('storage') }, ico('safe'), h('span', {}, h('b', {}, 'Backup and storage'), h('small', {}, b ? 'Backed up ' + ago(b).toLowerCase() : 'Your songs are only on this device')), ico('go2')); };
+const keepRow = l => { const b = lastBackup(), due = backupDue(l) && !dirOn(); return h('button', { class: cls('keep', due && 'due'), onclick: () => sheet('storage') }, ico('safe'), h('span', {}, h('b', {}, 'Backup and storage'), h('small', {}, b ? 'Backed up ' + ago(b).toLowerCase() : dirOn() ? 'Sizes, clean up, one file with everything' : 'Your songs are only on this device')), ico('go2')); };
 /* ----- what uses the space ----- */
 const takeSize = new Map();
 async function weigh() { // one recording at a time, only the ones not weighed yet
@@ -3309,14 +3311,14 @@ async function weigh() { // one recording at a time, only the ones not weighed y
 }
 function tidyTakes(p) { let n = 0; for (const t of p.tracks) for (const c of t.clips) for (let j = (c.tk || []).length - 1; j >= 0 && c.tk; j--) if (dropTake(t, c, j)) n++; return n; }
 async function tidyAll() {
-  try { veil('Cleaning up'); if (unsaved) await save(true); for (const p of await DB.all('projects')) { const q = P && p.id === P.id ? P : p; if (tidyTakes(q)) await DB.put('projects', clone(q)); } undoS = []; redoS = []; await sweep(); veil(null); drawAll(); toast('Unused takes are gone.'); if (sheetName === 'storage') refreshSheet(); } catch (e) { veil(null); toast('That did not work: ' + e.message); }
+  try { veil('Cleaning up'); if (unsaved) await save(true); for (const p of await DB.all('projects')) { const q = P && p.id === P.id ? P : p; if (tidyTakes(q)) await DB.put('projects', clone(q)); } undoS = []; redoS = []; await sweep(); dirTidy(); veil(null); drawAll(); toast('Unused takes are gone.'); if (sheetName === 'storage') refreshSheet(); } catch (e) { veil(null); toast('That did not work: ' + e.message); }
 }
 let lowSaid = false; async function checkSpace() { if (lowSaid || !navigator.storage || !navigator.storage.estimate) return; const e = await navigator.storage.estimate().catch(() => null); if (e && e.quota && e.quota - e.usage < 250e6) { lowSaid = true; toast('Space is running low: ' + size(Math.max(0, e.quota - e.usage)) + ' left for songs.', ['See what uses it', () => sheet('storage')], 9000); } }
 function storageSheet() {
   const box = h('div', { class: 'stl' }, h('p', { class: 'note' }, 'Adding it up')), b = lastBackup(), go = btn('Back up everything', backup);
   weigh().then(w => { if (!box.isConnected) return; go.textContent = w.all ? 'Back up everything, ' + size(w.all) : 'Back up everything'; const top = Math.max(1, ...w.songs.map(s => s.n));
     box.replaceChildren(h('div', { class: 'stt' }, h('b', {}, size(w.all)), h('span', {}, 'used by your songs' + (w.free != null ? ', ' + size(w.free) + ' free' : ''))), ...w.songs.map(s => h('div', { class: 'str' }, h('span', {}, s.p.name), h('em', {}, size(s.n)), h('i', { css: '--w:' + (s.n / top * 100).toFixed(1) + '%' }))), w.spare > 0 ? h('div', { class: 'acts' }, btn('Delete unused takes, frees ' + size(w.spare), () => dialog('Delete unused takes?', 'Only takes that no song plays are removed, in all your songs. This can\u2019t be undone.', [['Delete them', tidyAll, 'bad'], ['Cancel', null, 'q']]), 'q')) : ''); }).catch(e => { box.replaceChildren(h('p', { class: 'note' }, 'The sizes could not be read: ' + e.message)); });
-  return [title('Backup and storage'), h('p', { class: 'note' }, b ? 'Last backup: ' + ago(b).toLowerCase() + '.' : 'No backup yet.', ' Your songs live only on this device. A backup puts them all in one file that you can keep somewhere else.'), h('div', { class: 'acts' }, go, btn('Bring a backup back', () => $('#proj').click(), 'q')), box];
+  return [title('Backup and storage'), dirCard(), dirCan() ? lab('Backup') : null, h('p', { class: 'note' }, b ? 'Last backup: ' + ago(b).toLowerCase() + '.' : 'No backup yet.', dirOn() ? ' A backup puts all your songs in one file.' : ' Your songs live only on this device. A backup puts them all in one file that you can keep somewhere else.'), h('div', { class: 'acts' }, go, btn('Bring a backup back', () => $('#proj').click(), 'q')), box];
 }
 /* ----- a song to a friend and back. `org` stays with a song wherever it goes, so its versions recognise each other ----- */
 async function sendSong(p = P) {
@@ -3356,6 +3358,90 @@ function tipTick(now) {
     const e = tipBox = h('div', { class: 'tip', role: 'status' }, h('span', {}, text()), h('button', { onclick: tipClose }, 'Got it')); document.body.append(e); const W = e.offsetWidth, H = e.offsetHeight, x = (r.left + r.right) / 2, up = r.bottom + H + 20 > innerHeight, l = clamp(x - W / 2, 10, innerWidth - W - 10); e.style.left = l + 'px'; e.style.top = (up ? r.top - H - 12 : r.bottom + 12) + 'px'; e.classList.toggle('up', up); e.style.setProperty('--a', clamp(x - l, 18, W - 18) + 'px'); addEventListener('pointerdown', tipOut, true); return; }
 }
 setInterval(() => tipTick(), 2500);
+
+/* A project folder on a computer (Chrome and Edge). Every song gets a folder of its own: song.json, and Audio/ with its recordings as normal
+   files (what was recorded here as 32-bit float WAV, imported files as they were). The browser's own storage stays the working copy, because
+   sound has to load fast and work without the folder; every save is written on to the folder, and a song the folder has but the browser
+   hasn't comes back by itself. Nothing in the folder is overwritten that changed there meanwhile: then both versions are kept. The browser
+   asks for permission again after a restart, and only straight from a press. */
+const DIR = { h: null, state: 'off', jobs: new Set(), map: new Map(), line: Promise.resolve(), note: '', asked: false, timer: 0 }; // state: off, ask, on, lost
+const dirCan = () => !N && bigScreen() && 'showDirectoryPicker' in window, dirOn = () => DIR.state === 'on', dirSync = () => store.get('dirSync', {}), dirGone = () => store.get('dirGone', {});
+const dirKeep = v => new Promise((ok, no) => { const r = indexedDB.open('saitracks-folder', 1); r.onupgradeneeded = () => r.result.createObjectStore('k'); r.onerror = () => no(r.error); r.onsuccess = () => { const t = r.result.transaction('k', v === undefined ? 'readonly' : 'readwrite'), o = t.objectStore('k'), q = v === undefined ? o.get('h') : v ? o.put(v, 'h') : o.delete('h'); t.oncomplete = () => { r.result.close(); ok(q.result); }; t.onerror = () => no(t.error); }; });
+const dirPerm = async (h, ask) => { const f = ask ? h.requestPermission : h.queryPermission; return f ? await f.call(h, { mode: 'readwrite' }) : 'granted'; };
+function dirSay(state, note = '') { DIR.state = state; DIR.note = note; const r = $('#dirRow'); if (r) r.replaceWith(dirRow()); if (sheetName === 'storage') refreshSheet(); }
+const dirTurn = f => (DIR.line = DIR.line.then(f).catch(e => { // one thing at a time
+  log('folder ' + e.name + ' ' + e.message); if (e.name === 'NotAllowedError' || e.name === 'SecurityError') { dirSay('ask'); if (!atHome()) toast('Your project folder needs permission again.', ['Reconnect', () => dirAllow()], 9000); } else if (e.name === 'NotFoundError') { dirSay('lost'); toast('Your project folder can\u2019t be found. Songs are still saved in the browser.'); } else { dirSay(DIR.state); toast('Saving to your project folder did not work: ' + (e.name === 'QuotaExceededError' ? 'the disk is full.' : e.message)); } }));
+/* ----- files ----- */
+const dirRead = async (d, name) => (await d.getFileHandle(name)).getFile(), dirWrite = async (d, name, data) => { const w = await (await d.getFileHandle(name, { create: true })).createWritable(); try { await w.write(data); await w.close(); } catch (e) { await w.abort().catch(() => {}); throw e; } }; // the browser swaps the file in only once it is complete
+const dirHas = async (d, name) => { try { await d.getFileHandle(name); return true; } catch (e) { if (e.name === 'NotFoundError') return false; throw e; } };
+const dirName = s => { const n = safe(s).slice(0, 60).replace(/[. ]+$/, '') || 'Untitled'; return /^(con|prn|aux|nul|com\d|lpt\d)$/i.test(n) ? n + '_' : n; }, dirFree = (want, taken, ext = '') => { let n = want + ext; for (let i = 2; taken.has(n.toLowerCase()); i++) n = want + ' (' + i + ')' + ext; return n; };
+async function dirSong(d) { let j; try { j = JSON.parse(await (await dirRead(d, 'song.json')).text()); } catch (e) { if (e.name === 'NotFoundError' || e.name === 'SyntaxError' || e.name === 'TypeMismatchError') return null; throw e; } return j && j.app === 'SaiTracks' && j.project && j.project.id && Array.isArray(j.project.tracks) && Array.isArray(j.takes) ? j : null; }
+async function wavFloats(f) { // our own WAV exactly as it was; one that another program saved over is converted
+  const b = await f.arrayBuffer(), v = new DataView(b), id = o => String.fromCharCode(...new Uint8Array(b, o, 4)); if (b.byteLength > 44 && id(0) === 'RIFF' && id(12) === 'fmt ' && id(36) === 'data' && v.getUint16(20, true) === 3 && v.getUint16(34, true) === 32 && v.getUint32(24, true) === SR) { const C = v.getUint16(22, true), a = new Float32Array(b.slice(44, 44 + Math.floor((b.byteLength - 44) / 4 / C) * 4 * C)), n = a.length / C; return Array.from({ length: C }, (_, c) => { const o = new Float32Array(n); for (let i = 0; i < n; i++) o[i] = a[i * C + c]; return o.buffer; }); }
+  const a = await new OfflineAudioContext(1, 1, SR).decodeAudioData(b); return Array.from({ length: Math.min(2, a.numberOfChannels) }, (_, c) => a.getChannelData(c).slice().buffer);
+}
+/* ----- from the folder ----- */
+async function dirBring(d, j, p) { // the recordings this browser hasn't got, then the song
+  let lost = 0; const audio = await d.getDirectoryHandle('Audio').catch(() => null), need = new Set(songTakes(p)); for (const t of j.takes) { if (!need.has(t.id) || await DB.run('takes', 'readonly', o => o.getKey(t.id))) continue; try { const f = await dirRead(audio, t.file); await DB.put('takes', t.kind === 'file' ? { id: t.id, kind: 'file', name: t.name, blob: new Blob([await f.arrayBuffer()], { type: t.type }), made: Date.now() } : { id: t.id, kind: 'f32', ch: await wavFloats(f), made: Date.now() }); } catch (e) { if (e.name === 'NotAllowedError' || e.name === 'QuotaExceededError') throw e; lost++; log('folder audio ' + t.file + ' ' + e.message); } }
+  await DB.run('projects', 'readwrite', o => o.put(p)); if (lost) toast(lost + (lost === 1 ? ' recording of ' : ' recordings of ') + p.name + ' could not be read from the folder.');
+}
+const dirDone = (id, used) => store.set('dirSync', { ...dirSync(), [id]: used });
+async function dirBoth(d, j) { const p = { ...j.project, id: uid(), name: j.project.name.slice(0, 31) + ' (folder)' }; await dirBring(d, j, p); DIR.jobs.add(p.id); return p; } // changed here and there: the folder's version becomes a song of its own
+async function dirAll() { // brings both sides to the same songs
+  if (!DIR.h) return; dirSay('on', 'Looking through your folder'); DIR.map.clear(); let back = 0, open = null; const gone = dirGone();
+  const l = []; for await (const [name, e] of DIR.h.entries()) if (e.kind === 'directory') l.push([name, e]); l.sort((a, b) => a[0].localeCompare(b[0]));
+  for (const [name, d] of l) {
+    const j = await dirSong(d); if (!j) continue; const p = j.project, m = { name, files: new Map(j.takes.map(t => [t.id, t])), used: p.used };
+    if (DIR.map.has(p.id)) { p.id = uid(); p.name = name.slice(0, 40); await dirBring(d, j, p); DIR.map.set(p.id, { ...m, used: 0 }); DIR.jobs.add(p.id); back++; continue; } // somebody copied a song's folder
+    DIR.map.set(p.id, m); if (gone[p.id] >= p.used) { await dirDrop(p.id); continue; }
+    const q = P && P.id === p.id && !atHome() ? P : await DB.get('projects', p.id); if (q && !blank(q)) { if (q.used >= p.used) continue; const mine = P && P.id === p.id; if (q.used !== dirSync()[p.id] || (mine && (!atHome() || unsaved))) { await dirBoth(d, j); back++; DIR.jobs.add(p.id); m.used = j.project.used; continue; } if (mine) open = p; }
+    await dirBring(d, j, p); dirDone(p.id, p.used); back++;
+  }
+  store.set('dirGone', {}); for (const id of store.get('dirTodo', [])) DIR.jobs.add(id); store.set('dirTodo', []); for (const p of await DB.all('projects')) { const m = DIR.map.get(p.id); if (!blank(p) && (!m || p.used > m.used)) DIR.jobs.add(p.id); }
+  if (open && atHome()) await openProject(open); else if (back && P && blank(P) && atHome()) { const n = (await DB.all('projects')).filter(p => !blank(p)).sort((a, b) => b.used - a.used)[0], old = P.id; if (n) { unsaved = false; dropDraft(); await openProject(n); await DB.del('projects', old); } }
+  await dirJobs(); if (back) toast(back + (back === 1 ? ' song' : ' songs') + ' loaded from your folder.'); if (atHome()) home(true, true);
+}
+/* ----- to the folder ----- */
+async function dirJobs() { while (DIR.jobs.size && dirOn()) { const id = [...DIR.jobs][0], p = await DB.get('projects', id); if (p && !blank(p)) await dirPut(p); DIR.jobs.delete(id); } if (dirOn()) dirSay('on'); }
+async function dirPut(p) {
+  dirSay('on', 'Saving ' + p.name); let m = DIR.map.get(p.id), d = m && await DIR.h.getDirectoryHandle(m.name).catch(e => { if (e.name === 'NotFoundError') return null; throw e; });
+  if (d) { const j = await dirSong(d); if (j && j.project.id === p.id && j.project.used > m.used && j.project.used !== p.used) { await dirBoth(d, j); m.used = j.project.used; if (atHome()) home(true, true); else toast(p.name + ' was also changed in your folder. That version is kept as a song of its own.'); } } else m = null;
+  const want = dirName(p.name); let old = null; if (!m || m.name.replace(/ \(\d+\)$/, '') !== want) { const taken = new Set(); for await (const n of DIR.h.keys()) taken.add(n.toLowerCase()); old = m; const name = dirFree(want, taken); d = await DIR.h.getDirectoryHandle(name, { create: true }); m = { name, files: new Map(), used: 0 }; }
+  const audio = await d.getDirectoryHandle('Audio', { create: true }), ids = songTakes(p), taken = new Set(); for await (const n of audio.keys()) taken.add(n.toLowerCase());
+  for (const id of ids) {
+    const k = m.files.get(id); if (k && taken.has(k.file.toLowerCase())) continue; const t = await DB.get('takes', id); if (!t || !(t.blob || t.ch)) continue; const file = t.kind === 'file', tr = p.tracks.find(t => t.clips.some(c => takeIds(c).includes(id))), dot = file && /\.[a-z0-9]{2,5}$/i.exec(t.name || ''), ext = file ? (dot ? dot[0].toLowerCase() : '.' + ((t.blob.type.split('/')[1] || 'wav').replace('mpeg', 'mp3').replace('x-', ''))) : '.wav';
+    const name = dirFree(dirName(file ? (t.name || tr.name).replace(/\.[a-z0-9]{2,5}$/i, '') : tr.name + ' take'), taken, ext); await dirWrite(audio, name, file ? t.blob : wavBytes(t.ch.map(b => new Float32Array(b)), 32)); taken.add(name.toLowerCase()); m.files.set(id, { id, kind: t.kind, name: t.name, type: file ? t.blob.type : '', file: name });
+  }
+  await dirWrite(d, 'song.json', JSON.stringify({ app: 'SaiTracks', v: 1, project: p, takes: [...m.files.values()] })); m.used = p.used; DIR.map.set(p.id, m); dirDone(p.id, p.used); if (old) await dirClear(old);
+}
+async function dirClear(m) { // only what was written here: anything else in there stays, and so does its folder
+  const d = await DIR.h.getDirectoryHandle(m.name).catch(() => null); if (!d) return; const a = await d.getDirectoryHandle('Audio').catch(() => null); if (a) for (const t of m.files.values()) await a.removeEntry(t.file).catch(() => {}); await d.removeEntry('song.json').catch(() => {}); if (a) await d.removeEntry('Audio').catch(() => {}); await DIR.h.removeEntry(m.name).catch(() => {});
+}
+async function dirDrop(id) { const m = DIR.map.get(id); if (m) { await dirClear(m); DIR.map.delete(id); } }
+function dirRemoved(p) { DIR.jobs.delete(p.id); if (!DIR.h) return; store.set('dirGone', { ...dirGone(), [p.id]: p.used || Date.now() }); if (dirOn()) dirTurn(async () => { await dirDrop(p.id); const g = dirGone(); delete g[p.id]; store.set('dirGone', g); }); }
+const dirTidy = () => dirOn() && dirTurn(async () => { for (const p of await DB.all('projects')) { const m = DIR.map.get(p.id), need = new Set(songTakes(p)); if (!m || ![...m.files.keys()].some(id => !need.has(id))) continue; const a = await (await DIR.h.getDirectoryHandle(m.name)).getDirectoryHandle('Audio'); for (const [id, t] of m.files) if (!need.has(id)) { await a.removeEntry(t.file).catch(() => {}); m.files.delete(id); } await dirPut(p); } dirSay('on'); });
+function dirMark(id) { if (!DIR.h) return; DIR.jobs.add(id); if (!dirOn()) return store.set('dirTodo', [...DIR.jobs]); clearTimeout(DIR.timer); DIR.timer = setTimeout(() => dirTurn(dirJobs), 300); }
+/* ----- choosing, coming back, leaving ----- */
+/* Browsers never hand out Documents itself, only a folder inside it, and a page can't make that one alone. So the first time a person makes the
+   SaiTrack folder in the browser's own window; picking any other place gets a SaiTrack folder made inside it. */
+const DIR_NAME = 'SaiTrack', dirMain = /^sai ?tracks?$/i;
+const dirPick = () => dialog('Make your SaiTrack folder', h('ol', { class: 'steps' }, h('li', {}, 'Your Documents open. Make a new folder there and call it ', h('b', {}, 'SaiTrack'), '.'), h('li', {}, 'Select that folder.'), h('li', {}, 'Allow SaiTracks to save in it.')), [['Open Documents', dirChoose], ['Not now', null, 'q']]);
+async function dirChoose() {
+  let d; try { d = await showDirectoryPicker({ id: 'saitrack-docs', mode: 'readwrite', startIn: 'documents' }); if (!dirMain.test(d.name)) { let songs = false; for await (const e of d.values()) if (e.kind === 'directory' && await dirSong(e)) { songs = true; break; } if (!songs) d = await d.getDirectoryHandle(DIR_NAME, { create: true }); } } catch (e) { if (e.name !== 'AbortError') toast('That folder can\u2019t be used: ' + e.message); return; }
+  await DIR.line; const same = DIR.h && DIR.h.isSameEntry && await DIR.h.isSameEntry(d).catch(() => false); if (!same) store.set('dirGone', {}); DIR.h = d; DIR.jobs.clear(); await dirKeep(d).catch(e => log('folder keep ' + e.message)); if (unsaved && P && !blank(P)) await save(true); await dirTurn(dirAll); if (dirOn()) toast('Songs are now saved in ' + d.name + '.');
+}
+async function dirAllow() { DIR.asked = true; if (!DIR.h) return dirPick(); let r; try { r = await dirPerm(DIR.h, true); } catch (e) { r = 'denied'; } if (r === 'granted') { await dirTurn(dirAll); return true; } dirSay('ask'); }
+async function dirBegin() { if (!dirCan()) return; DIR.h = await dirKeep().catch(() => null) || null; if (!DIR.h) return; const r = await dirPerm(DIR.h).catch(() => 'prompt'); if (r === 'granted') dirTurn(dirAll); else dirSay('ask'); }
+const dirStop = () => dialog('Stop using this folder?', 'The files in ' + DIR.h.name + ' stay where they are, and your songs stay in the browser. New changes are no longer saved to the folder.', [['Stop using it', async () => { await DIR.line; DIR.h = null; DIR.jobs.clear(); DIR.map.clear(); store.set('dirSync', {}); store.set('dirGone', {}); await dirKeep(null).catch(() => {}); dirSay('off'); }], ['Cancel', null, 'q']]);
+function dirRow() {
+  if (!dirCan()) return null; const s = DIR.state, n = DIR.h ? DIR.h.name : '', T = { off: ['Save songs in Documents', 'Keeps your songs and recordings in a SaiTrack folder on this computer, as normal files'], ask: ['Reconnect ' + n, 'Press here so your songs can be saved in this folder again.'], on: ['Project folder: ' + n, DIR.note || 'All your songs are saved there'], lost: [n + ' can\u2019t be found', 'It was moved, renamed or unplugged. Press to pick it again.'] }[s];
+  return h('button', { id: 'dirRow', class: cls('keep', (s === 'ask' || s === 'lost') && 'due'), onclick: () => s === 'on' ? sheet('storage') : s === 'ask' ? dirAllow() : dirPick() }, ico('folder'), h('span', {}, h('b', {}, T[0]), h('small', {}, T[1])), ico(s === 'on' && !DIR.note ? 'check' : 'go2'));
+}
+function dirCard() {
+  if (N || !bigScreen()) return null; if (!dirCan()) return [lab('Project folder'), h('p', { class: 'note' }, 'To save songs in a folder on this computer, open SaiTracks in Chrome or Edge.')]; const s = DIR.state;
+  return [lab('Project folder'), h('p', { class: 'note' }, s === 'on' ? DIR.h.name + ' has a folder for every song, with its recordings as normal files. ' + (DIR.note || 'Everything is saved') + '.' : s === 'ask' ? DIR.h.name + ' needs your permission again. If the browser offers it, choose to allow it on every visit.' : s === 'lost' ? DIR.h.name + ' can\u2019t be found. It was moved, renamed or unplugged.' : 'Keep every song in a SaiTrack folder in your Documents, as normal files and not only inside the browser.'),
+    h('div', { class: 'acts' }, s === 'on' ? btn('Check the folder now', () => dirTurn(dirAll), 'q') : s === 'ask' ? btn('Reconnect', dirAllow) : btn(s === 'lost' ? 'Pick it again' : 'Set it up', dirPick), s === 'on' || s === 'ask' ? btn('Change folder', dirPick, 'q') : null, s !== 'off' ? btn('Stop using it', dirStop, 'q') : null)];
+}
 
 /* Finishing a mix: the music makes room for the voice, volumes are evened out, and the export gets a set loudness. Settings live in P.fin.
    Making room is sidechain ducking without a live detector: how loud the voice is gets worked out beforehand from the recordings themselves,
@@ -3532,7 +3618,7 @@ async function writeSong() {
   savedAt = Date.now(); if (edits === n) { unsaved = false; dropDraft(); } else firstEdit = Date.now(); saveMark(); return true;
 }
 function saveMark() { const e = $('#saved'), b = $('#bSave'), t = unsaved ? 'Unsaved changes' : 'Saved'; if (e.textContent !== t) { e.textContent = t; e.className = unsaved ? 'warn' : ''; } b.disabled = !unsaved; b.classList.toggle('todo', unsaved); }
-const saveNow = async () => { if (!P || rec) return; if (await save(true)) toast('Saved.'); };
+const saveNow = async () => { if (!P || rec) return; const ask = DIR.state === 'ask' ? dirAllow() : null; /* first: only straight from the press */ if (!await save(true)) return; if (ask) await ask; toast(dirOn() ? 'Saved to ' + DIR.h.name + '.' : 'Saved.'); };
 const dropDraft = () => { try { localStorage.removeItem('st.draft'); } catch (e) {} }, readDraft = () => { try { return JSON.parse(localStorage.getItem('st.draft')); } catch (e) { return null; } };
 function keepDraft() { if (!P || !unsaved) return; for (const p of [P, { ...P, cover: undefined }]) try { localStorage.setItem('st.draft', JSON.stringify({ at: Date.now(), p })); return; } catch (e) {} }
 setInterval(() => { if (!P || !unsaved) return; if (Date.now() - firstEdit >= AUTOSAVE && !rec && !busy && !drag) save(true); else keepDraft(); }, 20000);
@@ -3848,7 +3934,7 @@ async function stopRec() {
       save(); keepDraft(); endParts(r); checkSpace();
     }
   } catch (e) { if (r.keep && r.keep.free) r.keep.free(); toast('The take could not be saved: ' + e.message); log('stop ' + e.message); }
-  rec = null; busy = false; level = 0; if (N) N.awake(false); drawAll(); if (mon.on) openMeter();
+  rec = null; busy = false; level = 0; if (N) N.awake(false); drawAll(); if (mon.on) openMeter(); if (dirOn()) save(true);
 }
 onMicLost = e => { if (rec) { toast(e + ' Keeping what was recorded.'); stopRec(); } else if (mon.on) { monSet(false); toast(e); } };
 onRoute = r => { if (rec) toast('The mic changed to ' + describeRoute(r) + ' while recording.'); };
@@ -4785,7 +4871,7 @@ document.addEventListener('visibilitychange', newVersion); setTimeout(newVersion
   if (isDesk) { const d = store.get('dock', innerHeight >= 760 ? 'fx' : 'none'); if (d === 'fx' || d === 'mix' || d === 'tune') setDock(d, true); } // a computer has room to show the effects from the start
   drawTransport(); drawTabs(); requestAnimationFrame(frame);
   if (location.hash === '#studio') { built = true; home(false); } else home(true);
-  await continueSession().catch(e => log('session ' + e.message));
+  await continueSession().catch(e => log('session ' + e.message)); dirBegin();
   if (location.hash === '#move') takeSongs();
 })();
 
