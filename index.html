@@ -1370,7 +1370,7 @@ onmessage = e => {
   const p = m.flush(); if (p.length) out.push(new Uint8Array(p)); postMessage({ out }, out.map(x => x.buffer));
 };
 </script>
-<script>const VERSION = '0.34.1';
+<script>const VERSION = '0.34.2';
 /* Themes. A theme is a set of colours, given to the styles as --names and to the drawings as TH.
    g0..g5 = surfaces from the timeline up; accent = what is selected or being set; teal = sound (playing, meters);
    on... = text on that colour; cap1, cap2, rim, mark = the knobs and faders; tapes = the first row of track colours.
@@ -4080,10 +4080,10 @@ function vFrame(g, W, H, s, o, mem) {
       const x0 = X(c.start), x1 = X(c.start + c.dur), tk = takes.get(c.take); if (x1 < pw - 6 || x0 > w + 6) continue; const a = Math.max(pw - 10, x0), z = Math.min(w + 10, x1), ft = top + cap, fz = top + h; g.globalAlpha = quiet ? 0.38 : 1;
       g.beginPath(); g.roundRect(a, top, Math.max(2, z - a), h, R); g.fillStyle = q.body; g.fill(); if (cap) { g.beginPath(); g.roundRect(a, top, Math.max(2, z - a), cap, [R, R, 0, 0]); g.fillStyle = TH.strip; g.fill(); const nx = Math.max(x0, pw) + 7, vis = Math.min(x1, w), dots = vis - Math.max(x0, pw) > 64; g.fillStyle = q.name; if (vis - nx > 20) { g.font = '600 10.5px Inter'; g.fillText(fitText(g, clipMark(c, t) + (c.name || t.name), vis - nx - (dots ? 24 : 6)), nx, top + 11); } if (dots) for (const d of [0, 4.5, 9]) { g.beginPath(); g.arc(vis - 17 + d, top + 7, 1.35, 0, 7); g.fill(); } }
       if (tk) { // the waveform, in pieces that are drawn once
-        const hw = Math.round((h - cap) * k), TW = 512, dx = Math.round(x0 * k), all = Math.ceil((x1 - x0) * k), key = [c.id, c.take, c.offset, c.dur, c.gain, c.fi, c.fo, JSON.stringify(c.va || 0), q.ink, hw, pps * k].join(); for (let m = Math.max(0, Math.floor((pw * k - dx) / TW)); m * TW < all && dx + m * TW < W; m++) {
+        const hw = Math.round((h - cap) * k), TW = 512, dx = Math.round(x0 * k), all = Math.max(1, Math.floor((x1 - x0 - 1) * k)), key = [c.id, c.take, c.offset, c.dur, c.gain, c.fi, c.fo, JSON.stringify(c.va || 0), q.ink, hw, pps * k].join(); for (let m = Math.max(0, Math.floor((pw * k - dx) / TW)); m * TW < all && dx + m * TW < W; m++) {
           const id = key + '|' + m; let e = mem.get(id); if (!e) { e = document.createElement('canvas'); e.width = Math.min(TW, all - m * TW); e.height = hw; const c2 = e.getContext('2d'), P2 = pps * k, far = SR / PEAK / P2 > 32, r = SR / PEAK / (far ? 16 : 1), pk = far ? tk.far : tk.peaks; c2.fillStyle = q.ink; c2.beginPath(); for (let x = 0; x < e.width; x++) { const u = (m * TW + x) / P2, f0 = (u + c.offset) * r, f1 = f0 + r / P2; let v = 0; if (f1 - f0 < 1) { const j = Math.floor(f0), A = pk[j] || 0, B = pk[j + 1] || 0; v = A + (B - A) * (f0 - j); } else for (let j = Math.max(0, Math.floor(f0)); j < f1 && j < pk.length; j++) if (pk[j] > v) v = pk[j]; const f = Math.max(0, Math.min(1, c.fi ? u / c.fi : 1, c.fo ? (c.dur - u) / c.fo : 1)); v = Math.max(k * 0.6, Math.pow(Math.min(1, v * db2((c.gain || 0) + vaAt(c, u)) * f), 0.7) * (hw - 6 * k) / 2); c2.rect(x, hw / 2 - v, 1, v * 2); } c2.fill(); if (mem.size > 200) mem.delete(mem.keys().next().value); mem.set(id, e); }
           g.drawImage(e, (dx + m * TW) / k, ft, e.width / k, hw / k); } }
-      if (c.va) { const L = Math.max(pw, a), Q = Math.min(w, z), Y = v => fz - 2 - vaPos(v) * (h - cap - 4); g.beginPath(); g.moveTo(L, Y(vaAt(c, (L - x0) / pps))); for (const [u, v] of c.va) { const x = x0 + (u - c.offset) * pps; if (x > L && x < Q) g.lineTo(x, Y(v)); } g.lineTo(Q, Y(vaAt(c, (Q - x0) / pps))); g.strokeStyle = q.name; g.lineWidth = 1.5; g.stroke(); }
+      if (c.va) { const L = Math.max(pw, a + 1), Q = Math.min(w, z - 1), Y = v => fz - 2 - vaPos(v) * (h - cap - 4); g.beginPath(); g.moveTo(L, Y(vaAt(c, (L - x0) / pps))); for (const [u, v] of c.va) { const x = x0 + (u - c.offset) * pps; if (x > L && x < Q) g.lineTo(x, Y(v)); } g.lineTo(Q, Y(vaAt(c, (Q - x0) / pps))); g.strokeStyle = q.name; g.lineWidth = 1.5; g.stroke(); }
       for (const [f, x, d] of [[c.fi * pps, x0, 1], [c.fo * pps, x1, -1]]) if (f > 1) { g.beginPath(); g.moveTo(x, fz); g.lineTo(x + d * f, ft); g.lineTo(x, ft); g.closePath(); g.fillStyle = TH.sh(TH.light ? 0.6 : 0.42); g.fill(); g.beginPath(); g.moveTo(x, fz); g.lineTo(x + d * f, ft); g.strokeStyle = q.name; g.lineWidth = 1.5; g.stroke(); }
       g.beginPath(); g.roundRect(a + 0.5, top + 0.5, Math.max(1, z - a - 1), h - 1, R); g.strokeStyle = q.edge; g.lineWidth = 1; g.stroke(); g.globalAlpha = 1;
     }
@@ -4792,7 +4792,7 @@ function drawClip(g, c, t, y, w, dim) {
   if (room > 12 && naming !== c.id) { g.fillStyle = k.name; g.font = '600 10.5px Inter'; g.fillText(fitText(g, clipMark(c, t) + (c.name || t.name), room), nx, top + 11); }
   if (dots) { g.fillStyle = k.name; for (const d of [0, 4.5, 9]) { g.beginPath(); g.arc(vis - 17 + d, top + 7, 1.35, 0, 7); g.fill(); } }
   if (tk) {
-    const far = SR / PEAK / view.pps > 32, r = SR / PEAK / (far ? 16 : 1), amp = db2(c.gain || 0), pk = far ? tk.far : tk.peaks, L = Math.ceil(x1 - x0);
+    const far = SR / PEAK / view.pps > 32, r = SR / PEAK / (far ? 16 : 1), amp = db2(c.gain || 0), pk = far ? tk.far : tk.peaks, L = Math.max(1, Math.floor(x1 - x0 - 1)); // ends inside the clip's edge
     const cols = (g, x0, n0, n1, mid, y0, y1) => { // columns belong to the clip, not the screen, so they don't flicker while scrolling
       g.fillStyle = k.ink; g.beginPath(); const red = [];
       for (let n = n0; n < n1; n++) {
@@ -4805,12 +4805,12 @@ function drawClip(g, c, t, y, w, dim) {
       g.fill(); if (red.length) { g.fillStyle = '#ff3d5a'; for (const x of red) { g.fillRect(x, y0, 1.5, 4); g.fillRect(x, y1 - 4, 1.5, 4); } } // where the recording itself hit the ceiling
     };
     const n0 = Math.max(0, Math.floor(-x0)), n1 = Math.min(L, Math.ceil(w - x0));
-    if (c.live || slip || zoom || !drawn.steady || (drag && drag.c === c && drag.moved && drag.mode !== 'move')) cols(g, x0, n0, Math.min(w, x1) - x0, mid, top + cap, top + H);
+    if (c.live || slip || zoom || !drawn.steady || (drag && drag.c === c && drag.moved && drag.mode !== 'move')) cols(g, x0, n0, Math.min(w - x0, L), mid, top + cap, top + H);
     else { const key = [c.take, pk.length, c.offset, c.dur, c.fi, c.fo, c.gain, view.pps, k.ink, cvD, HEAD_H, c.va].join(), sx = Math.round(x0 * cvD) / cvD; for (let n = Math.floor(n0 / STRIP); n * STRIP < n1; n++) { const s = waveStrip(key, n, L, (q, a, b) => cols(q, -a, a, Math.min(b, L), mid - top - cap, 0, H - cap)); g.drawImage(s, Math.round((sx + n * STRIP) * cvD) / cvD, Math.round((top + cap) * cvD) / cvD, s.width / cvD, s.height / cvD); } }
   }
   g.restore(); g.save(); g.globalAlpha = dim ? 0.38 : 1;
   if (plain) { const n = on ? 2 : 1, W = Math.max(2, b - a); g.fillStyle = on ? TH.text : k.edge; g.fillRect(a, top, W, n); g.fillRect(a, top + H - n, W, n); g.fillRect(a, top, n, H); g.fillRect(a + W - n, top, n, H); } else { g.beginPath(); g.roundRect(a + 0.5, top + 0.5, Math.max(1, b - a - 1), H - 1, CLIP_R); g.strokeStyle = on ? TH.text : k.edge; g.lineWidth = on ? 2 : 1; g.stroke(); }
-  if (c.va) { const l = Math.max(0, a), r = Math.min(w, b), Y = v => top + H - 2 - vaPos(v) * (H - cap - 4); g.beginPath(); g.moveTo(l, Y(vaAt(c, (l - x0) / view.pps))); for (const [u, v] of c.va) { const x = x0 + (u - c.offset) * view.pps; if (x > l && x < r) g.lineTo(x, Y(v)); } g.lineTo(r, Y(vaAt(c, (r - x0) / view.pps))); g.strokeStyle = on ? TH.text : k.name; g.lineWidth = 1.5; g.stroke(); }
+  if (c.va) { const l = Math.max(0, a + 1), r = Math.min(w, b - 1), Y = v => top + H - 2 - vaPos(v) * (H - cap - 4); g.beginPath(); g.moveTo(l, Y(vaAt(c, (l - x0) / view.pps))); for (const [u, v] of c.va) { const x = x0 + (u - c.offset) * view.pps; if (x > l && x < r) g.lineTo(x, Y(v)); } g.lineTo(r, Y(vaAt(c, (r - x0) / view.pps))); g.strokeStyle = on ? TH.text : k.name; g.lineWidth = 1.5; g.stroke(); }
   const fa = c.fi * view.pps, fb = c.fo * view.pps, ft = top + cap, fz = top + H; // the fades: a line, with what it takes away shaded
   for (const [f, x, d] of [[fa, x0, 1], [fb, x1, -1]]) if (f > 1) { g.save(); g.beginPath(); g.rect(a, ft, b - a, H - cap); g.clip(); g.beginPath(); g.moveTo(x, fz); g.lineTo(x + d * f, ft); g.lineTo(x, ft); g.closePath(); g.fillStyle = TH.sh(TH.light ? 0.6 : 0.42); g.fill(); g.beginPath(); g.moveTo(x, fz); g.lineTo(x + d * f, ft); g.strokeStyle = on ? TH.text : k.name; g.lineWidth = 1.5; g.stroke(); g.restore(); }
   if (fadeAble(c, x0, x1) && (one || hoverClip === c.id)) { g.fillStyle = TH.g1; g.strokeStyle = TH.text; g.lineWidth = 2; for (const s of ['fi', 'fo']) { const live = drag && drag.fade === s && drag.c.id === c.id, x = fadeX(c, s, x0, x1); g.beginPath(); g.arc(x, ft + 6, live ? 6 : 4.5, 0, 7); g.fillStyle = live ? RED : TH.g1; g.fill(); g.stroke();
