@@ -611,6 +611,7 @@ body.neon #toasts{z-index:60}
 @media (min-width:760px){#vd{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 372px}#vd header{grid-column:1/3}.vdp{max-height:none;border-left:1px solid var(--line)}}
 .nep .row,.nep .nehint{transition:opacity .15s}.lifting .row,.lifting .nehint{opacity:.25}
 .vdl{color:var(--dim);font-size:13.5px;margin-bottom:6px}.vdr{width:100%;max-width:420px;display:flex;gap:12px;align-items:flex-start;text-align:left;padding:11px 13px;border-radius:14px;background:var(--g2);box-sizing:border-box}.vdr>svg{flex:none;width:20px;height:20px;color:var(--act);margin-top:1px}.vdr>div{flex:1;min-width:0}.vdr span{display:flex;justify-content:space-between;font-weight:700;font-size:14px}.vdr em{font-style:normal;color:var(--dim);font-weight:600;font-variant-numeric:tabular-nums}.vdr .vdb{height:6px;margin:7px 0 6px}.vdr small{display:block;color:var(--dim);font-size:12.5px;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vdr.done small{color:var(--act)}
+.kindseg button{display:flex;align-items:center;justify-content:center;gap:7px}.kindseg svg{width:17px;height:17px;flex:none}
 </style></head><body class="home">
 <div id="splash"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="capG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap1)"/><stop offset="1" style="stop-color:var(--cap2)"/></linearGradient><linearGradient id="capR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--rim2)"/><stop offset=".5" style="stop-color:var(--rim)"/><stop offset="1" style="stop-color:var(--edge)"/></linearGradient><linearGradient id="capC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap2)"/><stop offset="1" style="stop-color:var(--cap1)"/></linearGradient></defs></svg>
@@ -1371,7 +1372,7 @@ onmessage = e => {
   const p = m.flush(); if (p.length) out.push(new Uint8Array(p)); postMessage({ out }, out.map(x => x.buffer));
 };
 </script>
-<script>const VERSION = '0.35.1';
+<script>const VERSION = '0.36.0';
 /* Themes. A theme is a set of colours, given to the styles as --names and to the drawings as TH.
    g0..g5 = surfaces from the timeline up; accent = what is selected or being set; teal = sound (playing, meters);
    on... = text on that colour; cap1, cap2, rim, mark = the knobs and faders; tapes = the first row of track colours.
@@ -2217,7 +2218,7 @@ function pwAsk(id, notes, key) {
 function findNotes(id) { if (!found.has(id)) { const e = { data: null }; e.wait = pwAsk(id).then(d => { e.data = { f0: d.f0, notes: d.notes }; }); e.wait.catch(() => found.delete(id)); found.set(id, e); } return found.get(id); }
 /* A clip's semitones: c.semi, and c.nat (true/false, or undefined = on for vocal tracks) keeps the colour of the voice.
    A few workers share the clips, so long songs use the whole processor. */
-const SEMI = ctl('semi', 'Semitones', -12, 12, 0, 'st'), natOf = (c, t) => c.nat ?? (!!t && trackIcon(t) === 'mic'), pool = [], poolQ = [], POOL = clamp((navigator.hardwareConcurrency || 2) - 1, 1, 4);
+const SEMI = ctl('semi', 'Semitones', -12, 12, 0, 'st'), natOf = (c, t) => c.nat ?? (!!t && (/vocal|voice|vox|\bmic\b|acapella|harmon|sing|rap/i.test(t.name) || !t.clips.length)) /* by name only, so a song never changes its sound by itself */, pool = [], poolQ = [], POOL = clamp((navigator.hardwareConcurrency || 2) - 1, 1, 4);
 function shiftAsk(ch, semi, nat, f) { return new Promise((ok, no) => { poolQ.push({ ch, semi, nat, f, ok, no }); poolGo(); }); }
 // a value that was changed again before it was finished is dropped, so the new one starts at once
 function dropOld() {
@@ -3950,7 +3951,7 @@ function dirCard() {
    moves its volume (`whole`) or a wide dip where voices sit (`voice`). It works the same live, frozen, in a full mix and in separate files. */
 const FIN = { duck: false, amt: 5, mode: 'voice', back: 260, lead: 0, loud: 'asis' }, fin = (p = P) => ({ ...FIN, ...p.fin }), setFin = o => { P.fin = { ...P.fin, ...o }; };
 /* Which tracks are the voice? A telling name decides, otherwise the sound does: a voice is one note at a time whose pitch never stands still,
-   without deep bass and with pauses to breathe. Tapping the tracks (P.fin.v) always wins. */
+   without deep bass and with pauses to breathe. What the user says (t.kind: 'voice' or 'music'; P.fin.v in older songs) always wins. */
 const VOICE = /vocal|voice|vox|\bmic\b|acapella|harmon(y|ies)|\bsing|\brap\b|ad-?lib|choir|\bdoubles?\b|verse|chorus|hook/i, MUSIC = /instrumental|\binst\b|backing track|karaoke|no vocal|minus one|\bbeat|drum|\bbass|guitar|piano|\bkeys?\b|synth|808|kick|snare|\bhats?\b|clap|perc|\bpad\b|string|melody|loop|sample|music|harmonica/i, BACKING = /harmon|back|bgv|double|ad-?lib|choir/i, voiceMemo = new WeakMap();
 function voiceLike(buf) { // 0..1, from up to 400 short looks spread over the recording
   if (voiceMemo.has(buf)) return voiceMemo.get(buf); const d = buf.getChannelData(0), pw = powerOf(buf), k = 6, W = 320, LO = 9, HI = 107, x = new Float32Array(W + HI + 1), top = pw.slice().sort()[Math.floor(pw.length * 0.95)], act = []; for (let i = 0; i < pw.length; i++) if (pw[i] > top * 0.01) act.push(i); // 8 kHz, 75 to 890 Hz
@@ -3959,8 +3960,24 @@ function voiceLike(buf) { // 0..1, from up to 400 short looks spread over the re
   let voiced = 0, moves = [], seen = 0; for (let q = 0; q < 400; q++) { const s = act[Math.floor(q * act.length / 400)] * SR / ENV; seen++; const a = f0(s); if (!a) continue; const b = f0(s + SR * 0.03); if (!b) continue; const m = Math.abs(1200 * Math.log2(b / a)); if (m < 250) { voiced++; moves.push(m); } }
   moves.sort((a, b) => a - b); const move = moves.length ? moves[moves.length >> 1] : 0, low = lowE / (allE + 1e-12), gaps = 1 - act.length / pw.length, v = clamp((voiced / seen - 0.15) / 0.3, 0, 1) * clamp((move - 2) / 6, 0, 1) * clamp((0.25 - low) / 0.15, 0, 1) * (gaps > 0.05 ? 1 : 0.7); voiceMemo.set(buf, v); return v;
 }
-const sings = t => { if (MUSIC.test(t.name)) return false; if (VOICE.test(t.name)) return true; const l = t.clips.filter(c => takes.has(c.take)).sort((a, b) => b.dur - a.dur); if (!l.length) return false; const tk = takes.get(l[0].take), v = voiceLike(tk.buf); return v > (tk.recorded ? 0.15 : 0.45); };
-const voices = (p = P) => { const v = fin(p).v; return p.tracks.filter(t => t.clips.length && (v ? v.includes(t.id) : sings(t))); };
+/* What a track is: {v: voice?, by: 'you' | 'name' | 'empty' | 'sound' | 'wait', sure}. Listening takes a moment, so it happens once per recording when nothing plays, and is remembered. */
+const EARS = { got: null, ask: new Set(), t: 0, told: false }, ears = () => EARS.got || (EARS.got = store.get('ears', {})), mainTake = t => { const l = t.clips.filter(c => takes.has(c.take)).sort((a, b) => b.dur - a.dur); return l.length ? [l[0].take, takes.get(l[0].take)] : []; };
+function kindOf(t, now) {
+  if (t.kind) return { v: t.kind === 'voice', by: 'you', sure: true }; const old = t.clips.length && fin().v; if (old) return { v: old.includes(t.id), by: 'you', sure: true };
+  if (MUSIC.test(t.name)) return { v: false, by: 'name', sure: true }; if (VOICE.test(t.name)) return { v: true, by: 'name', sure: true }; const [id, tk] = mainTake(t); if (!tk) return { v: !t.clips.length, by: 'empty', sure: true };
+  let s = voiceMemo.get(tk.buf); if (s === undefined && ears()[id] !== undefined) voiceMemo.set(tk.buf, s = ears()[id]); if (s === undefined && now) s = voiceLike(tk.buf); if (s === undefined) { EARS.ask.add(id); if (!EARS.t) EARS.t = setTimeout(listen, 700); return { v: !!tk.recorded, by: 'wait', sure: false }; }
+  const need = tk.recorded ? 0.15 : 0.45; return { v: s > need, by: 'sound', sure: s > need || s < 0.04 };
+}
+function listen() { // one recording at a time, never while something plays or records
+  EARS.t = 0; if (playing || rec || busy || document.hidden) { EARS.t = setTimeout(listen, 900); return; } const id = [...EARS.ask][0]; if (!id) return; EARS.ask.delete(id); const tk = takes.get(id); if (tk) { const e = ears(); e[id] = Math.round(voiceLike(tk.buf) * 100) / 100; voiceMemo.set(tk.buf, e[id]); const k = Object.keys(e); if (k.length > 400) k.slice(0, 100).forEach(x => delete e[x]); store.set('ears', e); }
+  if (EARS.ask.size) { EARS.t = setTimeout(listen, 60); return; } drawHeads(); if (isOpen('track')) refreshSheet(); const t = !EARS.told && !atHome() && P.tracks.find(x => { const k = kindOf(x); return !k.sure && k.by === 'sound'; }); if (t) { EARS.told = true; toast('Is ' + t.name + ' a voice or an instrument?', ['Choose', () => { pickChan(t); drawAll(); sheet('track'); }], 9000); }
+}
+const sings = t => t.clips.length > 0 && kindOf(t, true).v, voices = (p = P) => p.tracks.filter(sings);
+function kindPick(t) {
+  const k = kindOf(t), set = v => { snap(); if (fin().v) { const old = fin().v; P.tracks.forEach(x => { if (!x.kind && x.clips.length) x.kind = old.includes(x.id) ? 'voice' : 'music'; }); setFin({ v: null }); } if (v) t.kind = v; else delete t.kind; syncGraphs(); changed(); refreshSheet(); }, on = t.kind || (k.by === 'you' ? k.v ? 'voice' : 'music' : '');
+  return [lab('This track is'), h('div', { class: 'seg kindseg', role: 'radiogroup', 'aria-label': 'This track is' }, [['', 'Auto', null], ['voice', 'Voice', 'mic'], ['music', 'Instrument', 'wave']].map(([v, n, i]) => h('button', { class: on === v ? 'on' : '', role: 'radio', 'aria-checked': String(on === v), onclick: () => set(v) }, i ? ico(i) : null, n))),
+    k.by === 'you' ? null : h('p', { class: 'note' }, k.by === 'wait' ? 'Listening to it\u2026' : !k.sure ? 'Not sure about this one. Please choose Voice or Instrument.' : k.by === 'empty' ? 'It will listen once there is something on it.' : (k.by === 'name' ? 'Going by its name: ' : 'Sounds like ') + (k.v ? 'a voice.' : 'an instrument.'))];
+}
 const ENV = 100, ENV_SR = 8000, powers = new WeakMap(); // curve steps per second; the rate of the buffer that carries it
 function powerOf(buf) { let a = powers.get(buf); if (a) return a; const d = buf.getChannelData(0), n = SR / ENV; a = new Float32Array(Math.ceil(d.length / n)); for (let i = 0; i < a.length; i++) { let s = 0; const e = Math.min(d.length, (i + 1) * n); for (let j = i * n; j < e; j++) s += d[j] * d[j]; a[i] = s / n; } powers.set(buf, a); return a; }
 let duckHeld = { key: '', env: null, buf: null };
@@ -4017,8 +4034,8 @@ function finishSheet() {
   const c = h('canvas', { class: 'fdip', role: 'img', 'aria-label': 'Where the music dips' }), draw = () => { if (!c.isConnected || !c.clientWidth) return; const D = devicePixelRatio || 1, w = c.width = c.clientWidth * D, H = c.height = c.clientHeight * D, g = c.getContext('2d'), { env } = duckEnv(P), n = Math.max(1, clipsEnd(P.tracks) * ENV), depth = fin().amt / 12 * 0.8; g.fillStyle = TH.g3; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= w; x++) { let m = 0; for (let i = Math.floor(x / w * n); i < Math.max((x + 1) / w * n, 1) && i < env.length; i++) if (env[i] > m) m = env[i]; g.lineTo(x, H * (0.08 + m * depth)); } g.lineTo(w, H); g.fill(); };
   requestAnimationFrame(draw); const ok = vs.length > 0 && vs.length < can.length;
   return [title('Finish the mix'), h('p', { class: 'note' }, 'Evens out the volumes, makes room for the voice and sets the loudness for streaming, all at once.'), h('div', { class: 'acts' }, h('button', { class: 'btn', disabled: !vs.length, onclick: () => evenOut(true) }, ico('spark'), 'Do it all for me')),
-    lab('Which tracks are the voice?'), h('div', { class: 'tchips' }, can.map(t => { const on = vs.includes(t); return h('button', { class: on ? 'on' : '', role: 'checkbox', 'aria-checked': String(on), css: '--c:' + t.color, onclick: () => set({ v: can.filter(x => x === t ? !on : vs.includes(x)).map(x => x.id) }) }, h('i', {}, on ? ico('check') : null), h('span', {}, t.name)); })),
-    f.v ? h('div', { class: 'acts' }, h('button', { class: 'btn q', onclick: () => set({ v: null }) }, 'Detect them again')) : h('p', { class: 'note' }, vs.length ? 'Picked by listening to them. Tap to change.' : 'No voice was found. Tap the tracks that have singing.'),
+    lab('Which tracks are the voice?'), h('div', { class: 'tchips' }, can.map(t => { const on = vs.includes(t); return h('button', { class: on ? 'on' : '', role: 'checkbox', 'aria-checked': String(on), css: '--c:' + t.color, onclick: () => { if (f.v) can.forEach(x => { x.kind = vs.includes(x) ? 'voice' : 'music'; }); t.kind = on ? 'music' : 'voice'; set({ v: null }); drawHeads(); } }, h('i', {}, on ? ico('check') : null), h('span', {}, t.name)); })),
+    f.v || can.some(t => t.kind) ? h('div', { class: 'acts' }, h('button', { class: 'btn q', onclick: () => { can.forEach(t => delete t.kind); set({ v: null }); drawHeads(); } }, 'Detect them again')) : h('p', { class: 'note' }, vs.length ? 'Picked by listening to them. Tap to change.' : 'No voice was found. Tap the tracks that have singing.'),
     h('div', { class: 'line fline' }, h('span', {}, 'Make room for the voice', h('small', {}, ok ? 'The music dips while someone sings. It listens to the plain recording, so reverb never holds it down.' : 'Needs at least one voice and one other track.')), sw(f.duck && ok, () => ok && set({ duck: !f.duck }), 'Make room for the voice')),
     f.duck && ok ? [c, seg([['voice', 'Only where voices sit'], ['whole', 'Whole sound']], 'mode'), slider(ctl('amt', 'How much', 1, 12, 5, 'dB', 0.5), f.amt, v => set({ amt: v }, false), undefined, v => v + ' dB'), slider(ctl('back', 'Return', 80, 900, 260, 'ms', 10), f.back, v => { setFin({ back: v }); save(); draw(); clearTimeout(finishSheet.t); finishSheet.t = setTimeout(() => playing && !rec && play(songPos()), 250); })] : null,
     lab('Volumes'), slider(ctl('lead', 'Voice', -6, 6, 0, 'dB', 0.5), f.lead, v => { setFin({ lead: v }); save(); }), h('p', { class: 'note' }, 'Sets how loud the voice is next to the music and matches the recordings to each other. The music keeps its own balance.'), h('div', { class: 'acts' }, h('button', { class: 'btn q', disabled: !vs.length, onclick: () => evenOut(false) }, 'Even out the volumes')),
@@ -4869,7 +4886,7 @@ function drawRuler() {
 const h = (tag, a = {}, ...kids) => { const e = document.createElement(tag); for (const k in a) { if (k.startsWith('on')) e[k] = a[k]; else if (k === 'css') e.style.cssText = a[k]; else if (a[k] !== false && a[k] != null) e.setAttribute(k, a[k] === true ? '' : a[k]); } e.append(...kids.flat(9).filter(x => x != null && x !== false)); return e; };
 const pickChan = t => { sel = isBus(t) ? { track: sel.track, clip: null, bus: t.id } : { track: t.id, clip: null }; };
 const cls = (...x) => x.filter(Boolean).join(' ');
-const trackIcon = t => /vocal|voice|vox|\bmic\b|acapella|harmon|sing|rap/i.test(t.name) || !t.clips.length ? 'mic' : 'wave';
+const trackIcon = t => kindOf(t).v ? 'mic' : 'wave';
 const tape = (t, tag = 'span', a = {}) => h(tag, { class: 'tape', css: '--c:' + t.color, ...a }, h('i', {}, ico(!t.clips ? 'bus' : trackIcon(t))), h('span', {}, t.name));
 // Typing over a name where it stands. Enter or clicking away keeps it, Esc doesn't.
 function nameBox(value, max, label, done) {
@@ -5318,7 +5335,7 @@ const SHEETS = {
       h('div', { class: 'acts' }, btn(t.fx.length ? 'Bus effects (' + t.fx.length + ')' : 'Add bus effects', () => sheet('fx'))), volS(t), panS(t), name, cols,
       h('div', { class: 'tacts one' }, act('cDelete', 'Delete bus', () => { snap(); P.tracks.forEach(x => { if (x.bus === t.id) x.bus = null; }); P.buses = P.buses.filter(x => x !== t); sel.bus = null; sheet(null); syncGraphs(); changed(); toast(t.name + ' deleted. Its tracks play straight to the song.', ['Undo', undo]); }, false, 'bad'))];
     const tg = (k, n) => h('button', { class: cls(k === 'mute' ? 'm' : 's', t[k] && 'on'), 'aria-pressed': String(!!t[k]), onclick: () => { snap(); t[k] = !t[k]; applyMix(); save(); drawAll(); refreshSheet(); } }, n);
-    return [title(tape(t)), h('div', { class: 'trio' }, tg('mute', 'Mute'), tg('solo', 'Solo'), h('button', { onclick: () => sheet('fx') }, 'Effects', liveFx(t).length ? h('em', {}, String(liveFx(t).length)) : null)), name, volS(t), panS(t), P.buses.length ? choose({ n: 'Goes to', opts: [['', 'Song'], ...P.buses.map(b => [b.id, b.name])] }, t.bus || '', v => { t.bus = v || null; syncGraphs(); changed(); }) : null, cols,
+    return [title(tape(t)), h('div', { class: 'trio' }, tg('mute', 'Mute'), tg('solo', 'Solo'), h('button', { onclick: () => sheet('fx') }, 'Effects', liveFx(t).length ? h('em', {}, String(liveFx(t).length)) : null)), name, volS(t), panS(t), P.buses.length ? choose({ n: 'Goes to', opts: [['', 'Song'], ...P.buses.map(b => [b.id, b.name])] }, t.bus || '', v => { t.bus = v || null; syncGraphs(); changed(); }) : null, cols, kindPick(t),
       ice.has(t.id) || iceable(t) ? h('div', { class: 'line' }, h('span', {}, 'Freeze', h('small', {}, 'Lighter on your device while playing')), sw(ice.has(t.id), () => freeze([t], !ice.has(t.id)), 'Freeze')) : null,
       h('div', { class: 'tacts' }, act('cCopy', 'Duplicate', () => copyTrack(t)), act('up', 'Move up', () => { snap(); P.tracks.splice(i - 1, 0, P.tracks.splice(i, 1)[0]); changed(); }, !i), act('down', 'Move down', () => { snap(); P.tracks.splice(i + 1, 0, P.tracks.splice(i, 1)[0]); changed(); }, i === P.tracks.length - 1),
         act('cDelete', 'Delete', () => { snap(); P.tracks.splice(i, 1); sel = { track: P.tracks.length ? P.tracks[Math.min(i, P.tracks.length - 1)].id : null, clip: null }; sheet(null); syncGraphs(); changed(); toast(t.name + ' deleted.', ['Undo', undo]); }, false, 'bad'))];
