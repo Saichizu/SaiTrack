@@ -1374,7 +1374,7 @@ onmessage = e => {
   const p = m.flush(); if (p.length) out.push(new Uint8Array(p)); postMessage({ out }, out.map(x => x.buffer));
 };
 </script>
-<script>const VERSION = '0.37.0';
+<script>const VERSION = '0.37.1';
 /* Themes. A theme is a set of colours, given to the styles as --names and to the drawings as TH.
    g0..g5 = surfaces from the timeline up; accent = what is selected or being set; teal = sound (playing, meters);
    on... = text on that colour; cap1, cap2, rim, mark = the knobs and faders; tapes = the first row of track colours.
@@ -4444,7 +4444,7 @@ async function bakeTrack(t) {
   }
   if (here()) { const g = graphs.get(t.id); if (parts.length === groups.length || !(playing && g && g.frozen)) baked.set(t.id, { key: parts.length === groups.length ? key : 'part', parts, bytes: sizeOf(parts) }); }
 }
-function bakeSoon(ms = 700) { clearTimeout(bakeT); bakeT = setTimeout(bakeAll, ms); }
+function bakeSoon(ms = HAND ? 2500 : 700) { clearTimeout(bakeT); bakeT = setTimeout(bakeAll, ms); }
 async function bakeAll() {
   if (baking || !P) return; baking = true; let swap = false;
   try {
@@ -4789,7 +4789,7 @@ const dens = (w, h) => { fullD = Math.max(1, Math.min(3, devicePixelRatio || 1, 
 function fit(c, w, h, css = true) { const d = c === cv ? cvD = dens(w, h) : Math.min(3, devicePixelRatio || 1); if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); if (css) { c.style.width = w + 'px'; c.style.height = h + 'px'; } } const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); return g; }
 const X = t => (t - view.x) * view.pps, T = x => x / view.pps + view.x;
 let dirty = true;
-function drawLanes() { dirty = true; }
+function drawLanes() { dirty = true; poke(); }
 function paint() {
   if (!P) return; dirty = false; if (naming && (view.x !== nameAt.x || view.pps !== nameAt.pps)) endNaming(); // the view moved away from the text being typed
   const w = laneW = $('#cvWrap').clientWidth, h = Math.max(1, P.tracks.length + P.buses.length) * HEAD_H, g = fit(cv, w, h), pos = playing && shown ? shown.v : songPos(true), D = cvD;
@@ -5085,8 +5085,18 @@ function smoothPos(ts) {
 }
 let lastVu = 0; const vuBuf = new Float32Array(2048);
 let vuOn = 1;
+/* Resting. A screen loop that never stops and effects that keep working on silence make a phone hot. So when nothing moves the loop only looks
+   in a few times a second, and the sound engine sleeps soon after it was last needed. Any touch or key wakes both at once. */
+const rest = { t: 0, until: 0, used: 0, nap: false }, lively = () => playing || rec || liveMic || dirty || (peDirty && (ne || isOpen('pitch'))) || coast || coastY || zoom || glides.size || raised || drag || pull || vuOn || (ne && (ne.v || ne.edge)) || performance.now() < rest.until;
+function nextFrame() { rest.t = 0; if (lively() || document.hidden) requestAnimationFrame(frame); else rest.t = setTimeout(() => { rest.t = 0; requestAnimationFrame(frame); }, 160); }
+function poke(ms = 0) { if (ms) rest.until = Math.max(rest.until, performance.now() + ms); if (rest.t) { clearTimeout(rest.t); rest.t = 0; requestAnimationFrame(frame); } }
+function touched() { rest.used = performance.now(); poke(1500); if (rest.nap && AC) { rest.nap = false; AC.resume().catch(() => {}); } }
+for (const e of ['pointerdown', 'pointerup', 'touchend', 'keydown', 'wheel']) addEventListener(e, touched, { capture: true, passive: true });
+for (const e of ['pointermove', 'scroll', 'resize', 'focus']) addEventListener(e, () => poke(1500), { capture: true, passive: true });
+const soundBusy = () => playing || rec || busy || liveMic || mon.on || mon.busy || looping || waking || webLive();
+setInterval(() => { if (soundBusy()) rest.used = performance.now(); else if (AC && AC.state === 'running' && master && performance.now() - rest.used > 5000) { rest.nap = true; if (IOS) acDoubt = true; AC.suspend().catch(() => {}); } }, 1000);
 function frame(ts) {
-  requestAnimationFrame(frame); if (!P) return;
+  nextFrame(); if (!P) return;
   const pos = smoothPos(ts), p = Math.max(0, pos), b = Math.floor(pos / beat() + 1e-6);
   const say = (e, t) => { if (e._t !== t) e.textContent = e._t = t; }; // the page is only touched when a number changes
   say($('#tMain'), Math.floor(p / 60) + ':' + (p % 60 < 9.95 ? '0' : '') + (p % 60).toFixed(1));
