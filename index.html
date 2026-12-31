@@ -1374,7 +1374,7 @@ onmessage = e => {
   const p = m.flush(); if (p.length) out.push(new Uint8Array(p)); postMessage({ out }, out.map(x => x.buffer));
 };
 </script>
-<script>const VERSION = '0.37.1';
+<script>const VERSION = '0.38.0';
 /* Themes. A theme is a set of colours, given to the styles as --names and to the drawings as TH.
    g0..g5 = surfaces from the timeline up; accent = what is selected or being set; teal = sound (playing, meters);
    on... = text on that colour; cap1, cap2, rim, mark = the knobs and faders; tapes = the first row of track colours.
@@ -1413,7 +1413,7 @@ const ICON = {
   reset: '<path d="M3 12a9 9 0 1 0 9-9 9.750 9.750 0 0 0-6.740 2.740L3 8M3 3v5h5"/>',
   left: '<path d="m15 18-6-6 6-6"/>', right: '<path d="m9 18 6-6-6-6"/>', wide: '<path d="m9 18 6-6-6-6"/>', up: '<path d="m18 15-6-6-6 6"/>', down: '<path d="m6 9 6 6 6-6"/>', down3: '<path d="m6 9 6 6 6-6"/>',
   cSplit: '<path d="M12 2v20M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3"/>',
-  plane: '<path d="M20.500 3.500 10 14M20.500 3.500 14 20.500 10 14 3.500 10z"/>', film: '<rect x="2.500" y="5" width="13" height="14" rx="2.500"/><path d="m15.500 10.500 5-3a.7.7 0 0 1 1 .6v7.800a.7.700 0 0 1-1 .6l-5-3"/>', flat: '<path d="M3 7c2.500-4 4 3 6.500 0s4 3 6.500 0 3-1 5-1" opacity=".45"/><path d="M3 13h18M3 18h18"/>', only: '<path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/>', bulb: '<path d="M9 17.500h6M10 20.500h4M12 3.500a6 6 0 0 0-3.700 10.700c.6.500.9 1.200.9 1.900v1.400h5.600v-1.400c0-.7.3-1.400.9-1.900A6 6 0 0 0 12 3.500z"/>', safe: '<path d="M12 3 4.500 6v5.500c0 4.600 3.100 8.100 7.500 9.500 4.400-1.400 7.500-4.900 7.500-9.500V6z"/><path d="m8.800 12 2.300 2.300 4.200-4.400"/>', go2: '<path d="m9 5 7 7-7 7"/>',
+  plane: '<path d="M20.500 3.500 10 14M20.500 3.500 14 20.500 10 14 3.500 10z"/>', film: '<rect x="2.500" y="5" width="13" height="14" rx="2.500"/><path d="m15.500 10.500 5-3a.7.7 0 0 1 1 .6v7.800a.7.700 0 0 1-1 .6l-5-3"/>', flat: '<path d="M3 7c2.500-4 4 3 6.500 0s4 3 6.500 0 3-1 5-1" opacity=".45"/><path d="M3 13h18M3 18h18"/>', cloud: '<path d="M7 18.500a4.500 4.500 0 0 1-.6-8.960 6 6 0 0 1 11.500 1.500A3.800 3.800 0 0 1 17.500 18.500z"/>', only: '<path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/>', bulb: '<path d="M9 17.500h6M10 20.500h4M12 3.500a6 6 0 0 0-3.700 10.700c.6.500.9 1.200.9 1.900v1.400h5.600v-1.400c0-.7.3-1.400.9-1.900A6 6 0 0 0 12 3.500z"/>', safe: '<path d="M12 3 4.500 6v5.500c0 4.600 3.100 8.100 7.500 9.500 4.400-1.400 7.500-4.900 7.500-9.500V6z"/><path d="m8.800 12 2.300 2.300 4.200-4.400"/>', go2: '<path d="m9 5 7 7-7 7"/>',
   cTakes: '<path d="M3 6h18M3 12h7M14 12h7M3 18h12"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="18" r="1.6"/>',
   cCopy: '<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"/>',
   cEdit: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.320a2 2 0 0 0 .83-.497zM15 5l4 4"/>',
@@ -3274,7 +3274,7 @@ async function home(on, quiet) {
         library.length > 1 ? h('div', { class: 'lh' }, h('h2', {}, 'All songs'), h('small', {}, String(library.length)), library.length > 7 ? find : null) : null, list, dirRow(), keepRow(library)], fresh ? dirRow() : null));
   soBadge(); $('#home').scrollTop = quiet ? y : 0;
 }
-async function openSong(p, from) { if (DIR.state === 'ask' && !DIR.asked) dirAllow(); // the dashboard moves toward you from the song that was pressed, and the song's tracks run in behind it
+async function openSong(p, from) { if (DIR.state === 'ask' && !DIR.asked && !onDrive()) dirAllow(); // the dashboard moves toward you from the song that was pressed, and the song's tracks run in behind it
   const el = from || document.querySelector(`#home [data-id="${p.id}"]`) || document.querySelector('#home .last'), H = $('#home'), was = atHome(); if (el) el.classList.add('opening');
   try { if (!P || p.id !== P.id) await openProject(p); } finally { if (el) el.classList.remove('opening'); }
   if (was) { const r = (el || H).getBoundingClientRect(), q = H.getBoundingClientRect(); H.style.transformOrigin = `${r.left + r.width / 2 - q.left}px ${r.top + r.height / 2 - q.top}px`; bye(H, 'open', 280); }
@@ -3292,7 +3292,7 @@ async function copySong(p) { if (p.id === P.id) await save(true); const c = clon
 const renameSong = p => ask('Rename song', p.name, async n => { sheet(null); await edit(p, x => { x.name = n; }); });
 function songMenu(at, p) {
   pop(at, [['edit', 'Rename', () => renameSong(p)], ['image', p.cover ? 'Change picture' : 'Add a picture', () => pickCover(p)], p.cover ? ['reset', 'Use the drawn picture', () => edit(p, x => { delete x.cover; })] : null, ['cCopy', 'Duplicate', () => copySong(p)], N ? null : ['plane', 'Send to a friend', () => sendSong(p)], N ? null : ['file', 'Save as a file', () => saveSongFile(p)],
-    ['cDelete', 'Delete', () => ask('Delete ' + p.name + '?', null, () => { sheet(null); removeSong(p); }, 'Delete song', 'This removes the song and its recordings from this device' + (DIR.h ? ' and from your project folder' : '') + '. It can\u2019t be undone.'), 'bad']]);
+    ['cDelete', 'Delete', () => ask('Delete ' + p.name + '?', null, () => { sheet(null); removeSong(p); }, 'Delete song', 'This removes the song and its recordings from this device' + (DIR.h && !onDrive() ? ' and from your project folder' : '') + '. It can\u2019t be undone.' + (onDrive() ? ' In Google Drive it goes to the bin, where it stays for 30 days.' : '')), 'bad']]);
 }
 function pop(at, items) {
   document.querySelectorAll('.pop').forEach(e => e.remove()); const b = at.getBoundingClientRect(), close = () => { bye(e, 'shrink', 130); e.remove(); removeEventListener('pointerdown', out, true); removeEventListener('keydown', esc, true); }, out = v => { if (!e.contains(v.target)) close(); }, esc = v => { if (v.key === 'Escape') { v.stopPropagation(); close(); at.focus(); } };
@@ -3864,18 +3864,96 @@ function tipTick(now) {
 }
 setInterval(() => tipTick(), 2500);
 
+/* Google Drive as the place where songs are kept, on phones too. It looks like a folder on the disk to folder.js (GDir and GFile have the same
+   methods), so one set of rules covers both. The permission is drive.file: the app only ever sees files it made itself. A page without a server
+   gets a key for one hour and can't renew it alone, so now and then a press is needed to go on; what was not sent yet waits in dirTodo.
+   Signing in: a window on computers; on phones the app itself goes to Google and comes back, because a Home Screen app never hears from a window. */
+const GD_ID = '', GD = { key: null, nodes: new Map(), root: null, at: 0, said: 0, wait: null }; // GD_ID: the OAuth client ID of SaiTracks (public, not a secret)
+const gdId = () => GD_ID || store.get('gdId', ''), driveCan = () => !N && !!gdId() && /^http/.test(location.protocol), onDrive = () => !!(DIR.h && DIR.h.drive), GD_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+const gdKey = () => { const k = GD.key || (GD.key = store.get('gdKey', null)); return k && k.exp > Date.now() + 60000 ? k.t : null; }, gdHome = () => location.origin + location.pathname.replace(/index\.html$/, ''), gdErr = (name, text) => Object.assign(new Error(text), { name });
+/* ----- signing in ----- */
+function gdUrl(state, quiet) { const me = store.get('gdMe', ''), q = new URLSearchParams({ client_id: gdId(), redirect_uri: gdHome(), response_type: 'token', scope: GD_SCOPE, state, include_granted_scopes: 'true' }); if (me) q.set('login_hint', me); if (quiet) q.set('prompt', 'none'); else if (!me) q.set('prompt', 'select_account'); return 'https://accounts.google.com/o/oauth2/v2/auth?' + q; }
+const gdState = kind => { const s = kind + '-' + [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join(''); store.set('gdState', s); return s; };
+function gdTake(o) { // what Google sent back: '' when all is well, else what went wrong
+  if (!o.state || o.state !== store.get('gdState', '')) return 'The answer did not belong to this sign-in. Please try again.'; store.set('gdState', ''); if (o.error) return o.error === 'access_denied' ? 'Google Drive was not connected.' : 'Google said: ' + o.error.replace(/_/g, ' ') + '.'; if (!o.access_token) return 'Google sent no key.';
+  if (!(o.scope || '').split(' ').includes(GD_SCOPE)) return 'SaiTracks needs the Google Drive permission. Please tick its box when Google asks.'; GD.key = { t: o.access_token, exp: Date.now() + (+o.expires_in || 3600) * 1000 }; store.set('gdKey', GD.key); return '';
+}
+// this page can be the one Google sends back to. In a window or a hidden frame it only passes the answer on: true, and the app does not start there
+function gdLanding() {
+  const o = Object.fromEntries(new URLSearchParams(location.hash.slice(1))); if (!o.state || !(o.access_token || o.error)) return false; history.replaceState(null, '', location.pathname); // the key must not stay in the address
+  if (o.state.startsWith('w-')) { const c = new BroadcastChannel('st-drive'); c.postMessage(o); document.body.append(h('p', { css: 'position:fixed;inset:0;z-index:99;margin:0;padding:40px 20px;text-align:center;background:var(--g1)' }, 'Done. You can close this window.')); setTimeout(() => close(), 150); return true; }
+  const bad = gdTake(o); if (!bad) store.set('place', 'drive'); GD.back = bad || 'ok'; return false;
+}
+function gdAnswer(state, ms) { return new Promise(ok => { const c = new BroadcastChannel('st-drive'), end = v => { clearTimeout(t); c.close(); ok(v); }, t = setTimeout(() => end(null), ms); c.onmessage = e => { if (e.data && e.data.state === state) end(e.data); }; }); }
+async function gdLogin() { // straight from a press
+  if (HAND || navigator.standalone || matchMedia('(display-mode:standalone)').matches) { const u = gdUrl(gdState('p')); if (rec || busy) return false; if (unsaved && P && !blank(P)) await save(true); unsaved = false; location.href = u; return new Promise(() => {}); }
+  const s = gdState('w'), w = window.open(gdUrl(s), 'st-drive', 'width=500,height=680'); if (!w) { toast('The browser blocked the Google window. Allow pop-ups for this page, then try again.'); return false; } const o = await gdAnswer(s, 300000); if (!o) return false; const bad = gdTake(o); if (bad) toast(bad); return !bad;
+}
+async function gdQuiet() { // some browsers let Google renew the key without a window; where not, nothing is lost
+  if (HAND || !store.get('gdMe', '')) return false; const s = gdState('w'), f = h('iframe', { src: gdUrl(s, true), css: 'display:none' }); document.body.append(f); const o = await gdAnswer(s, 6000); f.remove(); return !!o && !gdTake(o);
+}
+/* ----- talking to Drive ----- */
+async function gdAsk(url, o = {}) {
+  for (let n = 0; ; n++) {
+    const k = gdKey(); if (!k) throw gdErr('NotAllowedError', 'signed out'); if (!navigator.onLine) throw gdErr('OfflineError', 'no internet'); let r; try { r = await fetch(url.startsWith('http') ? url : 'https://www.googleapis.com/' + url, { ...o, headers: { Authorization: 'Bearer ' + k, ...o.headers } }); } catch (e) { if (n < 2 && navigator.onLine) { await wait(800 * (n + 1)); continue; } throw gdErr('OfflineError', 'no internet'); }
+    if (r.ok || r.status === 308) return r; const t = await r.text().catch(() => ''); if (r.status === 401) { GD.key = null; store.set('gdKey', null); throw gdErr('NotAllowedError', 'signed out'); } if (r.status === 404) throw gdErr('NotFoundError', 'not in Drive');
+    if (/storageQuotaExceeded/.test(t)) throw gdErr('QuotaExceededError', 'full'); if ((r.status === 429 || r.status >= 500 || /[rR]ateLimitExceeded/.test(t)) && n < 5) { await wait(700 * 2 ** n + Math.random() * 400); continue; } if (/accessNotConfigured|SERVICE_DISABLED/.test(t)) throw new Error('the Google Drive service is switched off for SaiTracks'); throw new Error('Google Drive answered ' + r.status);
+  }
+}
+const GD_DIR = 'application/vnd.google-apps.folder', gdJson = (m, u, b) => gdAsk(u, { method: m, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(r => r.json()), GD_F = 'id,name,mimeType,parents,createdTime';
+async function gdLook() { // everything the app has in Drive, in one go
+  const l = []; let p = ''; do { const r = await (await gdAsk('drive/v3/files?' + new URLSearchParams({ q: 'trashed=false', pageSize: '1000', fields: 'nextPageToken,files(' + GD_F + ',appProperties)', ...(p ? { pageToken: p } : {}) }))).json(); l.push(...r.files); p = r.nextPageToken; } while (p);
+  const roots = l.filter(f => f.appProperties && f.appProperties.st === 'root').sort((a, b) => (a.createdTime < b.createdTime ? -1 : 1)); let root = roots[0]; if (!root) root = await gdJson('POST', 'drive/v3/files?fields=' + GD_F, { name: 'SaiTracks', mimeType: GD_DIR, appProperties: { st: 'root' } }); GD.nodes = new Map(l.map(f => [f.id, f])); GD.root = root.id; GD.nodes.set(root.id, root); GD.at = Date.now();
+}
+async function gdPut(f, name, parent, blob) { // -> the file's entry; big ones in pieces that can go on after a hiccup
+  const type = blob.type || 'application/octet-stream', meta = f ? {} : { name, parents: [parent] }, at = 'upload/drive/v3/files' + (f ? '/' + f : ''), m = f ? 'PATCH' : 'POST';
+  if (blob.size < 4e6) { const b = 'st' + uid() + uid(), body = new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: ${type}\r\n\r\n`, blob, `\r\n--${b}--`]); return (await gdAsk(at + '?uploadType=multipart&fields=' + GD_F, { method: m, headers: { 'Content-Type': 'multipart/related; boundary=' + b }, body })).json(); }
+  const s = (await gdAsk(at + '?uploadType=resumable&fields=' + GD_F, { method: m, headers: { 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': type, 'X-Upload-Content-Length': String(blob.size) }, body: JSON.stringify(meta) })).headers.get('Location'), step = 8 << 20; let i = 0, bad = 0;
+  for (;;) {
+    let r; try { r = await gdAsk(s, { method: 'PUT', headers: { 'Content-Range': `bytes ${i}-${Math.min(blob.size, i + step) - 1}/${blob.size}` }, body: blob.slice(i, i + step) }); } catch (e) { if (e.name !== 'OfflineError' || ++bad > 3) throw e; await wait(1500 * bad); r = await gdAsk(s, { method: 'PUT', headers: { 'Content-Range': 'bytes */' + blob.size } }); }
+    if (r.status !== 308) return r.json(); const g = /-(\d+)$/.exec(r.headers.get('Range') || ''); i = g ? +g[1] + 1 : 0; gdTell(i / blob.size);
+  }
+}
+function gdTell(v) { if (Date.now() - GD.said < 400) return; GD.said = Date.now(); const t = DIR.note.replace(/ \d+%$/, '') + ' ' + Math.floor(v * 100) + '%'; DIR.note = t; const e = $('#dirRow small'); if (e) e.textContent = t; }
+/* ----- a folder and a file, with the names the browser uses for real ones ----- */
+class GDir {
+  constructor(id, name) { this.kind = 'directory'; this.fid = id; this.name = name; } get drive() { return true; } get id() { return this.fid || GD.root; }
+  kids() { return [...GD.nodes.values()].filter(f => (f.parents || [])[0] === this.id); } find(name, dir) { return this.kids().find(f => f.name === name && (f.mimeType === GD_DIR) === dir); }
+  async *entries() { for (const f of this.kids()) yield [f.name, f.mimeType === GD_DIR ? new GDir(f.id, f.name) : new GFile(f, this)]; } async *keys() { for (const f of this.kids()) yield f.name; } async *values() { for await (const e of this.entries()) yield e[1]; }
+  async getDirectoryHandle(name, o = {}) { let f = this.find(name, true); if (!f) { if (!o.create) throw gdErr('NotFoundError', name); f = await gdJson('POST', 'drive/v3/files?fields=' + GD_F, { name, mimeType: GD_DIR, parents: [this.id] }); GD.nodes.set(f.id, f); } return new GDir(f.id, name); }
+  async getFileHandle(name, o = {}) { const f = this.find(name, false); if (!f && !o.create) throw gdErr('NotFoundError', name); return new GFile(f || { name }, this); }
+  async removeEntry(name) { const f = this.kids().find(f => f.name === name); if (!f) throw gdErr('NotFoundError', name); await this.trash(f.id); }
+  async trash(id = this.id) { try { await gdJson('PATCH', 'drive/v3/files/' + id, { trashed: true }); } catch (e) { if (e.name !== 'NotFoundError') throw e; } const go = i => { for (const f of [...GD.nodes.values()]) if ((f.parents || [])[0] === i) go(f.id); GD.nodes.delete(i); }; go(id); } // to Drive's bin, where it can be brought back for 30 days
+  async rename(name) { const f = await gdJson('PATCH', 'drive/v3/files/' + this.id + '?fields=' + GD_F, { name }); GD.nodes.set(f.id, f); this.name = name; }
+}
+class GFile {
+  constructor(f, dir) { this.kind = 'file'; this.f = f; this.dir = dir; this.name = f.name; }
+  async getFile() { const b = await (await gdAsk('drive/v3/files/' + this.f.id + '?alt=media')).blob(); return new File([b], this.name, { type: this.f.mimeType }); }
+  async createWritable() { const p = []; return { write: async d => { p.push(d); }, abort: async () => {}, close: async () => { const b = new Blob(p, { type: p[0] instanceof Blob && p[0].type ? p[0].type : /\.json$/.test(this.name) ? 'application/json' : /\.wav$/i.test(this.name) ? 'audio/wav' : '' }), f = await gdPut(this.f.id, this.name, this.dir.id, b); this.f = f; GD.nodes.set(f.id, f); } }; }
+}
+/* ----- choosing it, coming back to it ----- */
+async function gdStart() { await DIR.line; await dirKeep(null).catch(() => {}); store.set('place', 'drive'); if (!onDrive()) { store.set('dirSync', {}); store.set('dirGone', {}); store.set('dirTodo', []); DIR.jobs.clear(); DIR.map.clear(); } DIR.h = new GDir(null, 'Google Drive'); if (unsaved && P && !blank(P)) await save(true); await dirTurn(dirAll); if (dirOn()) toast('Your songs are now saved in Google Drive.'); }
+async function gdPress() { if (!navigator.onLine) return toast('You are offline. Connect to the internet first.'); if (!gdKey() && !await gdLogin()) return false; onDrive() ? await dirTurn(dirAll) : await gdStart(); return true; }
+async function gdWho() { const r = await (await gdAsk('drive/v3/about?fields=user(emailAddress),storageQuota(limit,usage)')).json(); store.set('gdMe', r.user.emailAddress || ''); GD.free = r.storageQuota && r.storageQuota.limit ? r.storageQuota.limit - r.storageQuota.usage : null; }
+// back in the app or online again: send what waited, and on the dashboard see what other devices did
+function gdAgain() { if (!onDrive() || document.hidden || DIR.state === 'off' || rec || busy || !navigator.onLine || (DIR.state === 'ask' && !gdKey())) return; if (atHome() && Date.now() - GD.at > 120000) dirTurn(dirAll); else if (DIR.jobs.size) dirTurn(dirJobs); }
+addEventListener('online', gdAgain); document.addEventListener('visibilitychange', gdAgain);
+
 /* A project folder on a computer (Chrome and Edge). Every song gets a folder of its own: song.json, and Audio/ with its recordings as normal
    files (what was recorded here as 32-bit float WAV, imported files as they were). The browser's own storage stays the working copy, because
    sound has to load fast and work without the folder; every save is written on to the folder, and a song the folder has but the browser
    hasn't comes back by itself. Nothing in the folder is overwritten that changed there meanwhile: then both versions are kept. The browser
    asks for permission again after a restart, and only straight from a press. */
 const DIR = { h: null, state: 'off', jobs: new Set(), map: new Map(), line: Promise.resolve(), note: '', asked: false, timer: 0 }; // state: off, ask, on, lost
-const dirCan = () => !N && bigScreen() && 'showDirectoryPicker' in window, dirOn = () => DIR.state === 'on', dirSync = () => store.get('dirSync', {}), dirGone = () => store.get('dirGone', {});
+const folderCan = () => !N && bigScreen() && 'showDirectoryPicker' in window, dirCan = () => folderCan() || driveCan(), dirWhere = () => onDrive() ? 'Google Drive' : 'your folder', dirOn = () => DIR.state === 'on', dirSync = () => store.get('dirSync', {}), dirGone = () => store.get('dirGone', {});
 const dirKeep = v => new Promise((ok, no) => { const r = indexedDB.open('saitracks-folder', 1); r.onupgradeneeded = () => r.result.createObjectStore('k'); r.onerror = () => no(r.error); r.onsuccess = () => { const t = r.result.transaction('k', v === undefined ? 'readonly' : 'readwrite'), o = t.objectStore('k'), q = v === undefined ? o.get('h') : v ? o.put(v, 'h') : o.delete('h'); t.oncomplete = () => { r.result.close(); ok(q.result); }; t.onerror = () => no(t.error); }; });
-const dirPerm = async (h, ask) => { const f = ask ? h.requestPermission : h.queryPermission; return f ? await f.call(h, { mode: 'readwrite' }) : 'granted'; };
+const dirPerm = async (h, ask) => { if (h.drive) return gdKey() || (ask ? await gdLogin() : await gdQuiet()) ? 'granted' : 'prompt'; const f = ask ? h.requestPermission : h.queryPermission; return f ? await f.call(h, { mode: 'readwrite' }) : 'granted'; };
 function dirSay(state, note = '') { DIR.state = state; DIR.note = note; const r = $('#dirRow'); if (r) r.replaceWith(dirRow()); if (sheetName === 'storage') refreshSheet(); }
 const dirTurn = f => (DIR.line = DIR.line.then(f).catch(e => { // one thing at a time
-  log('folder ' + e.name + ' ' + e.message); if (e.name === 'NotAllowedError' || e.name === 'SecurityError') { dirSay('ask'); if (!atHome()) toast('Your project folder needs permission again.', ['Reconnect', () => dirAllow()], 9000); } else if (e.name === 'NotFoundError') { dirSay('lost'); toast('Your project folder can\u2019t be found. Songs are still saved in the browser.'); } else { dirSay(DIR.state); toast('Saving to your project folder did not work: ' + (e.name === 'QuotaExceededError' ? 'the disk is full.' : e.message)); } }));
+  log('folder ' + e.name + ' ' + e.message); if (onDrive()) { store.set('dirTodo', [...DIR.jobs]);
+    if (e.name === 'NotAllowedError') return gdQuiet().then(ok => { if (ok) return void setTimeout(() => dirTurn(dirAll)); dirSay('ask'); if (!atHome() && !rec) toast('Google Drive needs you to sign in again.', ['Sign in', () => dirAllow()], 9000); }); if (e.name === 'OfflineError') return dirSay(DIR.state, 'Waiting for the internet'); if (e.name === 'NotFoundError' && Date.now() - (GD.redo || 0) > 60000) { GD.redo = Date.now(); return void setTimeout(() => dirTurn(dirAll)); }
+    dirSay(DIR.state, 'The last save did not reach it'); return toast(e.name === 'QuotaExceededError' ? 'Your Google Drive is full. Songs are still saved on this device.' : 'Saving to Google Drive did not work: ' + e.message + '.'); }
+  if (e.name === 'NotAllowedError' || e.name === 'SecurityError') { dirSay('ask'); if (!atHome()) toast('Your project folder needs permission again.', ['Reconnect', () => dirAllow()], 9000); } else if (e.name === 'NotFoundError') { dirSay('lost'); toast('Your project folder can\u2019t be found. Songs are still saved in the browser.'); } else { dirSay(DIR.state); toast('Saving to your project folder did not work: ' + (e.name === 'QuotaExceededError' ? 'the disk is full.' : e.message)); } }));
 /* ----- files ----- */
 const dirRead = async (d, name) => (await d.getFileHandle(name)).getFile(), dirWrite = async (d, name, data) => { const w = await (await d.getFileHandle(name, { create: true })).createWritable(); try { await w.write(data); await w.close(); } catch (e) { await w.abort().catch(() => {}); throw e; } }; // the browser swaps the file in only once it is complete
 const dirHas = async (d, name) => { try { await d.getFileHandle(name); return true; } catch (e) { if (e.name === 'NotFoundError') return false; throw e; } };
@@ -3888,12 +3966,12 @@ async function wavFloats(f) { // our own WAV exactly as it was; one that another
 /* ----- from the folder ----- */
 async function dirBring(d, j, p) { // the recordings this browser hasn't got, then the song
   let lost = 0; const audio = await d.getDirectoryHandle('Audio').catch(() => null), need = new Set(songTakes(p)); for (const t of j.takes) { if (!need.has(t.id) || await DB.run('takes', 'readonly', o => o.getKey(t.id))) continue; try { const f = await dirRead(audio, t.file); await DB.put('takes', t.kind === 'file' ? { id: t.id, kind: 'file', name: t.name, blob: new Blob([await f.arrayBuffer()], { type: t.type }), made: Date.now() } : { id: t.id, kind: 'f32', ch: await wavFloats(f), made: Date.now() }); } catch (e) { if (e.name === 'NotAllowedError' || e.name === 'QuotaExceededError') throw e; lost++; log('folder audio ' + t.file + ' ' + e.message); } }
-  await DB.run('projects', 'readwrite', o => o.put(p)); if (lost) toast(lost + (lost === 1 ? ' recording of ' : ' recordings of ') + p.name + ' could not be read from the folder.');
+  await DB.run('projects', 'readwrite', o => o.put(p)); if (lost) toast(lost + (lost === 1 ? ' recording of ' : ' recordings of ') + p.name + ' could not be read from ' + dirWhere() + '.');
 }
 const dirDone = (id, used) => store.set('dirSync', { ...dirSync(), [id]: used });
-async function dirBoth(d, j) { const p = { ...j.project, id: uid(), name: j.project.name.slice(0, 31) + ' (folder)' }; await dirBring(d, j, p); DIR.jobs.add(p.id); return p; } // changed here and there: the folder's version becomes a song of its own
+async function dirBoth(d, j) { const p = { ...j.project, id: uid(), name: j.project.name.slice(0, 31) + (onDrive() ? ' (Drive)' : ' (folder)') }; await dirBring(d, j, p); DIR.jobs.add(p.id); return p; } // changed here and there: the folder's version becomes a song of its own
 async function dirAll() { // brings both sides to the same songs
-  if (!DIR.h) return; dirSay('on', 'Looking through your folder'); DIR.map.clear(); let back = 0, open = null; const gone = dirGone();
+  if (!DIR.h) return; if (onDrive()) { await gdLook(); await gdWho(); } dirSay('on', 'Looking through ' + dirWhere()); DIR.map.clear(); let back = 0, open = null; const gone = dirGone();
   const l = []; for await (const [name, e] of DIR.h.entries()) if (e.kind === 'directory') l.push([name, e]); l.sort((a, b) => a[0].localeCompare(b[0]));
   for (const [name, d] of l) {
     const j = await dirSong(d); if (!j) continue; const p = j.project, m = { name, files: new Map(j.takes.map(t => [t.id, t])), used: p.used };
@@ -3902,16 +3980,16 @@ async function dirAll() { // brings both sides to the same songs
     const q = P && P.id === p.id && !atHome() ? P : await DB.get('projects', p.id); if (q && !blank(q)) { if (q.used >= p.used) continue; const mine = P && P.id === p.id; if (q.used !== dirSync()[p.id] || (mine && (!atHome() || unsaved))) { await dirBoth(d, j); back++; DIR.jobs.add(p.id); m.used = j.project.used; continue; } if (mine) open = p; }
     await dirBring(d, j, p); dirDone(p.id, p.used); back++;
   }
-  store.set('dirGone', {}); for (const id of store.get('dirTodo', [])) DIR.jobs.add(id); store.set('dirTodo', []); for (const p of await DB.all('projects')) { const m = DIR.map.get(p.id); if (!blank(p) && (!m || p.used > m.used)) DIR.jobs.add(p.id); }
+  store.set('dirGone', {}); for (const id of store.get('dirTodo', [])) DIR.jobs.add(id); store.set('dirTodo', []); for (const p of await DB.all('projects')) { const m = DIR.map.get(p.id); if (onDrive() && !m && l.length && dirSync()[p.id] === p.used) continue; /* deleted on another device: it stays here, but is not sent again */ if (!blank(p) && (!m || p.used > m.used)) DIR.jobs.add(p.id); }
   if (open && atHome()) await openProject(open); else if (back && P && blank(P) && atHome()) { const n = (await DB.all('projects')).filter(p => !blank(p)).sort((a, b) => b.used - a.used)[0], old = P.id; if (n) { unsaved = false; dropDraft(); await openProject(n); await DB.del('projects', old); } }
-  await dirJobs(); if (back) toast(back + (back === 1 ? ' song' : ' songs') + ' loaded from your folder.'); if (atHome()) home(true, true);
+  await dirJobs(); if (back) toast(back + (back === 1 ? ' song' : ' songs') + ' loaded from ' + dirWhere() + '.'); if (atHome()) home(true, true);
 }
 /* ----- to the folder ----- */
 async function dirJobs() { while (DIR.jobs.size && dirOn()) { const id = [...DIR.jobs][0], p = await DB.get('projects', id); if (p && !blank(p)) await dirPut(p); DIR.jobs.delete(id); } if (dirOn()) dirSay('on'); }
 async function dirPut(p) {
   dirSay('on', 'Saving ' + p.name); let m = DIR.map.get(p.id), d = m && await DIR.h.getDirectoryHandle(m.name).catch(e => { if (e.name === 'NotFoundError') return null; throw e; });
-  if (d) { const j = await dirSong(d); if (j && j.project.id === p.id && j.project.used > m.used && j.project.used !== p.used) { await dirBoth(d, j); m.used = j.project.used; if (atHome()) home(true, true); else toast(p.name + ' was also changed in your folder. That version is kept as a song of its own.'); } } else m = null;
-  const want = dirName(p.name); let old = null; if (!m || m.name.replace(/ \(\d+\)$/, '') !== want) { const taken = new Set(); for await (const n of DIR.h.keys()) taken.add(n.toLowerCase()); old = m; const name = dirFree(want, taken); d = await DIR.h.getDirectoryHandle(name, { create: true }); m = { name, files: new Map(), used: 0 }; }
+  if (d) { const j = await dirSong(d); if (j && j.project.id === p.id && j.project.used > m.used && j.project.used !== p.used) { await dirBoth(d, j); m.used = j.project.used; if (atHome()) home(true, true); else toast(p.name + ' was also changed in ' + dirWhere() + '. That version is kept as a song of its own.'); } } else m = null;
+  const want = dirName(p.name); let old = null; if (!m || m.name.replace(/ \(\d+\)$/, '') !== want) { const taken = new Set(); for await (const n of DIR.h.keys()) taken.add(n.toLowerCase()); const name = dirFree(want, taken); if (m && d.rename) { await d.rename(name); m = { ...m, name }; } else { old = m; d = await DIR.h.getDirectoryHandle(name, { create: true }); m = { name, files: new Map(), used: 0 }; } }
   const audio = await d.getDirectoryHandle('Audio', { create: true }), ids = songTakes(p), taken = new Set(); for await (const n of audio.keys()) taken.add(n.toLowerCase());
   for (const id of ids) {
     const k = m.files.get(id); if (k && taken.has(k.file.toLowerCase())) continue; const t = await DB.get('takes', id); if (!t || !(t.blob || t.ch)) continue; const file = t.kind === 'file', tr = p.tracks.find(t => t.clips.some(c => takeIds(c).includes(id))), dot = file && /\.[a-z0-9]{2,5}$/i.exec(t.name || ''), ext = file ? (dot ? dot[0].toLowerCase() : '.' + ((t.blob.type.split('/')[1] || 'wav').replace('mpeg', 'mp3').replace('x-', ''))) : '.wav';
@@ -3920,10 +3998,10 @@ async function dirPut(p) {
   await dirWrite(d, 'song.json', JSON.stringify({ app: 'SaiTracks', v: 1, project: p, takes: [...m.files.values()] })); m.used = p.used; DIR.map.set(p.id, m); dirDone(p.id, p.used); if (old) await dirClear(old);
 }
 async function dirClear(m) { // only what was written here: anything else in there stays, and so does its folder
-  const d = await DIR.h.getDirectoryHandle(m.name).catch(() => null); if (!d) return; const a = await d.getDirectoryHandle('Audio').catch(() => null); if (a) for (const t of m.files.values()) await a.removeEntry(t.file).catch(() => {}); await d.removeEntry('song.json').catch(() => {}); if (a) await d.removeEntry('Audio').catch(() => {}); await DIR.h.removeEntry(m.name).catch(() => {});
+  const d = await DIR.h.getDirectoryHandle(m.name).catch(() => null); if (!d) return; if (d.trash) return d.trash(); const a = await d.getDirectoryHandle('Audio').catch(() => null); if (a) for (const t of m.files.values()) await a.removeEntry(t.file).catch(() => {}); await d.removeEntry('song.json').catch(() => {}); if (a) await d.removeEntry('Audio').catch(() => {}); await DIR.h.removeEntry(m.name).catch(() => {});
 }
 async function dirDrop(id) { const m = DIR.map.get(id); if (m) { await dirClear(m); DIR.map.delete(id); } }
-function dirRemoved(p) { DIR.jobs.delete(p.id); if (!DIR.h) return; store.set('dirGone', { ...dirGone(), [p.id]: p.used || Date.now() }); if (dirOn()) dirTurn(async () => { await dirDrop(p.id); const g = dirGone(); delete g[p.id]; store.set('dirGone', g); }); }
+function dirRemoved(p) { DIR.jobs.delete(p.id); if (!DIR.h) return; store.set('dirTodo', store.get('dirTodo', []).filter(i => i !== p.id)); store.set('dirGone', { ...dirGone(), [p.id]: p.used || Date.now() }); if (dirOn()) dirTurn(async () => { await dirDrop(p.id); const g = dirGone(); delete g[p.id]; store.set('dirGone', g); }); }
 const dirTidy = () => dirOn() && dirTurn(async () => { for (const p of await DB.all('projects')) { const m = DIR.map.get(p.id), need = new Set(songTakes(p)); if (!m || ![...m.files.keys()].some(id => !need.has(id))) continue; const a = await (await DIR.h.getDirectoryHandle(m.name)).getDirectoryHandle('Audio'); for (const [id, t] of m.files) if (!need.has(id)) { await a.removeEntry(t.file).catch(() => {}); m.files.delete(id); } await dirPut(p); } dirSay('on'); });
 function dirMark(id) { if (!DIR.h) return; DIR.jobs.add(id); if (!dirOn()) return store.set('dirTodo', [...DIR.jobs]); clearTimeout(DIR.timer); DIR.timer = setTimeout(() => dirTurn(dirJobs), 300); }
 /* ----- choosing, coming back, leaving ----- */
@@ -3933,19 +4011,23 @@ const DIR_NAME = 'SaiTrack', dirMain = /^sai ?tracks?$/i;
 const dirPick = () => dialog('Make your SaiTrack folder', h('ol', { class: 'steps' }, h('li', {}, 'Your Documents open. Make a new folder there and call it ', h('b', {}, 'SaiTrack'), '.'), h('li', {}, 'Select that folder.'), h('li', {}, 'Allow SaiTracks to save in it.')), [['Open Documents', dirChoose], ['Not now', null, 'q']]);
 async function dirChoose() {
   let d; try { d = await showDirectoryPicker({ id: 'saitrack-docs', mode: 'readwrite', startIn: 'documents' }); if (!dirMain.test(d.name)) { let songs = false; for await (const e of d.values()) if (e.kind === 'directory' && await dirSong(e)) { songs = true; break; } if (!songs) d = await d.getDirectoryHandle(DIR_NAME, { create: true }); } } catch (e) { if (e.name !== 'AbortError') toast('That folder can\u2019t be used: ' + e.message); return; }
-  await DIR.line; const same = DIR.h && DIR.h.isSameEntry && await DIR.h.isSameEntry(d).catch(() => false); if (!same) store.set('dirGone', {}); DIR.h = d; DIR.jobs.clear(); await dirKeep(d).catch(e => log('folder keep ' + e.message)); if (unsaved && P && !blank(P)) await save(true); await dirTurn(dirAll); if (dirOn()) toast('Songs are now saved in ' + d.name + '.');
+  await DIR.line; const same = DIR.h && DIR.h.isSameEntry && await DIR.h.isSameEntry(d).catch(() => false); if (!same) store.set('dirGone', {}); if (onDrive()) { store.set('dirSync', {}); store.set('dirTodo', []); DIR.map.clear(); } store.set('place', ''); DIR.h = d; DIR.jobs.clear(); await dirKeep(d).catch(e => log('folder keep ' + e.message)); if (unsaved && P && !blank(P)) await save(true); await dirTurn(dirAll); if (dirOn()) toast('Songs are now saved in ' + d.name + '.');
 }
-async function dirAllow() { DIR.asked = true; if (!DIR.h) return dirPick(); let r; try { r = await dirPerm(DIR.h, true); } catch (e) { r = 'denied'; } if (r === 'granted') { await dirTurn(dirAll); return true; } dirSay('ask'); }
-async function dirBegin() { if (!dirCan()) return; DIR.h = await dirKeep().catch(() => null) || null; if (!DIR.h) return; const r = await dirPerm(DIR.h).catch(() => 'prompt'); if (r === 'granted') dirTurn(dirAll); else dirSay('ask'); }
-const dirStop = () => dialog('Stop using this folder?', 'The files in ' + DIR.h.name + ' stay where they are, and your songs stay in the browser. New changes are no longer saved to the folder.', [['Stop using it', async () => { await DIR.line; DIR.h = null; DIR.jobs.clear(); DIR.map.clear(); store.set('dirSync', {}); store.set('dirGone', {}); await dirKeep(null).catch(() => {}); dirSay('off'); }], ['Cancel', null, 'q']]);
+const dirStart = () => !driveCan() ? dirPick() : !folderCan() ? gdPress() : dialog('Where should your songs be saved?', 'Google Drive also brings them to your other devices. A folder keeps them on this computer.', [['Google Drive', gdPress], ['Folder on this computer', dirPick, 'q'], ['Not now', null, 'q']]);
+async function dirAllow() { DIR.asked = true; if (!DIR.h) return dirStart(); if (onDrive()) return gdPress(); let r; try { r = await dirPerm(DIR.h, true); } catch (e) { r = 'denied'; } if (r === 'granted') { await dirTurn(dirAll); return true; } dirSay('ask'); }
+async function dirBegin() { if (GD.back && GD.back !== 'ok') toast(GD.back); if (store.get('place', '') === 'drive' && driveCan()) { const isNew = !store.get('gdMe', ''); DIR.h = new GDir(null, 'Google Drive'); for (const id of store.get('dirTodo', [])) DIR.jobs.add(id); if (!gdKey()) dirSay('ask'); if (await dirPerm(DIR.h).catch(() => '') !== 'granted') return dirOn() || dirSay('ask'); await dirTurn(dirAll); if (isNew && dirOn()) toast('Your songs are now saved in Google Drive.'); return; } if (!folderCan()) return; DIR.h = await dirKeep().catch(() => null) || null; if (!DIR.h) return; const r = await dirPerm(DIR.h).catch(() => 'prompt'); if (r === 'granted') dirTurn(dirAll); else dirSay('ask'); }
+const dirStop = () => dialog(onDrive() ? 'Stop using Google Drive?' : 'Stop using this folder?', 'The files in ' + DIR.h.name + ' stay where they are, and your songs stay in the browser. New changes are no longer saved ' + (onDrive() ? 'to it.' : 'to the folder.'), [['Stop using it', async () => { await DIR.line; if (onDrive()) { GD.key = null; store.set('gdKey', null); store.set('gdMe', ''); store.set('place', ''); store.set('dirTodo', []); } DIR.h = null; DIR.jobs.clear(); DIR.map.clear(); store.set('dirSync', {}); store.set('dirGone', {}); await dirKeep(null).catch(() => {}); dirSay('off'); }], ['Cancel', null, 'q']]);
 function dirRow() {
-  if (!dirCan()) return null; const s = DIR.state, n = DIR.h ? DIR.h.name : '', T = { off: ['Save songs in Documents', 'Keeps your songs and recordings in a SaiTrack folder on this computer, as normal files'], ask: ['Reconnect ' + n, 'Press here so your songs can be saved in this folder again.'], on: ['Project folder: ' + n, DIR.note || 'All your songs are saved there'], lost: [n + ' can\u2019t be found', 'It was moved, renamed or unplugged. Press to pick it again.'] }[s];
-  return h('button', { id: 'dirRow', class: cls('keep', (s === 'ask' || s === 'lost') && 'due'), onclick: () => s === 'on' ? sheet('storage') : s === 'ask' ? dirAllow() : dirPick() }, ico('folder'), h('span', {}, h('b', {}, T[0]), h('small', {}, T[1])), ico(s === 'on' && !DIR.note ? 'check' : 'go2'));
+  if (!dirCan() && !DIR.h) return null; const s = DIR.state, n = DIR.h ? DIR.h.name : '', T = { off: driveCan() ? folderCan() ? ['Keep your songs safe', 'Save them in Google Drive or in a folder on this computer'] : ['Save songs in Google Drive', 'So you never lose them, and have them on all your devices'] : ['Save songs in Documents', 'Keeps your songs and recordings in a SaiTrack folder on this computer, as normal files'], ask: onDrive() ? ['Sign in to Google Drive again', 'Google asks now and then. Press here to go on saving.'] : ['Reconnect ' + n, 'Press here so your songs can be saved in this folder again.'], on: [onDrive() ? n : 'Project folder: ' + n, DIR.note || 'All your songs are saved there'], lost: [n + ' can\u2019t be found', 'It was moved, renamed or unplugged. Press to pick it again.'] }[s];
+  return h('button', { id: 'dirRow', class: cls('keep', (s === 'ask' || s === 'lost') && 'due'), onclick: () => s === 'on' ? sheet('storage') : s === 'ask' ? dirAllow() : s === 'lost' ? dirPick() : dirStart() }, ico(onDrive() || (s === 'off' && driveCan()) ? 'cloud' : 'folder'), h('span', {}, h('b', {}, T[0]), h('small', {}, T[1])), ico(s === 'on' && !DIR.note ? 'check' : 'go2'));
 }
 function dirCard() {
-  if (N || !bigScreen()) return null; if (!dirCan()) return [lab('Project folder'), h('p', { class: 'note' }, 'To save songs in a folder on this computer, open SaiTracks in Chrome or Edge.')]; const s = DIR.state;
+  if (N || (!bigScreen() && !driveCan())) return null; if (!dirCan()) return [lab('Project folder'), h('p', { class: 'note' }, 'To save songs in a folder on this computer, open SaiTracks in Chrome or Edge.')]; const s = DIR.state, me = store.get('gdMe', '');
+  if (onDrive()) return [lab('Google Drive'), h('p', { class: 'note' }, s === 'on' ? 'Every save goes to the SaiTracks folder in ' + (me ? 'the Google Drive of ' + me : 'your Google Drive') + '. ' + (DIR.note || 'Everything is saved') + '.' + (GD.free != null ? ' ' + size(Math.max(0, GD.free)) + ' free there.' : '') : 'Google wants you to sign in again. Until then your songs are saved on this device, and are sent as soon as you are back.'), h('p', { class: 'note' }, 'SaiTracks can only see files it made itself, nothing else in your Drive.'),
+    h('div', { class: 'acts' }, s === 'on' ? btn('Check Drive now', gdPress, 'q') : btn('Sign in again', gdPress), folderCan() ? btn('Use a folder instead', dirPick, 'q') : null, btn('Stop using it', dirStop, 'q'))];
+  if (s === 'off' && driveCan()) return [lab('Save your songs'), h('p', { class: 'note' }, 'Google Drive keeps your songs safe and brings them to your other devices.' + (folderCan() ? ' Or keep them in a folder on this computer.' : '') + ' SaiTracks can only see files it made itself.'), h('div', { class: 'acts' }, btn('Google Drive', gdPress), folderCan() ? btn('Folder on this computer', dirPick, 'q') : null)];
   return [lab('Project folder'), h('p', { class: 'note' }, s === 'on' ? DIR.h.name + ' has a folder for every song, with its recordings as normal files. ' + (DIR.note || 'Everything is saved') + '.' : s === 'ask' ? DIR.h.name + ' needs your permission again. If the browser offers it, choose to allow it on every visit.' : s === 'lost' ? DIR.h.name + ' can\u2019t be found. It was moved, renamed or unplugged.' : 'Keep every song in a SaiTrack folder in your Documents, as normal files and not only inside the browser.'),
-    h('div', { class: 'acts' }, s === 'on' ? btn('Check the folder now', () => dirTurn(dirAll), 'q') : s === 'ask' ? btn('Reconnect', dirAllow) : btn(s === 'lost' ? 'Pick it again' : 'Set it up', dirPick), s === 'on' || s === 'ask' ? btn('Change folder', dirPick, 'q') : null, s !== 'off' ? btn('Stop using it', dirStop, 'q') : null)];
+    h('div', { class: 'acts' }, s === 'on' ? btn('Check the folder now', () => dirTurn(dirAll), 'q') : s === 'ask' ? btn('Reconnect', dirAllow) : btn(s === 'lost' ? 'Pick it again' : 'Set it up', dirPick), s === 'on' || s === 'ask' ? btn('Change folder', dirPick, 'q') : null, s !== 'off' && driveCan() ? btn('Use Google Drive instead', gdPress, 'q') : null, s !== 'off' ? btn('Stop using it', dirStop, 'q') : null)];
 }
 
 /* Finishing a mix: the music makes room for the voice, volumes are evened out, and the export gets a set loudness. Settings live in P.fin.
@@ -4300,7 +4382,7 @@ async function writeSong() {
   savedAt = Date.now(); if (edits === n) { unsaved = false; dropDraft(); } else firstEdit = Date.now(); saveMark(); return true;
 }
 function saveMark() { const e = $('#saved'), b = $('#bSave'), t = unsaved ? 'Unsaved changes' : 'Saved'; if (e.textContent !== t) { e.textContent = t; e.className = unsaved ? 'warn' : ''; } b.disabled = !unsaved; b.classList.toggle('todo', unsaved); }
-const saveNow = async () => { if (!P || rec) return; const ask = DIR.state === 'ask' ? dirAllow() : null; /* first: only straight from the press */ if (!await save(true)) return; if (ask) await ask; toast(dirOn() ? 'Saved to ' + DIR.h.name + '.' : 'Saved.'); };
+const saveNow = async () => { if (!P || rec) return; const ask = DIR.state === 'ask' && !onDrive() ? dirAllow() : null; /* first: only straight from the press */ if (!await save(true)) return; if (ask) await ask; onDrive() && DIR.state === 'ask' ? toast('Saved on this device. Sign in to send it to Google Drive.', ['Sign in', dirAllow], 7000) : toast(dirOn() ? (onDrive() ? 'Saved. Sending it to ' : 'Saved to ') + DIR.h.name + '.' : 'Saved.'); };
 const dropDraft = () => { try { localStorage.removeItem('st.draft'); } catch (e) {} }, readDraft = () => { try { return JSON.parse(localStorage.getItem('st.draft')); } catch (e) { return null; } };
 function keepDraft() { if (!P || !unsaved) return; for (const p of [P, { ...P, cover: undefined }]) try { localStorage.setItem('st.draft', JSON.stringify({ at: Date.now(), p })); return; } catch (e) {} }
 setInterval(() => { if (!P || !unsaved) return; if (Date.now() - firstEdit >= AUTOSAVE && !rec && !busy && !drag) save(true); else keepDraft(); }, 20000);
@@ -5554,7 +5636,7 @@ let asked = 0; async function newVersion() {
 }
 document.addEventListener('visibilitychange', newVersion); setTimeout(newVersion, 2500);
 (async () => {
-  layout(); { const h0 = store.get('dockH'); if (h0) document.body.style.setProperty('--dock', h0 + 'px'); }
+  if (gdLanding()) return; layout(); { const h0 = store.get('dockH'); if (h0) document.body.style.setProperty('--dock', h0 + 'px'); }
   try {
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     const last = store.get('last'), p = (last && await DB.get('projects', last)) || (await DB.all('projects')).sort((a, b) => b.used - a.used)[0];
