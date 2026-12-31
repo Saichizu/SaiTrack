@@ -625,6 +625,9 @@ body.neon #toasts{z-index:60}
 }
 @media (min-width:1000px) and (hover:none){.songs .more{opacity:1}}
 @media (min-width:1000px) and (max-width:1200px){.hcols{grid-template-columns:minmax(0,1fr) 300px;gap:26px}.wrapin{padding:18px 26px 50px}.last .cover.big{width:120px;height:120px}}
+/* a shared song: whose turn it is, over the ruler */
+#coBar:empty{display:none}#coBar{position:sticky;top:0;z-index:4;height:36px;display:flex;align-items:center;gap:9px;padding:0 6px 0 13px;background:var(--g2);border-bottom:1px solid var(--line);font-size:13px;color:var(--dim)}#coBar svg{width:16px;height:16px;flex:none}#coBar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#coBar button{flex:none;height:28px;padding:0 11px;border-radius:9px;font-weight:600;font-size:12.5px;color:var(--text);background:var(--g3)}#coBar.mine{color:var(--text)}#coBar.mine svg{color:var(--act)}#coBar.mine button{background:var(--accent);color:var(--onac)}#coBar.other{color:var(--text)}#coBar.other svg{color:var(--rec)}#tl.shared #rulerRow{top:36px}
+.cocode{font:var(--mono)!important;font-size:14px!important;color:var(--text)!important;user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}.keep+#coRow{margin-top:8px}
 </style></head><body class="home">
 <div id="splash"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="capG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap1)"/><stop offset="1" style="stop-color:var(--cap2)"/></linearGradient><linearGradient id="capR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--rim2)"/><stop offset=".5" style="stop-color:var(--rim)"/><stop offset="1" style="stop-color:var(--edge)"/></linearGradient><linearGradient id="capC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cap2)"/><stop offset="1" style="stop-color:var(--cap1)"/></linearGradient></defs></svg>
@@ -635,7 +638,7 @@ body.neon #toasts{z-index:60}
     <div id="tM"></div>
     <div id="tR"><button class="ic" id="bChat" title="Chat" aria-label="Chat" data-chat=""></button><button id="bLyr" title="Lyrics and notes"><span>Lyrics</span></button><button class="ic" id="bUndo" aria-label="Undo"></button><button class="ic" id="bRedo" aria-label="Redo"></button><button id="bSave" title="Save (Ctrl S). Saves by itself every 15 minutes"><span>Save</span></button><button id="bExport"><span>Export</span></button><button class="ic" id="bFull" aria-label="Full screen" title="Full screen"></button></div>
   </header>
-  <main id="tl">
+  <main id="tl"><div id="coBar" role="status"></div>
     <div id="rulerRow"><div id="corner"><button id="bSnap"></button><button id="bFollow"></button><button id="bIce"></button><button id="bWide"></button></div><div id="rw"><canvas id="ruler"></canvas><svg id="ph" aria-hidden="true"><circle cx="7.5" cy="21" r="7.5"/><rect id="pl" x="7" y="21" width="1" height="100%"/><circle id="pt" cx="7.5" cy="21" r="5.5"/></svg></div><button id="bBars" title="Bars on screen, grid lines and magnet"></button></div>
     <div id="lanes"><div id="heads"></div><div id="cvWrap"><canvas id="cv"></canvas><div id="drop" hidden><b></b></div></div></div>
     <div id="addRow"><button id="bAdd">Add track</button><button id="bBus">Add bus</button><button id="bImport">Import</button><span>or drop audio files anywhere</span></div>
@@ -1385,7 +1388,7 @@ onmessage = e => {
   const p = m.flush(); if (p.length) out.push(new Uint8Array(p)); postMessage({ out }, out.map(x => x.buffer));
 };
 </script>
-<script>const VERSION = '0.39.1';
+<script>const VERSION = '0.40.0';
 /* Themes. A theme is a set of colours, given to the styles as --names and to the drawings as TH.
    g0..g5 = surfaces from the timeline up; accent = what is selected or being set; teal = sound (playing, meters);
    on... = text on that colour; cap1, cap2, rim, mark = the knobs and faders; tapes = the first row of track colours.
@@ -1426,6 +1429,8 @@ const ICON = {
   cSplit: '<path d="M12 2v20M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3"/>',
   plane: '<path d="M20.500 3.500 10 14M20.500 3.500 14 20.500 10 14 3.500 10z"/>', film: '<rect x="2.500" y="5" width="13" height="14" rx="2.500"/><path d="m15.500 10.500 5-3a.7.7 0 0 1 1 .6v7.800a.7.700 0 0 1-1 .6l-5-3"/>', flat: '<path d="M3 7c2.500-4 4 3 6.500 0s4 3 6.500 0 3-1 5-1" opacity=".45"/><path d="M3 13h18M3 18h18"/>', cloud: '<path d="M7 18.500a4.500 4.500 0 0 1-.6-8.960 6 6 0 0 1 11.500 1.500A3.800 3.800 0 0 1 17.500 18.500z"/>', only: '<path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/>', bulb: '<path d="M9 17.500h6M10 20.500h4M12 3.500a6 6 0 0 0-3.700 10.700c.6.500.9 1.200.9 1.900v1.400h5.600v-1.400c0-.7.3-1.400.9-1.900A6 6 0 0 0 12 3.500z"/>', safe: '<path d="M12 3 4.500 6v5.500c0 4.600 3.100 8.100 7.500 9.500 4.400-1.400 7.500-4.900 7.500-9.500V6z"/><path d="m8.800 12 2.300 2.300 4.200-4.400"/>', go2: '<path d="m9 5 7 7-7 7"/>',
   cTakes: '<path d="M3 6h18M3 12h7M14 12h7M3 18h12"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="18" r="1.6"/>',
+  duo: '<path d="M18 21a8 8 0 0 0-16 0M22 20c0-3.370-2-6.500-4-8a5 5 0 0 0-.450-8.300"/><circle cx="10" cy="8" r="5"/>',
+  lock: '<rect x="4.500" y="10.500" width="15" height="10" rx="2.500"/><path d="M8 10.500V7a4 4 0 0 1 8 0v3.500"/>',
   cCopy: '<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"/>',
   cEdit: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.320a2 2 0 0 0 .83-.497zM15 5l4 4"/>',
   cDelete: '<path d="M10 11v6M14 11v6M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
@@ -3248,7 +3253,7 @@ function arrange(p, made) {
 }
 const welcome = () => ({ tracks: [[0, [[0, 3], [3.4, 4.6], [9, 3]]], [6, [[3.4, 2.2], [9, 3]]], [1, [[0, 8], [8.4, 3.6]]], [2, [[1.6, 4], [6.4, 5.6]]], [5, [[4.8, 7.2]]]].map(([i, l]) => ({ color: TAPES[i], clips: l.map(([a, d]) => ({ start: a, dur: d, offset: 0 })) })) });
 // Works on the open song or on one from the list, and saves the right copy
-async function edit(p, fn) { const t = P && p.id === P.id ? P : p; fn(t); if (t !== p) fn(p); if (t === P) { atHome() ? await save(true) : save(); drawTop(); } else await DB.put('projects', clone(p)); if (atHome()) home(true, true); else refreshSheet(); }
+async function edit(p, fn) { if (coOf(p.id) && !(P && p.id === P.id && !atHome()) && !coMine(coOf(p.id)) && !await coTake(p.id)) { await coLook(p.id, false); const l = coOther(coOf(p.id)); toast(l ? l.n + ' is editing this song.' : 'This song could not be locked. Open it and try again.'); return; } const t = P && p.id === P.id ? P : p; fn(t); if (t !== p) fn(p); if (t === P) { atHome() ? await save(true) : save(); drawTop(); } else await DB.put('projects', clone(p)); if (atHome()) home(true, true); else refreshSheet(); }
 let imgFor = null;
 const pickCover = p => { imgFor = p; $('#img').click(); };
 $('#img').onchange = async e => {
@@ -3276,7 +3281,7 @@ async function home(on, quiet) {
   library = (await DB.all('projects').catch(() => [])).sort((a, b) => b.used - a.used); if (!atHome()) return;
   const top = library[0], fresh = library.length <= 1 && (!top || blank(top)), row = (p, i) => {
     const n = p.tracks.length, len = p.len != null ? p.len : clipsEnd(p.tracks);
-    return h('div', { class: 'song', css: '--i:' + Math.min(i, 8), 'data-id': p.id }, h('button', { class: 'open', onclick: e => openSong(p, e.currentTarget.parentNode) }, cover(p), h('span', { class: 'st' }, h('b', {}, p.name), h('small', {}, ago(p.used))), h('span', { class: 'sm' }, n + (n === 1 ? ' track' : ' tracks')), h('span', { class: 'sm' }, p.bpm + ' BPM'), h('span', { class: 'sl' }, clock(len))), h('button', { class: 'ic more', 'aria-label': 'Options for ' + p.name, onclick: e => songMenu(e.currentTarget, p) }, ico('dots')));
+    return h('div', { class: 'song', css: '--i:' + Math.min(i, 8), 'data-id': p.id }, h('button', { class: 'open', onclick: e => openSong(p, e.currentTarget.parentNode) }, cover(p), h('span', { class: 'st' }, h('b', {}, p.name), h('small', {}, ago(p.used) + (coTag(p) ? ', ' + coTag(p) : ''))), h('span', { class: 'sm' }, n + (n === 1 ? ' track' : ' tracks')), h('span', { class: 'sm' }, p.bpm + ' BPM'), h('span', { class: 'sl' }, clock(len))), h('button', { class: 'ic more', 'aria-label': 'Options for ' + p.name, onclick: e => songMenu(e.currentTarget, p) }, ico('dots')));
   };
   const list = h('div', { class: 'songs' }), show = q => { const l = q ? library.filter(p => p.name.toLowerCase().includes(q)) : library.length > 1 ? library : []; list.replaceChildren(...(l.length ? l.map(row) : q ? [h('p', { class: 'note' }, 'No song with that name.')] : [])); }; show(quiet ? songQ : songQ = '');
   const find = h('input', { type: 'search', class: 'find', placeholder: 'Find a song', 'aria-label': 'Find a song', value: songQ, oninput: e => show(songQ = e.target.value.trim().toLowerCase()) });
@@ -3288,11 +3293,11 @@ async function home(on, quiet) {
     fresh ? h('div', { class: 'hfresh' }, h('div', { class: 'hhero' }, h('div', {}, h('h1', {}, 'What are you making today?'), h('p', {}, 'Record your voice, add a beat, tune it, mix it and share it. All in one place.')), arrange(welcome(), true)), h('div', { class: 'starts' },
         act('mic', 'Record something', 'Opens an empty song, ready to record', () => top ? openSong(top) : create('My first song'), true),
         act('folder', 'Start from a beat', 'Pick an audio file to sing or play over', async () => { $('#file').click(); /* first: Safari only opens the picker straight from the press */ top ? await openSong(top) : await create('My first song'); }),
-        act('file', 'Open a song file', 'Bring in a song or a backup from another device', () => $('#proj').click())), h('div', { class: 'hsafe' }, h('h2', { class: 'hbig' }, 'Keep your songs safe'), places()))
-      : h('div', { class: 'hcols' }, h('div', { class: 'hmain' }, h('div', { class: 'lastw song', 'data-id': top.id }, h('button', { class: 'last open', onclick: () => openSong(top) }, cover(top, 'big'), h('span', {}, h('small', {}, 'Continue'), h('b', {}, top.name), h('em', {}, ago(top.used) + ', ' + top.tracks.length + (top.tracks.length === 1 ? ' track' : ' tracks'))), arrange(P && P.id === top.id ? P : top), h('i', {}, ico('play'))), h('button', { class: 'ic more', 'aria-label': 'Options for ' + top.name, onclick: e => songMenu(e.currentTarget, top) }, ico('dots'))),
+        act('file', 'Open a song file', 'Bring in a song or a backup from another device', () => $('#proj').click())), h('div', { class: 'hsafe' }, h('h2', { class: 'hbig' }, 'Keep your songs safe'), places(), coRow()))
+      : h('div', { class: 'hcols' }, h('div', { class: 'hmain' }, h('div', { class: 'lastw song', 'data-id': top.id }, h('button', { class: 'last open', onclick: () => openSong(top) }, cover(top, 'big'), h('span', {}, h('small', {}, 'Continue'), h('b', {}, top.name), h('em', {}, ago(top.used) + ', ' + top.tracks.length + (top.tracks.length === 1 ? ' track' : ' tracks') + (coTag(top) ? ', ' + coTag(top) : ''))), arrange(P && P.id === top.id ? P : top), h('i', {}, ico('play'))), h('button', { class: 'ic more', 'aria-label': 'Options for ' + top.name, onclick: e => songMenu(e.currentTarget, top) }, ico('dots'))),
         library.length > 1 ? h('div', { class: 'lh' }, h('h2', {}, 'All songs'), h('small', {}, String(library.length)), library.length > 7 ? find : null) : null, list),
-      h('aside', { class: 'hside' }, h('div', { class: 'hnew' }, h('h2', {}, 'Start something new'), act('mic', 'Record something', 'An empty song, ready to record', newSong, true), act('folder', 'Start from a beat', 'Sing or play over an audio file', async () => { $('#file').click(); await create(nextName()); })), h('h2', { class: 'hbig' }, 'Keep your songs safe'), places(), keepRow(library)))));
-  soBadge(); $('#home').scrollTop = quiet ? y : 0;
+      h('aside', { class: 'hside' }, h('div', { class: 'hnew' }, h('h2', {}, 'Start something new'), act('mic', 'Record something', 'An empty song, ready to record', newSong, true), act('folder', 'Start from a beat', 'Sing or play over an audio file', async () => { $('#file').click(); await create(nextName()); })), h('h2', { class: 'hbig' }, 'Keep your songs safe'), places(), keepRow(library), coRow()))));
+  soBadge(); $('#home').scrollTop = quiet ? y : 0; if (!quiet) coHome(15000);
 }
 async function openSong(p, from) { if (DIR.state === 'ask' && !DIR.asked && !onDrive()) dirAllow(); // the dashboard moves toward you from the song that was pressed, and the song's tracks run in behind it
   const el = from || document.querySelector(`#home [data-id="${p.id}"]`) || document.querySelector('#home .last'), H = $('#home'), was = atHome(); if (el) el.classList.add('opening');
@@ -3305,14 +3310,15 @@ const nextName = () => { let n = library.length + 1; while (library.some(p => p.
 const newSong = () => guard(askNewSong);
 async function askNewSong() { if (!library.length) library = await DB.all('projects'); ask('New song', nextName(), n => { sheet(null); create(n); }, 'Create'); }
 async function removeSong(p) {
+  if (coOf(p.id) && !await coLeave(p.id, true)) return toast('Deleting a shared song needs the internet, so that it doesn\u2019t stay locked.');
   if (p.id === P.id) { unsaved = false; dropDraft(); } const rows = document.querySelectorAll(`.song[data-id="${p.id}"]`); if (rows.length) { rows.forEach(r => r.classList.add('gone')); await wait(200); }
   await DB.del('projects', p.id); dirRemoved(p); library = library.filter(x => x.id !== p.id); if (p.id === P.id) await openProject(library[0] || newProject('My first song')); home(true, true);
 }
 async function copySong(p) { if (p.id === P.id) await save(true); const c = clone(p.id === P.id ? P : p); c.id = uid(); c.name = p.name.slice(0, 34) + ' copy'; c.made = c.used = Date.now(); await DB.put('projects', c); home(true, true); }
 const renameSong = p => ask('Rename song', p.name, async n => { sheet(null); await edit(p, x => { x.name = n; }); });
 function songMenu(at, p) {
-  pop(at, [['edit', 'Rename', () => renameSong(p)], ['image', p.cover ? 'Change picture' : 'Add a picture', () => pickCover(p)], p.cover ? ['reset', 'Use the drawn picture', () => edit(p, x => { delete x.cover; })] : null, ['cCopy', 'Duplicate', () => copySong(p)], N ? null : ['plane', 'Send to a friend', () => sendSong(p)], N ? null : ['file', 'Save as a file', () => saveSongFile(p)],
-    ['cDelete', 'Delete', () => ask('Delete ' + p.name + '?', null, () => { sheet(null); removeSong(p); }, 'Delete song', 'This removes the song and its recordings from this device' + (DIR.h && !onDrive() ? ' and from your project folder' : '') + '. It can\u2019t be undone.' + (onDrive() ? ' In Google Drive it goes to the bin, where it stays for 30 days.' : '')), 'bad']]);
+  pop(at, [['edit', 'Rename', () => renameSong(p)], ['image', p.cover ? 'Change picture' : 'Add a picture', () => pickCover(p)], p.cover ? ['reset', 'Use the drawn picture', () => edit(p, x => { delete x.cover; })] : null, ['cCopy', 'Duplicate', () => copySong(p)], coCan() ? ['duo', 'Work together', () => coOpen(p)] : null, N ? null : ['plane', 'Send to a friend', () => sendSong(p)], N ? null : ['file', 'Save as a file', () => saveSongFile(p)],
+    ['cDelete', 'Delete', () => ask('Delete ' + p.name + '?', null, () => { sheet(null); removeSong(p); }, 'Delete song', (coOf(p.id) ? (coOf(p.id).owner === (coMe() || {}).uid ? 'This also stops sharing it. Your friends keep the version they have. ' : 'You leave the shared song. Your friends keep it. ') : '') + 'This removes the song and its recordings from this device' + (DIR.h && !onDrive() ? ' and from your project folder' : '') + '. It can\u2019t be undone.' + (onDrive() ? ' In Google Drive it goes to the bin, where it stays for 30 days.' : '')), 'bad']]);
 }
 function pop(at, items) {
   document.querySelectorAll('.pop').forEach(e => e.remove()); const b = at.getBoundingClientRect(), close = () => { bye(e, 'shrink', 130); e.remove(); removeEventListener('pointerdown', out, true); removeEventListener('keydown', esc, true); }, out = v => { if (!e.contains(v.target)) close(); }, esc = v => { if (v.key === 'Escape') { v.stopPropagation(); close(); at.focus(); } };
@@ -3351,6 +3357,7 @@ function menuSheet() {
   const it = (i, t, f, s) => h('button', { onclick: f }, h('i', {}, ico(i)), h('span', {}, t, s ? h('small', {}, s) : null)), big = (i, t, f) => h('button', { onclick: f }, h('i', {}, ico(i)), t), card = (...l) => h('div', { class: 'ml' }, l), n = P.tracks.length, len = clipsEnd(P.tracks), due = backupDue(library.length ? library : [P]);
   return [h('div', { class: 'mh' }, h('button', { class: 'mc', 'aria-label': 'Change the picture', onclick: () => pickCover(P) }, cover(P), h('i', {}, ico('image'))), h('button', { class: 'mn', 'aria-label': 'Rename song', onclick: () => renameSong(P) }, h('b', {}, h('span', {}, P.name), ico('cEdit')), h('small', {}, (len ? clock(len) + ', ' : '') + n + (n === 1 ? ' track' : ' tracks'))), h('button', { class: 'ic', 'aria-label': 'Close', onclick: () => sheet(null) }, ico('x'))),
     h('div', { class: 'mq' }, big('down2', 'Export', () => { SHEETS.o.done = null; SHEETS.o.tab = 'audio'; sheet('export'); }), N ? null : big('film', 'Video', vdOpen), big('spark', 'Finish mix', () => sheet('finish')), N ? null : big('plane', 'Send', () => { sheet(null); sendSong(); })),
+    coCan() ? card(it('duo', 'Work together', () => rec || sheet('collab'), coTag(P) || 'Share this song and take turns')) : null,
     card(it('song', 'Tempo and song settings', () => sheet('song')), it('lyrics', 'Lyrics and notes', () => sheet('notes')), it('wave', 'Import audio', () => { sheet(null); $('#file').click(); }), N ? null : it('file', 'Save as a song file', () => { SHEETS.o.tab = 'file'; sheet('export'); })),
     card(it('list', 'All songs', goHome), it('plus', 'New song', () => rec || newSong()), N ? null : it('folder', 'Open a song file', () => { sheet(null); $('#proj').click(); }), N ? null : it('safe', 'Backup and storage', () => rec || sheet('storage'), due ? 'It\u2019s time for a backup' : '')),
     card(it('chat', 'Chat', () => { sheet(null); chatOpen(true); }, SO.unread ? SO.unread + ' new' : ''), it('theme', HAND ? 'Theme and size' : 'Theme', () => sheet('theme')), it('grid', 'Background and grid', () => sheet('view')), isDesk ? it('keys', 'Keyboard shortcuts', () => sheet('keys')) : null, it('bulb', 'Show the tips again', () => { store.set('tips', []); sheet(null); tipsOn = true; setTimeout(() => tipTick(true), 500); })),
@@ -3892,17 +3899,17 @@ const GD_ID = '688381060236-m0buqntn0r2skr42kngudlkpc07o2jrq.apps.googleusercont
 const gdId = () => GD_ID || store.get('gdId', ''), driveCan = () => !N && !!gdId() && /^http/.test(location.protocol), onDrive = () => !!(DIR.h && DIR.h.drive), GD_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const gdKey = () => { const k = GD.key || (GD.key = store.get('gdKey', null)); return k && k.exp > Date.now() + 60000 ? k.t : null; }, gdHome = () => location.origin + location.pathname.replace(/index\.html$/, ''), gdErr = (name, text) => Object.assign(new Error(text), { name });
 /* ----- signing in ----- */
-function gdUrl(state, quiet) { const me = store.get('gdMe', ''), q = new URLSearchParams({ client_id: gdId(), redirect_uri: gdHome(), response_type: 'token', scope: GD_SCOPE, state, include_granted_scopes: 'true' }); if (me) q.set('login_hint', me); if (quiet) q.set('prompt', 'none'); else if (!me) q.set('prompt', 'select_account'); return 'https://accounts.google.com/o/oauth2/v2/auth?' + q; }
+function gdUrl(state, quiet) { const me = store.get('gdMe', ''), q = new URLSearchParams({ client_id: gdId(), redirect_uri: gdHome(), response_type: 'token', scope: GD_SCOPE + (store.get('coOn', 0) ? ' openid email profile' : ''), state, include_granted_scopes: 'true' }); if (me) q.set('login_hint', me); if (quiet) q.set('prompt', 'none'); else if (!me) q.set('prompt', 'select_account'); return 'https://accounts.google.com/o/oauth2/v2/auth?' + q; }
 const gdState = kind => { const s = kind + '-' + [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join(''); store.set('gdState', s); return s; };
 function gdTake(o) { // what Google sent back: '' when all is well, else what went wrong
   if (!o.state || o.state !== store.get('gdState', '')) return 'The answer did not belong to this sign-in. Please try again.'; store.set('gdState', ''); if (o.error) return o.error === 'access_denied' ? 'Google Drive was not connected.' : 'Google said: ' + o.error.replace(/_/g, ' ') + '.'; if (!o.access_token) return 'Google sent no key.';
-  if (!(o.scope || '').split(' ').includes(GD_SCOPE)) return 'SaiTracks needs the Google Drive permission. Please tick its box when Google asks.'; GD.key = { t: o.access_token, exp: Date.now() + (+o.expires_in || 3600) * 1000 }; store.set('gdKey', GD.key); return '';
+  if (!(o.scope || '').split(' ').includes(GD_SCOPE)) return 'SaiTracks needs the Google Drive permission. Please tick its box when Google asks.'; GD.key = { t: o.access_token, exp: Date.now() + (+o.expires_in || 3600) * 1000, me: /userinfo\.profile|\bprofile\b/.test(o.scope) }; store.set('gdKey', GD.key); return '';
 }
 // this page can be the one Google sends back to. In a window or a hidden frame it only passes the answer on: true, and the app does not start there
 function gdLanding() {
   const o = Object.fromEntries(new URLSearchParams(location.hash.slice(1))); if (!o.state || !(o.access_token || o.error)) return false; history.replaceState(null, '', location.pathname); // the key must not stay in the address
   if (o.state.startsWith('w-')) { const c = new BroadcastChannel('st-drive'); c.postMessage(o); document.body.append(h('p', { css: 'position:fixed;inset:0;z-index:99;margin:0;padding:40px 20px;text-align:center;background:var(--g1)' }, 'Done. You can close this window.')); setTimeout(() => close(), 150); return true; }
-  const bad = gdTake(o); if (!bad) store.set('place', 'drive'); GD.back = bad || 'ok'; return false;
+  const bad = gdTake(o); if (!bad && !store.get('coWait', null)) store.set('place', 'drive'); GD.back = bad || 'ok'; return false;
 }
 function gdAnswer(state, ms) { return new Promise(ok => { const c = new BroadcastChannel('st-drive'), end = v => { clearTimeout(t); c.close(); ok(v); }, t = setTimeout(() => end(null), ms); c.onmessage = e => { if (e.data && e.data.state === state) end(e.data); }; }); }
 async function gdLogin() { // straight from a press
@@ -3934,7 +3941,7 @@ async function gdPut(f, name, parent, blob) { // -> the file's entry; big ones i
     if (r.status !== 308) return r.json(); const g = /-(\d+)$/.exec(r.headers.get('Range') || ''); i = g ? +g[1] + 1 : 0; gdTell(i / blob.size);
   }
 }
-function gdTell(v) { if (Date.now() - GD.said < 400) return; GD.said = Date.now(); const t = DIR.note.replace(/ \d+%$/, '') + ' ' + Math.floor(v * 100) + '%'; DIR.note = t; const e = $('#dirRow small'); if (e) e.textContent = t; }
+function gdTell(v) { if (Date.now() - GD.said < 400) return; GD.said = Date.now(); if (GD.tell) return GD.tell(v); const t = DIR.note.replace(/ \d+%$/, '') + ' ' + Math.floor(v * 100) + '%'; DIR.note = t; const e = $('#dirRow small'); if (e) e.textContent = t; }
 /* ----- a folder and a file, with the names the browser uses for real ones ----- */
 class GDir {
   constructor(id, name) { this.kind = 'directory'; this.fid = id; this.name = name; } get drive() { return true; } get id() { return this.fid || GD.root; }
@@ -3996,7 +4003,7 @@ async function dirAll() { // brings both sides to the same songs
   for (const [name, d] of l) {
     const j = await dirSong(d); if (!j) continue; const p = j.project, m = { name, files: new Map(j.takes.map(t => [t.id, t])), used: p.used };
     if (DIR.map.has(p.id)) { p.id = uid(); p.name = name.slice(0, 40); await dirBring(d, j, p); DIR.map.set(p.id, { ...m, used: 0 }); DIR.jobs.add(p.id); back++; continue; } // somebody copied a song's folder
-    DIR.map.set(p.id, m); if (gone[p.id] >= p.used) { await dirDrop(p.id); continue; }
+    DIR.map.set(p.id, m); if (coHas(p.id)) continue; /* shared songs have their own place */ if (gone[p.id] >= p.used) { await dirDrop(p.id); continue; }
     const q = P && P.id === p.id && !atHome() ? P : await DB.get('projects', p.id); if (q && !blank(q)) { if (q.used >= p.used) continue; const mine = P && P.id === p.id; if (q.used !== dirSync()[p.id] || (mine && (!atHome() || unsaved))) { await dirBoth(d, j); back++; DIR.jobs.add(p.id); m.used = j.project.used; continue; } if (mine) open = p; }
     await dirBring(d, j, p); dirDone(p.id, p.used); back++;
   }
@@ -4005,7 +4012,7 @@ async function dirAll() { // brings both sides to the same songs
   await dirJobs(); if (back) toast(back + (back === 1 ? ' song' : ' songs') + ' loaded from ' + dirWhere() + '.'); if (atHome()) home(true, true);
 }
 /* ----- to the folder ----- */
-async function dirJobs() { while (DIR.jobs.size && dirOn()) { const id = [...DIR.jobs][0], p = await DB.get('projects', id); if (p && !blank(p)) await dirPut(p); DIR.jobs.delete(id); } if (dirOn()) dirSay('on'); }
+async function dirJobs() { while (DIR.jobs.size && dirOn()) { const id = [...DIR.jobs][0], p = await DB.get('projects', id); if (p && !blank(p) && !coHas(id)) await dirPut(p); DIR.jobs.delete(id); } if (dirOn()) dirSay('on'); }
 async function dirPut(p) {
   dirSay('on', 'Saving ' + p.name); let m = DIR.map.get(p.id), d = m && await DIR.h.getDirectoryHandle(m.name).catch(e => { if (e.name === 'NotFoundError') return null; throw e; });
   if (d) { const j = await dirSong(d); if (j && j.project.id === p.id && j.project.used > m.used && j.project.used !== p.used) { await dirBoth(d, j); m.used = j.project.used; if (atHome()) home(true, true); else toast(p.name + ' was also changed in ' + dirWhere() + '. That version is kept as a song of its own.'); } } else m = null;
@@ -4023,7 +4030,7 @@ async function dirClear(m) { // only what was written here: anything else in the
 async function dirDrop(id) { const m = DIR.map.get(id); if (m) { await dirClear(m); DIR.map.delete(id); } }
 function dirRemoved(p) { DIR.jobs.delete(p.id); if (!DIR.h) return; store.set('dirTodo', store.get('dirTodo', []).filter(i => i !== p.id)); store.set('dirGone', { ...dirGone(), [p.id]: p.used || Date.now() }); if (dirOn()) dirTurn(async () => { await dirDrop(p.id); const g = dirGone(); delete g[p.id]; store.set('dirGone', g); }); }
 const dirTidy = () => dirOn() && dirTurn(async () => { for (const p of await DB.all('projects')) { const m = DIR.map.get(p.id), need = new Set(songTakes(p)); if (!m || ![...m.files.keys()].some(id => !need.has(id))) continue; const a = await (await DIR.h.getDirectoryHandle(m.name)).getDirectoryHandle('Audio'); for (const [id, t] of m.files) if (!need.has(id)) { await a.removeEntry(t.file).catch(() => {}); m.files.delete(id); } await dirPut(p); } dirSay('on'); });
-function dirMark(id) { if (!DIR.h) return; DIR.jobs.add(id); if (!dirOn()) return store.set('dirTodo', [...DIR.jobs]); clearTimeout(DIR.timer); DIR.timer = setTimeout(() => dirTurn(dirJobs), 300); }
+function dirMark(id) { if (!DIR.h || coHas(id)) return; DIR.jobs.add(id); if (!dirOn()) return store.set('dirTodo', [...DIR.jobs]); clearTimeout(DIR.timer); DIR.timer = setTimeout(() => dirTurn(dirJobs), 300); }
 /* ----- choosing, coming back, leaving ----- */
 /* Browsers never hand out Documents itself, only a folder inside it, and a page can't make that one alone. So the first time a person makes the
    SaiTrack folder in the browser's own window; picking any other place gets a SaiTrack folder made inside it. */
@@ -4052,6 +4059,153 @@ function dirCard() {
   return [lab('Project folder'), h('p', { class: 'note' }, s === 'on' ? DIR.h.name + ' has a folder for every song, with its recordings as normal files. ' + (DIR.note || 'Everything is saved') + '.' : s === 'ask' ? DIR.h.name + ' needs your permission again. If the browser offers it, choose to allow it on every visit.' : s === 'lost' ? DIR.h.name + ' can\u2019t be found. It was moved, renamed or unplugged.' : 'Keep every song in a SaiTrack folder in your Documents, as normal files and not only inside the browser.'),
     h('div', { class: 'acts' }, s === 'on' ? btn('Check the folder now', () => dirTurn(dirAll), 'q') : s === 'ask' ? btn('Reconnect', dirAllow) : btn(s === 'lost' ? 'Pick it again' : 'Set it up', dirPick), s === 'on' || s === 'ask' ? btn('Change folder', dirPick, 'q') : null, s !== 'off' && driveCan() ? btn('Use Google Drive instead', gdPress, 'q') : null, s !== 'off' ? btn('Stop using it', dirStop, 'q') : null)];
 }
+
+/* Songs shared with friends. One person edits at a time: the first change takes the lock, Save sends the new version and gives the lock back.
+   The lock is only a note in the database ("Ash, since 2:26") and nobody stays connected, so it holds when the app is closed or offline.
+   Whoever has it can also just unlock, from any device; so can the owner of the song. Work that can no longer be saved into the song is kept
+   as a song of its own.
+   Where things are: SaiTracks' own Firebase has who owns a song, the lock and the number of the newest version. The song itself and its
+   recordings are in the Google Drive of whoever saved them, readable by link, because the drive.file permission doesn't cover files of others.
+   A shared song is a normal song here; `st.co` says which ones are shared. They stay out of the private Drive and folder saves. */
+const CO_DB = '', CO_KEY = ''; // the database address and the public web key of the SaiTracks project (tests put theirs in st.coCfg)
+const CO = { tok: '', exp: 0, p: null, base: '', was: '', taking: null, no: 0, looked: 0, tell: null };
+const coCfg = () => (CO_DB ? { db: CO_DB, key: CO_KEY } : store.get('coCfg', null)), coCan = () => !N && driveCan() && !!coCfg(), coMap = () => store.get('co', {}), coOf = id => (coCan() ? coMap()[id] : null), coMe = () => store.get('coMe', null);
+const coPut = (id, v) => { const m = coMap(); if (v) m[id] = { ...m[id], ...v }; else delete m[id]; store.set('co', m); return m[id]; }, coHas = id => !!coMap()[id];
+const coBody = p => { const { used, len, made, bars, snap, grid, loop, metro, lines, pal, ...x } = p; return JSON.stringify(x); }; // the song without what is only how you look at it
+const coKey = n => { const A = '23456789abcdefghjkmnpqrstuvwxyz'; let s = ''; while (s.length < n) for (const b of crypto.getRandomValues(new Uint8Array(n))) if (b < 248 && s.length < n) s += A[b % 31]; return s; };
+const coCode = s => { s = String(s || ''); const m = /#song=([\w-]+)/.exec(s); s = (m ? m[1] : s).toLowerCase().replace(/[^a-z0-9]/g, ''); return s.length === 20 ? s : ''; }, coShow = id => id.match(/.{5}/g).join('-'), coLink = id => gdHome() + '#song=' + id, coName = () => (store.get('coName', '') || (coMe() || {}).name || '').slice(0, 30);
+const coMine = e => !!(e && e.k), coOther = e => (e && !e.k && e.lock ? e.lock : null), coIsMe = l => !!(l && coMe() && l.u === coMe().uid), coAt = t => { const d = new Date(t), hm = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); return d.toDateString() === new Date().toDateString() ? hm : d.toLocaleDateString([], { day: 'numeric', month: 'short' }) + ', ' + hm; };
+/* ----- signing in: Google's own sign-in, handed on to Firebase ----- */
+async function coGoogle() { // the Google key says who you are, once it was asked for that too
+  const c = coCfg(), r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=' + c.key, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ postBody: 'access_token=' + encodeURIComponent(gdKey()) + '&providerId=google.com', requestUri: location.origin, returnSecureToken: true }) }), j = await r.json().catch(() => ({})); if (!r.ok || !j.refreshToken) throw new Error('Google sign-in was refused (' + ((j.error && j.error.message) || r.status) + ')');
+  store.set('coMe', { uid: j.localId, name: (j.firstName || j.displayName || 'Friend').slice(0, 30), rt: j.refreshToken }); CO.tok = j.idToken; CO.exp = Date.now() + (+j.expiresIn || 3600) * 1000;
+}
+async function coSign(todo) { // straight from a press. On phones the page goes to Google and comes back, then coBegin does `todo`
+  if (coMe()) return true; if (!navigator.onLine) { toast('You are offline. Connect to the internet first.'); return false; } store.set('coOn', 1); if (!(gdKey() && GD.key.me)) { store.set('coWait', todo); const ok = await gdLogin(); store.set('coWait', null); if (!ok) return false; } if (!GD.key.me) { toast('Google did not say who you are. Please try again and allow it.'); return false; }
+  try { await coGoogle(); return true; } catch (e) { log('collab ' + e.message); toast(e.message + '.'); return false; }
+}
+async function coDrive(todo) { if (gdKey()) return true; store.set('coWait', todo); const ok = (await gdQuiet()) || (await gdLogin()); store.set('coWait', null); return ok; }
+function coAuth() {
+  if (CO.tok && Date.now() < CO.exp - 60000) return Promise.resolve(CO.tok); if (CO.p) return CO.p; const me = coMe(); if (!me) return Promise.reject(new Error('not signed in'));
+  return CO.p = (async () => { try { const r = await fetch('https://securetoken.googleapis.com/v1/token?key=' + coCfg().key, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(me.rt) }), j = await r.json().catch(() => ({})); if (!r.ok) { if (r.status === 400 && /TOKEN_EXPIRED|INVALID_REFRESH_TOKEN|USER_DISABLED|USER_NOT_FOUND/.test(JSON.stringify(j))) store.set('coMe', null); throw new Error('sign-in ' + r.status); } store.set('coMe', { ...me, rt: j.refresh_token }); CO.exp = Date.now() + (+j.expires_in || 3600) * 1000; return CO.tok = j.id_token; } finally { CO.p = null; } })();
+}
+async function coDb(method, path, body) {
+  let r; try { if (!navigator.onLine) throw 0; r = await fetch(coCfg().db + '/' + path + '.json?auth=' + encodeURIComponent(await coAuth()), { method, cache: 'no-store', body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(12000) }); } catch (e) { const x = new Error('The server can\u2019t be reached. Check your internet.'); x.net = true; throw x; }
+  if (!r.ok) { const e = new Error('The server said no (' + r.status + ')'); e.no = r.status === 401 || r.status === 403; throw e; } return r.json();
+}
+const CO_NOW = { '.sv': 'timestamp' }, coHead = (v, f, k) => ({ v, f, k, by: coMe().uid, n: coName(), at: CO_NOW });
+/* ----- the song and its recordings, in Drive ----- */
+async function coRead(f) { // a file of anyone, by its link
+  if (!/^[\w-]{5,100}$/.test(f || '')) throw new Error('A file of this song has a wrong name');
+  for (let n = 0; ; n++) { let r = null; try { r = await fetch('https://www.googleapis.com/drive/v3/files/' + f + '?alt=media&key=' + coCfg().key); } catch (e) {} if (r && r.ok) return r.blob(); if (r && r.status === 404) { const e = new Error('not in Drive any more'); e.gone = true; if (n > 1) throw e; } else if (n > 3) throw new Error(r ? 'Google Drive answered ' + r.status : 'The internet connection was lost'); await wait(600 * 2 ** n); }
+}
+async function coDir(e, name) { // a folder for this song, open to whoever has the link
+  if (e.dir) try { const f = await (await gdAsk('drive/v3/files/' + e.dir + '?fields=trashed')).json(); if (!f.trashed) return e.dir; } catch (x) { if (x.name !== 'NotFoundError') throw x; }
+  const find = async (st, meta) => { const r = await (await gdAsk('drive/v3/files?' + new URLSearchParams({ q: `trashed=false and appProperties has { key='st' and value='${st}' }`, fields: 'files(id)' }))).json(); return r.files[0] ? r.files[0].id : (await gdJson('POST', 'drive/v3/files?fields=id', { mimeType: GD_DIR, appProperties: { st }, ...meta })).id; };
+  const top = await find('shared', { name: 'SaiTracks shared songs' }), d = await find('co-' + e.id, { name: dirName(name), parents: [top] }); await gdJson('POST', 'drive/v3/files/' + d + '/permissions', { role: 'reader', type: 'anyone' }); return d;
+}
+async function coSend(e, p) { // what isn't online yet, then the song. -> the file of the new version
+  const d = e.dir = await coDir(e, p.name), have = new Map((e.files || []).map(t => [t.id, t])), need = songTakes(p), send = need.filter(id => !have.has(id)); let i = 0; const say = v => veil('Sending ' + p.name, (i + v) / (send.length + 1)); GD.tell = say;
+  try {
+    for (const id of send) { say(0); const t = await DB.get('takes', id); if (!t || !(t.blob || t.ch)) throw new Error('A recording of this song is missing on this device'); const file = t.kind === 'file', tr = p.tracks.find(t => t.clips.some(c => takeIds(c).includes(id))), blob = file ? t.blob : new Blob([wavBytes(t.ch.map(b => new Float32Array(b)), 32)], { type: 'audio/wav' }), name = file ? t.name || 'Audio' : dirName(tr.name) + ' take.wav'; have.set(id, { id, kind: t.kind, name: t.name, type: file ? t.blob.type : '', file: name, f: (await gdPut(null, name, d, blob)).id }); e.files = [...have.values()]; coPut(p.id, { dir: d, files: e.files }); i++; }
+    say(0); e.files = need.map(id => have.get(id)); return (await gdPut(null, 'Version ' + ((e.v || 0) + 1) + '.json', d, new Blob([JSON.stringify({ app: 'SaiTracks', v: 1, project: p, takes: e.files })], { type: 'application/json' }))).id;
+  } finally { GD.tell = null; veil(null); }
+}
+async function coFetch(head, name) { // -> the newest version, its recordings already stored here
+  veil('Loading ' + name); try {
+    let j; try { j = JSON.parse(await (await coRead(head.f)).text()); } catch (e) { if (e instanceof SyntaxError) throw new Error('This song is damaged'); throw e; } const p = j.project; if (j.app !== 'SaiTracks' || !p || !Array.isArray(p.tracks) || !Array.isArray(j.takes)) throw new Error('This isn\u2019t a SaiTracks song'); if (p.cover && !/^data:image\//.test(p.cover)) delete p.cover;
+    const need = new Set(songTakes(p)); let lost = 0, i = 0; for (const t of j.takes) { veil('Loading ' + name, i++ / j.takes.length); if (!need.has(t.id) || await DB.run('takes', 'readonly', o => o.getKey(t.id))) continue; try { const b = await coRead(t.f); await DB.put('takes', t.kind === 'file' ? { id: t.id, kind: 'file', name: t.name, blob: new Blob([await b.arrayBuffer()], { type: t.type }), made: Date.now() } : { id: t.id, kind: 'f32', ch: await wavFloats(b), made: Date.now() }); } catch (e) { if (!e.gone) throw e; lost++; } }
+    if (lost) toast(lost + (lost === 1 ? ' recording of ' : ' recordings of ') + name + ' is no longer in your friend\u2019s Drive.'); return [p, j.takes];
+  } finally { veil(null); }
+}
+async function coLoad(id, e, head, name) { // puts the newest version in the place of the song here
+  const [p, files] = await coFetch(head, name), old = P && P.id === id ? P : await DB.get('projects', id); p.id = id; if (old) for (const k of ['bars', 'snap', 'grid', 'loop', 'metro', 'lines', 'pal']) if (old[k] !== undefined) p[k] = old[k]; p.used = Math.max(head.at || 0, (old && old.used) || 0) || Date.now(); p.len = clipsEnd(p.tracks);
+  await DB.put('projects', clone(p)); coPut(id, { v: head.v, files, name: p.name }); if (P && P.id === id) { unsaved = false; dropDraft(); const x = view.x, s = sheetName; await openProject(p); view.x = x; if (s === 'collab') sheet(s); drawAll(); } if (atHome()) home(true, true);
+}
+/* ----- looking how a song stands ----- */
+async function coLook(id, load = true) { // true when it could be asked
+  const e = coOf(id); if (!e || !coMe()) return false; let r; try { r = await coDb('GET', 'songs/' + e.id); } catch (x) { log('collab ' + x.message); return false; } const now = coOf(id); if (!now) return true;
+  if (!r || !r.head) { coPut(id, null); coDraw(); toast(e.name + ' is no longer shared. It is now a song of your own.'); return true; }
+  const l = r.lock || null, h2 = r.head; let k = now.k || '', v = now.v; if (now.try && l && l.k === now.try) k = now.try; // the answer to taking it never arrived
+  if (k && h2.k === k) { v = h2.v; k = ''; } // the answer to saving it never arrived
+  else if (k && (!l || l.k !== k)) { await coKeep(id, e.name); k = ''; v = -1; toast(e.name + ' was unlocked meanwhile. Your changes are kept as a song of your own.', null, 9000); }
+  coPut(id, { lock: l, k, v, try: '', owner: r.owner, on: r.on, by: h2.n, at: h2.at, name: r.name }); if (load && !k && h2.v > v && !rec && !busy) try { await coLoad(id, e, h2, r.name); } catch (x) { toast('The newest version could not be loaded: ' + x.message + '.'); } coDraw(); return true;
+}
+async function coKeep(id, name) { const p = clone(P && P.id === id ? P : await DB.get('projects', id)); p.id = uid(); p.name = name.slice(0, 26) + ' (my changes)'; p.made = p.used = Date.now(); await DB.put('projects', p); dirMark(p.id); if (P && P.id === id) { unsaved = false; dropDraft(); } return p; }
+/* ----- taking the lock: from save(), after the change was already made, so nothing waits. When it turns out somebody else has it, the change goes back ----- */
+function coOpened() { const e = P && coOf(P.id); CO.base = e ? coBody(P) : ''; CO.was = e ? JSON.stringify(P) : ''; coDraw(); }
+function coEdit() { const e = coOf(P.id); if (!e || e.k || coBody(P) === CO.base) return; const l = coOther(e); if (l) { coBack(l); return; } const id = P.id; if (!CO.taking) coTake(id).then(ok => { if (!ok && P.id === id) coBack(coOther(coOf(id))); }); }
+function coTake(id) {
+  if (CO.taking) return CO.taking; const e = coOf(id); if (!e || e.k) return Promise.resolve(true);
+  return CO.taking = (async () => { const k = coKey(16); coPut(id, { try: k }); let r = false; try { await coDb('PUT', 'songs/' + e.id + '/lock', { u: coMe().uid, n: coName() || 'Friend', at: CO_NOW, k, v: e.v }); r = true; } catch (x) { log('collab lock ' + x.message); } if (r) coPut(id, { k, try: '', lock: null }); return r; })().finally(() => { CO.taking = null; coDraw(); });
+}
+function coBack(l) { // the song as it was before the change
+  const id = P.id; clearTimeout(CO.back); if (drag || busy) return void (CO.back = setTimeout(() => P.id === id && coBack(l), 60)); const e = coOf(id); if (!e || e.k || !CO.was) return; if (playing) stop(); P = ready(JSON.parse(CO.was)); undoS = []; redoS = []; unsaved = false; dropDraft(); if (!track()) sel = { track: P.tracks[0] && P.tracks[0].id, clip: null }; if (!findClip(sel.clip)[1]) sel.clip = null; delete sel.many; syncGraphs(true); drawAll(); refreshSheet(); saveMark();
+  const say = l2 => { if (Date.now() - CO.no < 2500) return; CO.no = Date.now(); toast(l2 ? (coIsMe(l2) ? 'You are editing this song on another device.' : l2.n + ' is editing this song. You can listen until it\u2019s saved.') : navigator.onLine ? 'This song could not be locked for you, so nothing was changed.' : 'You are offline. Editing a shared song needs the internet for a moment.', ['See more', () => sheet('collab')], 6000); };
+  if (l) { say(l); if (Date.now() - CO.looked > 8000) { CO.looked = Date.now(); coLook(id); } } else { const v = e.v; coLook(id).then(() => { const q = coOf(id); if (!q) return; if (q.k) { coOpened(); return toast('The song is yours to edit now. Please make that change again.'); } if (!q.lock && q.v > v) return toast(q.by + ' saved a newer version. It is loaded now, so you can go on from there.', null, 6000); say(q.lock); }); }
+}
+async function coMay() { // before recording, which can't be taken back afterwards
+  const e = P && coOf(P.id); if (!e || e.k) return true; if (!coOther(e) && await coTake(P.id)) return true; coBack(coOther(e)); if (coOther(e)) await coLook(P.id); return false;
+}
+/* ----- saving, unlocking, leaving ----- */
+async function coSave() { // straight from a press. true when it is out and unlocked
+  const id = P.id, e = coOf(id); if (!e || rec || busy) return false; if (!await save(true)) return false; if (!navigator.onLine) { toast('You are offline. Saved on this device. The song stays locked until you save again with internet.', null, 7000); return false; } if (!coMe() && !await coSign({ act: 'save', id })) return false; if (!await coDrive({ act: 'save', id })) return false; busy = true;
+  try { const f = await coSend(e, clone(P)); veil('Unlocking ' + P.name); await coDb('PATCH', 'songs/' + e.id, { name: P.name, head: coHead(e.v + 1, f, e.k), lock: null }); coPut(id, { v: e.v + 1, k: '', lock: null, dir: e.dir, files: e.files, by: coName(), at: Date.now(), name: P.name }); coOpened(); toast('Saved. ' + P.name + ' is unlocked for everyone.'); return true; }
+  catch (x) { log('collab save ' + x.message); veil(null); busy = false; if (x.no || x.net) await coLook(id); const q = coOf(id); if (q && !q.k && q.v === e.v + 1) { coOpened(); toast('Saved. ' + q.name + ' is unlocked for everyone.'); return true; } if (q && q.k) toast((x.name === 'QuotaExceededError' ? 'Your Google Drive is full' : 'It could not be sent: ' + x.message) + '. The song is saved on this device and stays locked. Try Save again.', null, 8000); return false; }
+  finally { busy = false; veil(null); coDraw(); if (atHome()) home(true, true); }
+}
+async function coFree(id, keep) { // gives the lock back without sending anything
+  const e = coOf(id), mine = !!e.k; try { if (mine && keep) await coKeep(id, e.name); await coDb('DELETE', 'songs/' + e.id + '/lock'); } catch (x) { return toast(x.net ? x.message : 'It could not be unlocked.'); } coPut(id, { k: '', lock: null, try: '', ...(mine ? { v: -1 } : {}) }); if (P && P.id === id) { unsaved = false; dropDraft(); } await coLook(id); toast(e.name + ' is unlocked.' + (mine && keep ? ' Your changes are a song of your own now.' : '')); if (atHome()) home(true, true); return true;
+}
+function coUnlock(id) {
+  const e = coOf(id), l = e.lock; if (e.k) return P.id === id && !unsaved && coBody(P) === CO.base ? coFree(id) : dialog('Unlock without saving?', 'Your friends won\u2019t get your changes. You can keep them as a song of your own.', [['Save and unlock', coSave], ['Unlock, keep my changes as a copy', () => coFree(id, true), 'q'], ['Cancel', null, 'q']]);
+  dialog(coIsMe(l) ? 'Unlock ' + e.name + '?' : 'Take the lock from ' + l.n + '?', coIsMe(l) ? 'You are editing it on another device. Changes you didn\u2019t save there stay on that device as a song of your own.' : 'Ask ' + l.n + ' first. Changes ' + l.n + ' didn\u2019t save become a song of their own on that device.', [['Unlock', () => coFree(id)], ['Cancel', null, 'q']]);
+}
+async function coLeave(id, quiet) { // the song stays here as your own; the owner takes it back from everyone
+  const e = coOf(id), own = coMe() && e.owner === coMe().uid; try { if (own) await coDb('DELETE', 'songs/' + e.id); else if (e.k) await coDb('DELETE', 'songs/' + e.id + '/lock'); await coDb('DELETE', 'mine/' + coMe().uid + '/' + e.id); } catch (x) { if (!quiet) toast(x.message); return false; }
+  if (own && e.dir && gdKey()) await gdAsk('drive/v3/files/' + e.dir + '/permissions/anyoneWithLink', { method: 'DELETE' }).catch(x => log('collab ' + x.message)); coPut(id, null); CO.base = CO.was = ''; coDraw(); if (!quiet) { if (P.id === id) await save(true); toast(own ? e.name + ' is no longer shared.' : e.name + ' is now a song of your own.'); } return true;
+}
+/* ----- sharing and joining ----- */
+async function coShare() {
+  const id = P.id; if (coOf(id) || rec || busy) return; if (blank(P)) return toast('Record or import something first, then share it.'); if (!await coSign({ act: 'share', id }) || !await coDrive({ act: 'share', id })) return; if (!await save(true)) return; busy = true; const e = { id: coKey(20), v: 0, files: [] };
+  try { const p = clone(P), f = await coSend(e, p); await coDb('PUT', 'songs/' + e.id, { owner: coMe().uid, on: coName() || 'Friend', name: p.name, head: coHead(1, f, 'new') }); await coDb('PUT', 'mine/' + coMe().uid + '/' + e.id, p.name).catch(() => {}); coPut(id, { ...e, v: 1, owner: coMe().uid, on: coName(), name: p.name, by: coName(), at: Date.now(), k: '', lock: null }); coOpened(); toast(p.name + ' is shared. Send the link to your friends.'); }
+  catch (x) { log('collab share ' + x.message); coPut(id, null); toast('It could not be shared: ' + (x.name === 'QuotaExceededError' ? 'your Google Drive is full' : x.message) + '.', null, 7000); } finally { busy = false; veil(null); coDraw(); if (sheetName === 'collab') refreshSheet(); }
+}
+async function coJoin(code, quiet) {
+  const had = Object.entries(coMap()).find(([, e]) => e.id === code); if (had) { const p = await DB.get('projects', had[0]); if (p) return quiet || guard(() => openSong(p)); coPut(had[0], null); }
+  if (!quiet && !await coSign({ act: 'join', code })) return; let r; try { r = await coDb('GET', 'songs/' + code); } catch (x) { return quiet || toast(x.message); } if (!r || !r.head) { if (quiet) coDb('DELETE', 'mine/' + coMe().uid + '/' + code).catch(() => {}); else toast('There is no shared song with this link. Maybe it isn\u2019t shared any more.', null, 6000); return; }
+  try { const [p, files] = await coFetch(r.head, r.name), q = await DB.get('projects', p.id), safe2 = q && r.owner === coMe().uid && q.used <= r.head.at && dirSync()[p.id] === q.used && !(P && P.id === p.id && (unsaved || !atHome())); if (q && !safe2) p.id = uid(); p.used = r.head.at || Date.now(); p.len = clipsEnd(p.tracks); await DB.put('projects', clone(p)); coPut(p.id, { id: code, v: r.head.v, owner: r.owner, on: r.on, name: r.name, by: r.head.n, at: r.head.at, files, k: '', lock: r.lock || null }); coDb('PUT', 'mine/' + coMe().uid + '/' + code, r.name).catch(() => {}); if (quiet) { if (P && P.id === p.id) await openProject(p); return; } await openSong(p); toast(r.name + ' is open.' + (r.lock ? '' : ' Your first change locks it for you.'), null, 6000); }
+  catch (x) { log('collab join ' + x.message); toast('That song could not be loaded: ' + x.message + '.', null, 7000); }
+}
+async function coHome(ms = 90000) { // on the dashboard, now and then: who is editing what, and songs you joined on another device
+  if (!coCan() || !coMe() || document.hidden || !navigator.onLine || rec || busy || Date.now() - CO.looked < ms) return; CO.looked = Date.now(); for (const id of Object.keys(coMap())) await coLook(id, false); try { const m = await coDb('GET', 'mine/' + coMe().uid), have = new Set(Object.values(coMap()).map(e => e.id)); for (const c of Object.keys(m || {})) if (!have.has(c) && atHome()) await coJoin(c, true); } catch (e) { log('collab ' + e.message); } if (atHome()) home(true, true);
+}
+async function coBegin() { // after start: come back from Google, or opened by a friend's link
+  if (!coCan()) return; const w = store.get('coWait', null), code = CO.hash; store.set('coWait', null);
+  if (w && GD.back === 'ok') { if (w.act === 'join') return coJoin(w.code); const p = await DB.get('projects', w.id); if (!p) return; await openSong(p); return w.act === 'share' ? (sheet('collab'), coShare()) : coSave(); } if (w && GD.back) return toast(GD.back);
+  if (code) { if (coMe()) return guard(() => coJoin(code)); return dialog('A friend shared a song with you', 'Sign in with Google to open it. Your own versions are saved in your Google Drive.' + (HAND && IOS && !navigator.standalone ? ' If you have SaiTracks on your Home Screen, open it there instead: choose Open a shared song and paste the link.' : ''), [['Continue with Google', () => coJoin(code)], HAND && IOS && !navigator.standalone ? ['Copy the link', () => copyText(coLink(code)), 'q'] : ['Not now', null, 'q']]); } coHome();
+}
+setInterval(() => { if (document.hidden || !P || !coCan()) return; if (atHome()) return coHome(); const e = coOf(P.id); if (coOther(e) && !rec && !busy && navigator.onLine) coLook(P.id); }, 60000);
+document.addEventListener('visibilitychange', () => { if (document.hidden || !P || !coCan()) return; if (atHome()) return coHome(); if (coOf(P.id) && !rec && !busy && Date.now() - CO.looked > 15000) { CO.looked = Date.now(); coLook(P.id); } });
+/* ----- on the screen ----- */
+const coTag = p => { const e = coOf(p.id), l = coOther(e); return !e ? '' : e.k ? 'You are editing' : l ? (coIsMe(l) ? 'You are editing on another device' : l.n + ' is editing') : 'Shared'; };
+function coDraw() { // the strip over the song: whose turn it is
+  if (!P) return; const e = coOf(P.id), b = $('#coBar'); saveMark(); $('#tl').classList.toggle('shared', !!e); if (sheetName === 'collab') refreshSheet(); if (!e) return b.replaceChildren(); const l = coOther(e), t = e.k ? 'You are editing. Locked for others.' : l ? (coIsMe(l) ? 'You are editing this on another device.' : l.n + ' is editing since ' + coAt(l.at) + '. You can listen.') : 'Shared song. Your first change locks it for you.';
+  b.className = e.k ? 'mine' : l ? 'other' : ''; b.replaceChildren(ico(e.k || l ? 'lock' : 'duo'), h('span', {}, t), e.k ? h('button', { onclick: saveNow }, 'Save and unlock') : h('button', { onclick: () => sheet('collab') }, 'More'));
+}
+function coSheet() {
+  const e = coOf(P.id), nm = h('input', { type: 'text', maxlength: 30, value: coName(), placeholder: 'Your name', 'aria-label': 'Your name', onchange: v => store.set('coName', v.target.value.trim()) }), me = [lab('Your name for friends'), nm]; if (!coCan()) return [title('Work together'), h('p', { class: 'note' }, 'Shared songs are almost ready. They still have to be switched on, and come in an update soon.')];
+  if (!e) return [title('Work together'), h('p', { class: 'note' }, 'Share ' + P.name + ' with friends. One person edits at a time: your first change locks the song, and Save unlocks it for the next person.'), me, h('p', { class: 'note' }, 'The song goes into your Google Drive. Anyone who has the link can listen to it and edit it, so only send it to people you trust.'), h('div', { class: 'acts' }, btn(coMe() ? 'Share this song' : 'Continue with Google', () => { store.set('coName', nm.value.trim()); coShare(); }))];
+  const l = coOther(e), own = coMe() && e.owner === coMe().uid, id = P.id;
+  return [title('Work together'), h('p', { class: 'note' }, e.k ? 'You are editing. The others can listen, and get your version when you save.' : l ? (coIsMe(l) ? 'You locked it on another device at ' + coAt(l.at) + '.' : l.n + ' is editing since ' + coAt(l.at) + '. Ask ' + l.n + ' to save, or to open the song and press Unlock.') : 'Nobody is editing. Your first change locks the song for you.'), e.at ? h('p', { class: 'note' }, 'Last saved by ' + (e.by || 'a friend') + ', ' + coAt(e.at) + '.') : null,
+    h('div', { class: 'acts' }, e.k ? btn('Save and unlock', saveNow) : null, e.k || coIsMe(l) || (l && own) ? btn('Unlock', () => coUnlock(id), 'q') : null, !e.k ? btn('Check again', async () => { if (!await coLook(id)) toast('The server can\u2019t be reached. Check your internet.'); else if (!coOther(coOf(id))) toast('Nobody is editing. It\u2019s your turn if you want.'); }, 'q') : null, btn('Make a copy', () => guard2(() => copySong(P).then(() => toast('A copy is in your songs.'))), 'q')),
+    lab('Invite friends'), h('p', { class: 'note cocode' }, coShow(e.id)), h('div', { class: 'acts' }, btn('Copy link', () => copyText(coLink(e.id))), navigator.share ? btn('Send link', () => navigator.share({ title: e.name, text: 'Work on ' + e.name + ' with me in SaiTracks', url: coLink(e.id) }).catch(() => {}), 'q') : null), h('p', { class: 'note' }, 'Anyone who has the link can listen and edit.'), me,
+    h('div', { class: 'acts' }, btn(own ? 'Stop sharing' : 'Leave this song', () => dialog(own ? 'Stop sharing ' + e.name + '?' : 'Leave ' + e.name + '?', own ? 'Your friends keep the version they have as a song of their own.' : 'You keep the version you have as a song of your own.', [[own ? 'Stop sharing' : 'Leave', () => coLeave(id), 'bad'], ['Cancel', null, 'q']]), 'q'))];
+}
+const guard2 = f => (rec || busy ? null : f());
+function coJoinSheet() { const i = h('input', { type: 'text', maxlength: 200, placeholder: 'Link or code', 'aria-label': 'Link or code', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false' }), go = () => { const c = coCode(i.value); if (!c) return toast('That isn\u2019t a complete link or code.'); sheet(null); guard(() => coJoin(c)); }; i.onkeydown = e => { if (e.key === 'Enter') go(); }; return [title('Open a shared song'), h('p', { class: 'note' }, 'Paste the link or the code your friend sent you.'), i, h('div', { class: 'acts' }, btn(coMe() ? 'Open' : 'Continue with Google', go))]; }
+const coRow = () => (coCan() ? h('button', { id: 'coRow', class: 'keep', onclick: () => sheet('cojoin') }, ico('duo'), h('span', {}, h('b', {}, 'Open a shared song'), h('small', {}, 'With a link or code from a friend')), ico('go2')) : null);
+const coOpen = async p => { if (P.id !== p.id || atHome()) await openSong(p); sheet('collab'); };
 
 /* Finishing a mix: the music makes room for the voice, volumes are evened out, and the export gets a set loudness. Settings live in P.fin.
    Making room is sidechain ducking without a live detector: how loud the voice is gets worked out beforehand from the recordings themselves,
@@ -4397,15 +4551,15 @@ const newProject = name => { const t = newTrack('Track 1', TAPES[0]); return { i
    then, so a crash or a closed tab can be picked up again; it never touches the saved song. */
 const AUTOSAVE = 15 * 60000; let unsaved = false, firstEdit = 0, savedAt = Date.now(), edits = 0;
 function save(now) {
-  bakeSoon(); if (now) return writeSong(); edits++; if (!unsaved) { unsaved = true; firstEdit = Date.now(); } saveMark();
+  bakeSoon(); if (now) return writeSong(); edits++; if (!unsaved) { unsaved = true; firstEdit = Date.now(); } saveMark(); coEdit();
 }
 async function writeSong() {
   const n = edits; P.used = Date.now(); P.len = clipsEnd(P.tracks);
   try { await DB.put('projects', clone(P)); } catch (e) { toast('Could not save the song: ' + e.message); return false; }
   savedAt = Date.now(); if (edits === n) { unsaved = false; dropDraft(); } else firstEdit = Date.now(); saveMark(); return true;
 }
-function saveMark() { const e = $('#saved'), b = $('#bSave'), t = unsaved ? 'Unsaved changes' : 'Saved'; if (e.textContent !== t) { e.textContent = t; e.className = unsaved ? 'warn' : ''; } b.disabled = !unsaved; b.classList.toggle('todo', unsaved); }
-const saveNow = async () => { if (!P || rec) return; const ask = DIR.state === 'ask' && !onDrive() ? dirAllow() : null; /* first: only straight from the press */ if (!await save(true)) return; if (ask) await ask; onDrive() && DIR.state === 'ask' ? toast('Saved on this device. Sign in to send it to Google Drive.', ['Sign in', dirAllow], 7000) : toast(dirOn() ? (onDrive() ? 'Saved. Sending it to ' : 'Saved to ') + DIR.h.name + '.' : 'Saved.'); };
+function saveMark() { const e = $('#saved'), b = $('#bSave'), t = unsaved ? 'Unsaved changes' : 'Saved'; if (e.textContent !== t) { e.textContent = t; e.className = unsaved ? 'warn' : ''; } const mine = P && coMine(coOf(P.id)); b.disabled = !unsaved && !mine; b.classList.toggle('todo', unsaved || !!mine); }
+const saveNow = async () => { if (!P || rec) return; if (coOf(P.id)) { if (CO.taking) await CO.taking; if (coMine(coOf(P.id))) return coSave(); } const ask = DIR.state === 'ask' && !onDrive() ? dirAllow() : null; /* first: only straight from the press */ if (!await save(true)) return; if (ask) await ask; onDrive() && DIR.state === 'ask' ? toast('Saved on this device. Sign in to send it to Google Drive.', ['Sign in', dirAllow], 7000) : toast(dirOn() ? (onDrive() ? 'Saved. Sending it to ' : 'Saved to ') + DIR.h.name + '.' : 'Saved.'); };
 const dropDraft = () => { try { localStorage.removeItem('st.draft'); } catch (e) {} }, readDraft = () => { try { return JSON.parse(localStorage.getItem('st.draft')); } catch (e) { return null; } };
 function keepDraft() { if (!P || !unsaved) return; for (const p of [P, { ...P, cover: undefined }]) try { localStorage.setItem('st.draft', JSON.stringify({ at: Date.now(), p })); return; } catch (e) {} }
 setInterval(() => { if (!P || !unsaved) return; if (Date.now() - firstEdit >= AUTOSAVE && !rec && !busy && !drag) save(true); else keepDraft(); }, 20000);
@@ -4423,7 +4577,7 @@ function dialog(t, note, btns) {
 async function revert() { const s = await DB.get('projects', P.id); unsaved = false; dropDraft(); undoS = []; redoS = []; if (s) { if (playing) stop(); P = ready(s); sel = { track: P.tracks[0] && P.tracks[0].id, clip: null }; syncGraphs(true); drawAll(); refreshSheet(); } saveMark(); }
 // run before anything that leaves the open song
 function guard(go) {
-  if (rec || busy) return; if (!unsaved) return go();
+  if (rec || busy) return; if (coMine(coOf(P.id))) return dialog('Save and unlock ' + P.name + '?', 'You locked this song. Your friends can edit it again when you save.', [['Save and unlock', async () => { if (await coSave()) go(); }], ['Leave it locked', async () => { if (await save(true)) go(); }, 'q'], ['Cancel', null, 'q']]); if (!unsaved) return go();
   dialog('Save changes to ' + P.name + '?', 'You last saved ' + since(savedAt) + '. Without saving, everything you did after that is lost.', [['Save', async () => { if (await save(true)) go(); }], ['Don\u2019t save', async () => { await revert(); go(); }, 'bad'], ['Cancel', null, 'q']]);
 }
 const goHome = () => guard(() => home(true));
@@ -4446,7 +4600,7 @@ async function openProject(p) {
   for (let i = 0; i < ids.length; i++) { veil('Opening ' + p.name, i / ids.length); try { if (!await loadTake(ids[i])) missing++; } catch (e) { missing++; log('take ' + e.message); } }
   syncPitch(); // in the background: until a clip is ready it plays through the live shifter
   veil(null); if (missing) toast(missing + ' recording' + (missing > 1 ? 's' : '') + ' could not be loaded.');
-  store.set('last', P.id); if (AC) syncGraphs(true); sheet(null); drawAll(); bakeSoon(); unsaved = false; savedAt = p.used || Date.now(); if (!await DB.get('projects', P.id).catch(() => 1)) await writeSong(); saveMark();
+  store.set('last', P.id); if (AC) syncGraphs(true); sheet(null); drawAll(); bakeSoon(); unsaved = false; savedAt = p.used || Date.now(); if (!await DB.get('projects', P.id).catch(() => 1)) await writeSong(); saveMark(); coOpened();
 }
 // deletes audio that no song uses any more (run at start, when no undo history can need it)
 async function sweep() {
@@ -4685,7 +4839,7 @@ async function record() {
   if (busy) return; if (rec) return stopRec();
   busy = true;
   try {
-    stop(true); await audio(); if (!await micReady()) return;
+    stop(true); await audio(); if (coOf(P.id)) { busy = false; const ok = await coMay(); if (!ok || rec || busy) return; busy = true; } if (!await micReady()) return;
     if (!track()) { snap(); addTrack(true); }
     const pref = micPref(), mic = askMic();
     const m = await Mic.open({ mic, input: pref.input, raw: pref.raw, write: true });
@@ -5502,7 +5656,7 @@ const SHEETS = {
   },
   export: () => exportSheet(),
   menu: () => menuSheet(),
-  psave: () => psaveSheet(), finish: () => finishSheet(), storage: () => storageSheet(),
+  psave: () => psaveSheet(), finish: () => finishSheet(), storage: () => storageSheet(), collab: () => coSheet(), cojoin: () => coJoinSheet(),
   keys: () => [title('Keyboard shortcuts'), h('div', { class: 'keys' }, [['Space', 'Play or stop'], ['R', 'Record'], ['I and O', 'Start and end of the loop'], ['S', 'Split the clip at the playhead'], ['Ctrl S', 'Save'], ['Drag on empty space', 'Select several clips'], ['Ctrl click, Ctrl A', 'Add a clip, or select all'], ['Drag the ruler', 'Move along the song'], ['Click the ruler', 'Put the playhead there'], ['Ctrl D', 'Copy the clip after itself'], ['Ctrl C, Ctrl V', 'Copy, then paste at the playhead'], ['Ctrl X', 'Cut the clip'], ['Delete', 'Delete the clip'], ['Ctrl Z, Ctrl Y', 'Undo and redo'], ['Shift while dragging', 'Skip the magnet, or turn a dial finely'], ['Ctrl and wheel', 'Zoom'], ['Shift and wheel', 'Scroll sideways'], ['Double-click', 'Clip settings, or reset a dial']].map(([k, t]) => h('div', {}, h('span', {}, t), h('kbd', {}, k))))],
   ask() { const a = SHEETS.q, inp = a.v === null ? null : h('input', { type: 'text', value: a.v, maxlength: 40, 'aria-label': a.t }); const go = () => { const v = inp ? inp.value.trim() : true; if (!v) return inp.focus(); a.f(v); }; if (inp) { inp.onkeydown = e => { if (e.key === 'Enter') go(); }; setTimeout(() => inp.focus(), 50); } return [title(a.t), a.note ? h('p', { class: 'note' }, a.note) : null, inp, h('div', { class: 'acts' }, btn(a.ok, go), btn('Cancel', leave, 'q'))]; },
   o: { tab: 'audio', what: 'tracks', range: 'all', sound: 'fx', bits: 24, skip: new Set(), bus: new Set(), done: null }, all: [],
@@ -5659,7 +5813,7 @@ let asked = 0; async function newVersion() {
 }
 document.addEventListener('visibilitychange', newVersion); setTimeout(newVersion, 2500);
 (async () => {
-  if (gdLanding()) return; layout(); { const h0 = store.get('dockH'); if (h0) document.body.style.setProperty('--dock', h0 + 'px'); }
+  if (gdLanding()) return; { const c = /^#song=/.test(location.hash) && coCode(location.hash); if (c) { CO.hash = c; history.replaceState(history.state, '', location.pathname); } } layout(); { const h0 = store.get('dockH'); if (h0) document.body.style.setProperty('--dock', h0 + 'px'); }
   try {
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     const last = store.get('last'), p = (last && await DB.get('projects', last)) || (await DB.all('projects')).sort((a, b) => b.used - a.used)[0];
@@ -5669,7 +5823,7 @@ document.addEventListener('visibilitychange', newVersion); setTimeout(newVersion
   if (isDesk) { const d = store.get('dock', innerHeight >= 760 ? 'fx' : 'none'); if (d === 'fx' || d === 'mix' || d === 'tune') setDock(d, true); } // a computer has room to show the effects from the start
   drawTransport(); drawTabs(); requestAnimationFrame(frame);
   if (location.hash === '#studio') { built = true; home(false); } else home(true);
-  await continueSession().catch(e => log('session ' + e.message)); dirBegin();
+  await continueSession().catch(e => log('session ' + e.message)); dirBegin(); coBegin();
   if (location.hash === '#move') takeSongs();
 })();
 
