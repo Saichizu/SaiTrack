@@ -1385,7 +1385,7 @@ onmessage = e => {
   const p = m.flush(); if (p.length) out.push(new Uint8Array(p)); postMessage({ out }, out.map(x => x.buffer));
 };
 </script>
-<script>const VERSION = '0.39.0';
+<script>const VERSION = '0.39.1';
 /* Themes. A theme is a set of colours, given to the styles as --names and to the drawings as TH.
    g0..g5 = surfaces from the timeline up; accent = what is selected or being set; teal = sound (playing, meters);
    on... = text on that colour; cap1, cap2, rim, mark = the knobs and faders; tapes = the first row of track colours.
@@ -3888,7 +3888,7 @@ setInterval(() => tipTick(), 2500);
    methods), so one set of rules covers both. The permission is drive.file: the app only ever sees files it made itself. A page without a server
    gets a key for one hour and can't renew it alone, so now and then a press is needed to go on; what was not sent yet waits in dirTodo.
    Signing in: a window on computers; on phones the app itself goes to Google and comes back, because a Home Screen app never hears from a window. */
-const GD_ID = '', GD = { key: null, nodes: new Map(), root: null, at: 0, said: 0, wait: null }; // GD_ID: the OAuth client ID of SaiTracks (public, not a secret)
+const GD_ID = '688381060236-m0buqntn0r2skr42kngudlkpc07o2jrq.apps.googleusercontent.com', GD = { key: null, nodes: new Map(), root: null, at: 0, said: 0, wait: null }; // GD_ID: the OAuth client ID of SaiTracks (public, not a secret)
 const gdId = () => GD_ID || store.get('gdId', ''), driveCan = () => !N && !!gdId() && /^http/.test(location.protocol), onDrive = () => !!(DIR.h && DIR.h.drive), GD_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const gdKey = () => { const k = GD.key || (GD.key = store.get('gdKey', null)); return k && k.exp > Date.now() + 60000 ? k.t : null; }, gdHome = () => location.origin + location.pathname.replace(/index\.html$/, ''), gdErr = (name, text) => Object.assign(new Error(text), { name });
 /* ----- signing in ----- */
