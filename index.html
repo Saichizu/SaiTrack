@@ -1439,7 +1439,7 @@ onmessage = e => {
   const d = out.slice(0, pos); postMessage({ data: d, g }, [d.buffer]);
 };
 </script>
-<script>const VERSION = '0.47.0';
+<script>const VERSION = '0.47.1';
 /* Themes. A theme is a set of colours, given to the styles as --names and to the drawings as TH.
    g0..g5 = surfaces from the timeline up; accent = what is selected or being set; teal = sound (playing, meters);
    on... = text on that colour; cap1, cap2, rim, mark = the knobs and faders; tapes = the first row of track colours.
@@ -3949,7 +3949,7 @@ setInterval(() => tipTick(), 2500);
    one sign-in lasts. Without that server a press is needed now and then; what was not sent yet waits in dirTodo.
    Signing in: a window on computers; on phones the app itself goes to Google and comes back, because a Home Screen app never hears from a window. */
 const GD_ID = '688381060236-m0buqntn0r2skr42kngudlkpc07o2jrq.apps.googleusercontent.com', GD = { key: null, nodes: new Map(), root: null, at: 0, said: 0, wait: null }; // GD_ID: the OAuth client ID of SaiTracks (public, not a secret)
-const GD_SRV = '', gdSrv = () => store.get('gdSrv', '') || GD_SRV, gdPass = () => (gdSrv() ? store.get('gdPass', '') : ''), gdIn = () => !!(gdKey() || gdPass()); // gdSrv: tests put theirs there
+const GD_SRV = 'https://login.saichizu.cloud', gdSrv = () => store.get('gdSrv', GD_SRV), gdPass = () => (gdSrv() ? store.get('gdPass', '') : ''), gdIn = () => !!(gdKey() || gdPass()); // gdSrv: tests put theirs there
 const gdId = () => GD_ID || store.get('gdId', ''), driveCan = () => !N && !!gdId() && /^http/.test(location.protocol), onDrive = () => !!(DIR.h && DIR.h.drive), GD_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const gdKey = () => { const k = GD.key || (GD.key = store.get('gdKey', null)); return k && k.exp > Date.now() + 60000 ? k.t : null; }, gdHome = () => location.origin + location.pathname.replace(/index\.html$/, ''), gdErr = (name, text) => Object.assign(new Error(text), { name });
 /* ----- signing in ----- */
