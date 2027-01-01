@@ -1427,7 +1427,7 @@ onmessage = e => {
   const d = out.slice(0, pos); postMessage({ data: d, g }, [d.buffer]);
 };
 </script>
-<script>const VERSION = '0.45.0';
+<script>const VERSION = '0.45.1';
 /* Themes. A theme is a set of colours, given to the styles as --names and to the drawings as TH.
    g0..g5 = surfaces from the timeline up; accent = what is selected or being set; teal = sound (playing, meters);
    on... = text on that colour; cap1, cap2, rim, mark = the knobs and faders; tapes = the first row of track colours.
@@ -4226,7 +4226,7 @@ async function coMay() { // before recording, which can't be taken back afterwar
 /* ----- saving, unlocking, leaving ----- */
 async function coSave(done) { // straight from a press. true when it is out and unlocked
   const id = P.id, e = coOf(id); if (!e || rec || busy) return false; await icePack(); if (!await save(true)) return false; if (!navigator.onLine) { toast('You are offline. Saved on this device. The song stays locked until you save again with internet.', null, 7000); return false; } if (!coMe() && !await coSign({ act: 'save', id })) return false; if (!await coDrive({ act: 'save', id })) return false; busy = true;
-  try { const f = await coSend(e, clone(P), e.v + 1, false, done === true); veil('Unlocking ' + P.name); await coDb('PATCH', 'songs/' + e.id, { name: P.name, head: coHead(e.v + 1, f, e.k), lock: null }); coPut(id, { v: e.v + 1, cv: e.v + 1, f, past: e.past, fin: 0, k: '', lock: null, dir: e.dir, files: e.files, by: coName(), at: Date.now(), name: P.name }); coOpened(); HI.list = null; coDrop(e); if (done === true) await coClean(id, f); else toast('Saved. ' + P.name + ' is unlocked for everyone.'); return true; }
+  try { const f = await coSend(e, clone(P), e.v + 1, false, done === true); veil('Unlocking ' + P.name); await coDb('PATCH', 'songs/' + e.id, { name: P.name, head: coHead(e.v + 1, f, e.k), lock: null }); coPut(id, { v: e.v + 1, cv: e.v + 1, f, past: e.past, fin: 0, k: '', lock: null, dir: e.dir, files: e.files, by: coName(), at: Date.now(), name: P.name }); iceSaved(); coOpened(); HI.list = null; coDrop(e); if (done === true) await coClean(id, f); else toast('Saved. ' + P.name + ' is unlocked for everyone.'); return true; }
   catch (x) { log('collab save ' + x.message); veil(null); busy = false; if (x.no || x.net) await coLook(id); const q = coOf(id); if (q && !q.k && q.v === e.v + 1) { coOpened(); toast('Saved. ' + q.name + ' is unlocked for everyone.'); return true; } if (q && q.k) toast((x.name === 'QuotaExceededError' ? 'Your Google Drive is full' : 'It could not be sent: ' + x.message) + '. The song is saved on this device and stays locked. Try Save again.', null, 8000); return false; }
   finally { busy = false; veil(null); coDraw(); if (atHome()) home(true, true); }
 }
@@ -4251,7 +4251,7 @@ async function coKick(id, k) { const e = coOf(id); try { await coDb('DELETE', 'i
 /* ----- sharing and joining ----- */
 async function coShare() {
   const q = coP(), id = q.id, todo = { act: 'share', id, home: atHome() }; if (coOf(id) || rec || busy) return; if (blank(q)) return toast('Record or import something first, then share it.'); if (!await coSign(todo) || !await coDrive(todo)) return; if (P.id === id) await icePack(); if (P.id === id && !await save(true)) return; busy = true; const e = { id: coKey(20), v: 0, files: [] };
-  try { const p = clone(P.id === id ? P : q), f = await coSend(e, p, 1); await coDb('PUT', 'songs/' + e.id, { owner: coMe().uid, on: coName() || 'Friend', name: p.name, head: coHead(1, f, 'new'), who: { host: coName() || 'Friend' } }); await coDb('PUT', 'invites/' + coUid() + '/' + e.id, { n: p.name, by: coName() || 'You', ok: true }).catch(() => {}); coPut(id, { ...e, v: 1, cv: 1, f, past: [], owner: coMe().uid, on: coName(), who: { host: coName() || 'Friend' }, name: p.name, by: coName(), at: Date.now(), k: '', lock: null }); coOpened(); toast(p.name + ' is ready. Now invite your friends.'); }
+  try { const p = clone(P.id === id ? P : q), f = await coSend(e, p, 1); await coDb('PUT', 'songs/' + e.id, { owner: coMe().uid, on: coName() || 'Friend', name: p.name, head: coHead(1, f, 'new'), who: { host: coName() || 'Friend' } }); await coDb('PUT', 'invites/' + coUid() + '/' + e.id, { n: p.name, by: coName() || 'You', ok: true }).catch(() => {}); coPut(id, { ...e, v: 1, cv: 1, f, past: [], owner: coMe().uid, on: coName(), who: { host: coName() || 'Friend' }, name: p.name, by: coName(), at: Date.now(), k: '', lock: null }); if (P.id === id) iceSaved(); coOpened(); toast(p.name + ' is ready. Now invite your friends.'); }
   catch (x) { log('collab share ' + x.message); coPut(id, null); toast('It could not be shared: ' + (x.name === 'QuotaExceededError' ? 'your Google Drive is full' : x.message) + '.', null, 7000); } finally { busy = false; veil(null); coDraw(); if (sheetName === 'collab') refreshSheet(); if (atHome()) home(true, true); }
 }
 async function coJoin(code, quiet) { // quiet: accepted on another device, comes by itself
@@ -4284,8 +4284,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden || !P 
 /* ----- on the screen ----- */
 const coTag = p => { const e = coOf(p.id), l = coOther(e); return !e ? '' : e.k ? 'You are editing' : l ? (coIsMe(l) ? 'You are editing on another device' : l.n + ' is editing') : 'Shared'; };
 function coDraw() { // the strip over the song: whose turn it is
-  if (!P) return; const e = coOf(P.id), b = $('#coBar'), L = HI.look; saveMark(); $('#tl').classList.toggle('shared', !!(e || L)); if (L) { b.className = 'old'; b.replaceChildren(ico('reset'), h('span', {}, 'Version of ' + coAt(L.at) + (L.who ? ', ' + L.who : '')), h('button', { onclick: () => hiBack() }, 'Back'), h('button', { class: 'use', onclick: hiUse }, 'Use this one')); return; } if (sheetName === 'collab') refreshSheet(); if (!e) return b.replaceChildren(); const l = coOther(e), t = e.k ? 'You are editing. Locked for others.' : l ? (coIsMe(l) ? 'You are editing this on another device.' : l.n + ' is editing since ' + coAt(l.at) + '. You can listen.') : 'Shared song. Your first change locks it for you.';
-  b.className = e.k ? 'mine' : l ? 'other' : ''; b.replaceChildren(l && !coIsMe(l) ? mePic(l.u, l.n) : ico(e.k || l ? 'lock' : 'duo'), h('span', {}, t), e.k ? h('button', { onclick: saveNow }, 'Save and unlock') : h('button', { onclick: () => sheet('collab') }, 'More'));
+  if (!P) return; const e = coOf(P.id), b = $('#coBar'), L = HI.look; saveMark(); $('#tl').classList.toggle('shared', !!(e || L)); if (L) { b.className = 'old'; b.replaceChildren(ico('reset'), h('span', {}, 'Version of ' + coAt(L.at) + (L.who ? ', ' + L.who : '')), h('button', { onclick: () => hiBack() }, 'Back'), h('button', { class: 'use', onclick: hiUse }, 'Use this one')); return; } if (sheetName === 'collab') refreshSheet(); if (!e) return b.replaceChildren(); const l = coOther(e), t = e.k ? 'You are editing. Locked for others.' : l ? (coIsMe(l) ? 'You are editing this on another device.' : l.n + ' is editing since ' + coAt(l.at) + '. You can listen.') : iceDirty() ? 'Frozen tracks changed. Save them for everyone.' : 'Shared song. Your first change locks it for you.';
+  b.className = e.k ? 'mine' : l ? 'other' : ''; b.replaceChildren(l && !coIsMe(l) ? mePic(l.u, l.n) : ico(e.k || l ? 'lock' : 'duo'), h('span', {}, t), e.k ? h('button', { onclick: saveNow }, 'Save and unlock') : !l && iceDirty() ? h('button', { class: 'use', onclick: saveNow }, 'Save') : h('button', { onclick: () => sheet('collab') }, 'More'));
 }
 function coSheet() {
   const p = coP(), e = coOf(p.id), me = coMe() ? meRow() : null; if (!coCan()) return [title('Work together'), h('p', { class: 'note' }, 'Shared songs are almost ready. They still have to be switched on, and come in an update soon.')];
@@ -4407,6 +4407,8 @@ const meBtn = () => (coCan() && coMe() ? h('button', { class: 'ic mehd', title: 
    track has which. On opening they go straight into `baked`. When anything that makes the sound differs, the name differs too and the track plays live.
    P.ice is no change to the song: it never takes the lock and isn't a version. Exports always work from the recordings and the real effects. */
 const iceId = s => { let a = 0xdeadbeef, b = 0x41c6ce57, c = 0x9e3779b9; for (let i = 0; i < s.length; i++) { const k = s.charCodeAt(i); a = Math.imul(a ^ k, 2654435761); b = Math.imul(b ^ k, 1597334677); c = Math.imul(c ^ k, 2246822519); a ^= b >>> 15; b ^= c >>> 13; c ^= a >>> 16; } return 'ice-1' + [a, b, c].map(x => (x >>> 0).toString(36)).join('-') + '-' + s.length.toString(36); };
+let iceBase = '', iceKept = new Set(); // what is frozen in the saved song; and what is frozen there but had no room on this device (it stays in the song)
+const iceNow = () => P.tracks.filter(t => ice.has(t.id) && iceable(t)).map(t => t.id).join(), iceDirty = () => !!P && !HI.look && !!coOf(P.id) && iceNow() !== iceBase;
 const iceFiles = p => (p.ice ? [...new Set(Object.values(p.ice).flat().map(x => x.id))] : []), songFiles = p => [...songTakes(p), ...iceFiles(p)], isIce = id => String(id).startsWith('ice-');
 function flacOf(ch) { return new Promise((ok, no) => { const u = URL.createObjectURL(new Blob([$('#flacwork').textContent], { type: 'text/javascript' })), w = new Worker(u), end = () => { w.terminate(); URL.revokeObjectURL(u); }, l = ch.map(c => c.slice()); w.onmessage = e => { end(); ok(e.data); }; w.onerror = e => { end(); no(new Error(e.message || 'flac')); }; w.postMessage({ ch: l, sr: SR }, l.map(c => c.buffer)); }); }
 async function icePack() { // right before a shared song is saved
@@ -4415,15 +4417,21 @@ async function icePack() { // right before a shared song is saved
     const till = Date.now() + 90000; while (P === song && list.some(t => ice.has(t.id) && !isBaked(t)) && Date.now() < till) { veil('Freezing the last changes'); if (!baking) bakeSoon(0); await wait(200); } // without this the others would have to do it
     for (const t of list) { if (!ice.has(t.id) || !isBaked(t)) continue; const l = []; for (const p of baked.get(t.id).parts) { const id = iceId(p.sig), have = await DB.get('takes', id); let g = have ? old.get(id) || have.g || 1 : 1; if (!have) { veil('Packing ' + t.name); const r = await flacOf(Array.from({ length: p.buf.numberOfChannels }, (_, i) => p.buf.getChannelData(i))); g = r.g; await DB.put('takes', { id, kind: 'file', name: dirName(t.name) + ' frozen.flac', g, blob: new Blob([r.data], { type: 'audio/flac' }), made: Date.now() }); } l.push({ id, g }); } out[t.id] = l; }
   } catch (e) { log('ice ' + e.message); } finally { veil(null); }
+  for (const id of iceKept) { const t = P.tracks.find(t => t.id === id), l = P.ice && P.ice[id]; if (t && l && !out[id] && iceable(t) && groupsOf(t).every(g => l.some(x => x.id === iceId(g.sig)))) out[id] = l; }
   if (Object.keys(out).length) P.ice = out; else delete P.ice;
 }
 async function iceLoad() { // while opening, before anything starts to render
-  if (!P.ice || !coOf(P.id)) return; const song = P, ctx = new OfflineAudioContext(1, 1, SR); let room = ICE_MAX;
+  iceBase = ''; iceKept = new Set(); if (!P.ice || !coOf(P.id)) return; const song = P, ctx = new OfflineAudioContext(1, 1, SR); let room = ICE_MAX;
   for (const t of P.tracks) {
     const l = P.ice[t.id]; if (!l || !iceable(t)) continue; try { const by = new Map(l.map(x => [x.id, x.g])), got = new Map(), parts = []; for (const gr of groupsOf(t)) { const id = iceId(gr.sig); if (!by.has(id)) { parts.length = 0; break; } let buf = got.get(id); if (!buf) { const r = await DB.get('takes', id); if (!r || !r.blob) { parts.length = 0; break; } buf = await ctx.decodeAudioData(await r.blob.arrayBuffer()); if (P !== song) return; const g = by.get(id); if (g > 1) for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] *= g; } got.set(id, buf); } parts.push({ start: gr.start, buf, sig: gr.sig }); }
       const n = sizeOf(parts); if (!parts.length || n > room) continue; room -= n; baked.set(t.id, { key: bakeKey(t), parts, bytes: n }); ice.add(t.id);
     } catch (e) { log('ice ' + e.message); }
   }
+  iceBase = iceNow(); iceKept = new Set(Object.keys(P.ice).filter(id => !ice.has(id)));
+}
+const iceSaved = () => { iceBase = iceNow(); saveMark(); };
+async function iceSave() { // only the freezing changed: take the song for a moment, save, give it back
+  const id = P.id; if (await coTake(id)) return coSave(); await coLook(id); const l = coOther(coOf(id)); toast(l ? (coIsMe(l) ? 'You are editing this song on another device. Save it there first.' : l.n + ' is editing this song. Save the frozen tracks when it\u2019s free again.') : navigator.onLine ? 'That did not work. Please try again.' : 'You are offline. Saving a shared song needs the internet.', null, 6000); return false;
 }
 
 /* Finishing a mix: the music makes room for the voice, volumes are evened out, and the export gets a set loudness. Settings live in P.fin.
@@ -4778,8 +4786,8 @@ async function writeSong() {
   await hiKeep(P); HI.list = null;
   savedAt = Date.now(); if (edits === n) { unsaved = false; dropDraft(); } else firstEdit = Date.now(); saveMark(); return true;
 }
-function saveMark() { const e = $('#saved'), b = $('#bSave'), t = unsaved ? 'Unsaved changes' : 'Saved'; if (e.textContent !== t) { e.textContent = t; e.className = unsaved ? 'warn' : ''; } const mine = P && coMine(coOf(P.id)); b.disabled = !unsaved && !mine; b.classList.toggle('todo', unsaved || !!mine); }
-const saveNow = async () => { if (!P || rec) return; if (coOf(P.id)) { if (CO.taking) await CO.taking; if (coMine(coOf(P.id))) return coSave(); } const ask = DIR.state === 'ask' && !onDrive() ? dirAllow() : null; /* first: only straight from the press */ if (!await save(true)) return; if (ask) await ask; onDrive() && DIR.state === 'ask' ? toast('Saved on this device. Sign in to send it to Google Drive.', ['Sign in', dirAllow], 7000) : toast(dirOn() ? (onDrive() ? 'Saved. Sending it to ' : 'Saved to ') + DIR.h.name + '.' : 'Saved.'); };
+function saveMark() { const e = $('#saved'), b = $('#bSave'), t = unsaved ? 'Unsaved changes' : 'Saved'; if (e.textContent !== t) { e.textContent = t; e.className = unsaved ? 'warn' : ''; } const mine = P && coMine(coOf(P.id)); const cold = iceDirty(); b.disabled = !unsaved && !mine && !cold; b.classList.toggle('todo', unsaved || !!mine || cold); }
+const saveNow = async () => { if (!P || rec) return; if (coOf(P.id)) { if (CO.taking) await CO.taking; if (coMine(coOf(P.id))) return coSave(); if (iceDirty()) return iceSave(); } const ask = DIR.state === 'ask' && !onDrive() ? dirAllow() : null; /* first: only straight from the press */ if (!await save(true)) return; if (ask) await ask; onDrive() && DIR.state === 'ask' ? toast('Saved on this device. Sign in to send it to Google Drive.', ['Sign in', dirAllow], 7000) : toast(dirOn() ? (onDrive() ? 'Saved. Sending it to ' : 'Saved to ') + DIR.h.name + '.' : 'Saved.'); };
 const dropDraft = () => { try { localStorage.removeItem('st.draft'); } catch (e) {} }, readDraft = () => { try { return JSON.parse(localStorage.getItem('st.draft')); } catch (e) { return null; } };
 function keepDraft() { if (!P || !unsaved) return; for (const p of [P, { ...P, cover: undefined }]) try { localStorage.setItem('st.draft', JSON.stringify({ at: Date.now(), p })); return; } catch (e) {} }
 setInterval(() => { if (!P || !unsaved) return; if (Date.now() - firstEdit >= AUTOSAVE && !rec && !busy && !drag) save(true); else keepDraft(); }, 20000);
@@ -4880,8 +4888,8 @@ const iceable = t => !!t && !isBus(t) && t.clips.length > 0 && activeFx(t).lengt
 const iceState = t => !ice.has(t.id) ? '' : isBaked(t) || !iceable(t) ? 'frozen' : 'busy';
 function freeze(list, on) {
   if (rec) return; list = list.filter(t => on ? iceable(t) && !ice.has(t.id) : ice.has(t.id)); if (!list.length) return;
-  for (const t of list) { if (on) { ice.add(t.id); const b = baked.get(t.id); if (b && !b.parts.length) baked.delete(t.id); } else ice.delete(t.id); }
-  drawAll(); refreshSheet(); if (on && list.every(isBaked)) { if (playing) play(songPos()); } else bakeSoon(on ? 0 : 700);
+  for (const t of list) { if (on) { ice.add(t.id); const b = baked.get(t.id); if (b && !b.parts.length) baked.delete(t.id); } else { ice.delete(t.id); iceKept.delete(t.id); } }
+  drawAll(); refreshSheet(); if (coOf(P.id)) coDraw(); if (on && list.every(isBaked)) { if (playing) play(songPos()); } else bakeSoon(on ? 0 : 700);
 }
 function meltAll() { if (!ice.size) return; for (const id of ice) baked.delete(id); ice.clear(); }
 const iced = t => h('div', { class: 'iced' }, ico('freeze'), h('b', {}, t.name + ' is frozen'), h('p', {}, 'Its effects are already mixed into the sound, so your device has less to do. Unfreeze it to change them.'), btn('Unfreeze', () => freeze([t], false)));
