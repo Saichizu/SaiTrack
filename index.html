@@ -1439,7 +1439,7 @@ onmessage = e => {
   const d = out.slice(0, pos); postMessage({ data: d, g }, [d.buffer]);
 };
 </script>
-<script>const VERSION = '0.47.1';
+<script>const VERSION = '0.47.2';
 /* Themes. A theme is a set of colours, given to the styles as --names and to the drawings as TH.
    g0..g5 = surfaces from the timeline up; accent = what is selected or being set; teal = sound (playing, meters);
    on... = text on that colour; cap1, cap2, rim, mark = the knobs and faders; tapes = the first row of track colours.
@@ -3367,7 +3367,8 @@ async function removeSong(p) {
   await DB.del('projects', p.id); await hiDrop(p.id); dirRemoved(p); library = library.filter(x => x.id !== p.id); if (p.id === P.id) await openProject(library[0] || newProject('My first song')); home(true, true);
 }
 async function copySong(p) { if (p.id === P.id) await save(true); const c = clone(p.id === P.id ? P : p); c.id = uid(); c.name = p.name.slice(0, 34) + ' copy'; c.made = c.used = Date.now(); await DB.put('projects', c); home(true, true); }
-const renameSong = p => ask('Rename song', p.name, async n => { sheet(null); await edit(p, x => { x.name = n; }); });
+const renameSong = p => ask('Rename song', p.name, async n => { sheet(null); const e = coOf(p.id), open = P && P.id === p.id, raw = open && unsaved; await edit(p, x => { x.name = n; }); if (!e) return; if (raw) return; /* goes along with Save */ if (open && unsaved) await save(true);
+  coPut(p.id, { dirty: e.dirty || 0 }); const ok = await coRetitle(p.id); toast(ok ? 'Renamed for everyone.' : n === e.name ? 'Renamed.' : 'Renamed here. Your friends get the new name when you are online.'); coDraw(); if (atHome()) home(true, true); });
 function songMenu(at, p) {
   pop(at, [['edit', 'Rename', () => renameSong(p)], ['image', p.cover ? 'Change picture' : 'Add a picture', () => pickCover(p)], p.cover ? ['reset', 'Use the drawn picture', () => edit(p, x => { delete x.cover; })] : null, ['cCopy', 'Duplicate', () => copySong(p)], ['reset', 'History', async () => { if (P.id !== p.id || atHome()) await openSong(p); sheet('history'); }], coCan() ? ['duo', 'Work together', () => coOpen(p)] : null, N ? null : ['plane', 'Send to a friend', () => sendSong(p)], N ? null : ['file', 'Save as a file', () => saveSongFile(p)],
     ['cDelete', 'Delete', () => ask('Delete ' + p.name + '?', null, () => { sheet(null); removeSong(p); }, 'Delete song', (coOf(p.id) ? (coOf(p.id).owner === (coMe() || {}).uid ? 'This also stops sharing it. Your friends keep the version they have. ' : 'You leave the shared song. Your friends keep it. ') : '') + 'This removes the song and its recordings from this device' + (DIR.h && !onDrive() ? ' and from your project folder' : '') + '. It can\u2019t be undone.' + (onDrive() ? ' In Google Drive it goes to the bin, where it stays for 30 days.' : '')), 'bad']]);
@@ -4146,7 +4147,7 @@ const CO_DB = 'https://operating-pixel-441305-v1-default-rtdb.asia-southeast1.fi
 const CO = { tok: '', exp: 0, p: null, base: '', looked: 0, inv: [], sync: null, q: Promise.resolve() };
 const coCfg = () => store.get('coCfg', null) || (CO_DB ? { db: CO_DB, key: CO_KEY } : null), coCan = () => !N && driveCan() && !!coCfg(), coMap = () => store.get('co', {}), coOf = id => (coCan() ? coMap()[id] : null), coMe = () => store.get('coMe', null);
 const coPut = (id, v) => { const m = coMap(); if (v) m[id] = { ...m[id], ...v }; else delete m[id]; store.set('co', m); return m[id]; }, coHas = id => !!coMap()[id];
-const coBody = p => { const { used, len, made, bars, snap, grid, loop, metro, lines, pal, ice: frozen, ...x } = p; return JSON.stringify(x); }; // the song without what is only how you look at it
+const coBody = p => { const { name, used, len, made, bars, snap, grid, loop, metro, lines, pal, ice: frozen, ...x } = p; return JSON.stringify(x); }; // the song without what is only how you look at it, and without its name, which travels by itself (coRetitle)
 const coKey = n => { const A = '23456789abcdefghjkmnpqrstuvwxyz'; let s = ''; while (s.length < n) for (const b of crypto.getRandomValues(new Uint8Array(n))) if (b < 248 && s.length < n) s += A[b % 31]; return s; };
 const coLink = id => gdHome() + '#song=' + id, coUser = () => store.get('coUser', ''), coName = () => (coUser() || store.get('coName', '')).slice(0, 30), coUid = () => (coMe() || {}).uid || '-', coKeys = () => [coUid(), coMy()].filter(Boolean), coMyKey = who => coKeys().find(k => (who || {})[k] !== undefined) || coUid(), coTidy = n => String(n || '').trim().toLowerCase().replace(/^@/, ''), coNameOk = n => /^[a-z0-9_]{3,20}$/.test(n), coEk = m => m.toLowerCase().replace(/\./g, ','), coKe = k => k.replace(/,/g, '.'), coMy = () => coEk((coMe() || {}).mail || ''), coHost = e => !!(e && coMe() && e.owner === coMe().uid);
 const coAt = t => { const d = new Date(t), hm = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); return d.toDateString() === new Date().toDateString() ? hm : d.toLocaleDateString([], { day: 'numeric', month: 'short' }) + ', ' + hm; };
@@ -4211,7 +4212,7 @@ async function coFetch(head, name, id, old) { // -> the newest version, its reco
   } finally { veil(null); coSay(); }
 }
 async function coLoad(id, e, head, name) { // puts the newest version in the place of the song here
-  const p = await coFetch(head, name, id), old = P && P.id === id ? P : await DB.get('projects', id); p.id = id; if (old) for (const k of ['bars', 'snap', 'grid', 'loop', 'metro', 'lines', 'pal']) if (old[k] !== undefined) p[k] = old[k]; p.used = Math.max(head.at || 0, (old && old.used) || 0) || Date.now(); p.len = clipsEnd(p.tracks);
+  const p = await coFetch(head, name, id), old = P && P.id === id ? P : await DB.get('projects', id); p.id = id; if (name) p.name = name; if (old) for (const k of ['bars', 'snap', 'grid', 'loop', 'metro', 'lines', 'pal']) if (old[k] !== undefined) p[k] = old[k]; p.used = Math.max(head.at || 0, (old && old.used) || 0) || Date.now(); p.len = clipsEnd(p.tracks);
   await DB.put('projects', clone(p)); coPut(id, { v: head.v, healed: head.v === (coOf(id) || {}).v ? head.v : 0, f: head.f, past: CO.past, fin: CO.fin ? head.v : 0, name: p.name, dirty: 0, newer: null }); if (P && P.id === id) { unsaved = false; dropDraft(); const x = view.x, s = sheetName; await openProject(p); view.x = x; if (s === 'collab') sheet(s); drawAll(); } if (atHome()) home(true, true);
 }
 function coSay(name, v, what) { const t = Date.now(); if (name && CO.sync && CO.sync.name === name && CO.sync.what === what && t - CO.sync.t < 150) return; CO.sync = name ? { name, v, what, t } : null; coStrip(); }
@@ -4229,8 +4230,15 @@ async function coLook(id, load = true) { // true when it could be asked
   const e = coOf(id); if (!e || !coMe()) return false; let r; try { r = await coDb('GET', 'songs/' + e.id); } catch (x) { log('collab ' + x.message); if (!x.no) return false; r = null; } const now = coOf(id); if (!now) return true;
   if (!r || !r.head) { coPut(id, null); coDraw(); toast(e.name + ' is no longer shared with you. It is now a song of your own.'); if (atHome()) home(true, true); return true; }
   const h2 = r.head, v = now.v, open = P && P.id === id, due = coDue(id), next = h2.v > v; if (!next && !now.f) coPut(id, { f: h2.f });
-  coPut(id, { owner: r.owner, on: r.on, who: r.who || {}, by: h2.n, at: h2.at, ...(due ? {} : { name: r.name }), newer: next ? { v: h2.v, n: h2.by === coUid() ? '' : h2.n } : null }); const hole = load && !due && !next && !now.healed && await coHole(id); if (hole) coPut(id, { healed: v });
-  if (load && !due && (next || hole) && !rec && !busy && !(open && !atHome() && playing)) try { await coLoad(id, e, h2, r.name); if (open && !atHome() && next && v > 0) toast(h2.by === coUid() ? 'The version you saved on another device is loaded.' : h2.n + ' saved a new version. It is loaded now.'); } catch (x) { toast('The newest version could not be loaded: ' + x.message + '.'); } coDraw(); return true;
+  coPut(id, { owner: r.owner, on: r.on, who: r.who || {}, by: h2.n, at: h2.at, newer: next ? { v: h2.v, n: h2.by === coUid() ? '' : h2.n } : null }); await coRetitle(id, r); const hole = load && !due && !next && !now.healed && await coHole(id); if (hole) coPut(id, { healed: v });
+  if (load && !due && (next || hole) && !rec && !busy && !(open && !atHome() && playing)) try { await coLoad(id, e, h2, coOf(id).name); if (open && !atHome() && next && v > 0) toast(h2.by === coUid() ? 'The version you saved on another device is loaded.' : h2.n + ' saved a new version. It is loaded now.'); } catch (x) { toast('The newest version could not be loaded: ' + x.message + '.'); } coDraw(); return true;
+}
+async function coRetitle(id, r) { // a new name goes to everyone at once, without a new version. Renamed here: out it goes. Renamed by a friend (r, the song online): in it comes. True when something happened
+  const e = coOf(id), open = P && P.id === id; if (!e || !coMe() || (open && HI.look)) return false; const q = await DB.get('projects', id), p = open ? P : q; if (!p) return false; let n = p.name;
+  if (e.name && n !== e.name) { // not while it is unsaved: that name may still be thrown away
+    if (open && unsaved) return false; try { await coDb('PATCH', 'songs/' + e.id, { name: n }); } catch (x) { log('collab name ' + x.message); return false; } coPut(id, { name: n }); if (coHost(e)) for (const [k, w] of Object.entries(e.who || {})) if (k !== 'host' && String(w)[0] === '?') coDb('PATCH', 'invites/' + k + '/' + e.id, { n }).catch(() => {});
+  } else if (r && r.name && r.name !== n) { n = r.name; if (open) { P.name = n; drawTop(); } if (q) { q.name = n; await DB.put('projects', q); } coPut(id, { name: n }); if (atHome()) home(true, true); } else return false;
+  if (e.dir && gdIn()) gdJson('PATCH', 'drive/v3/files/' + e.dir, { name: dirName(n) }).catch(x => log('collab folder ' + x.message)); coDraw(); return true;
 }
 async function coKeep(id, name) { if (HI.look) hiBack(); const p = clone(P && P.id === id ? P : await DB.get('projects', id)); p.id = uid(); p.name = name.slice(0, 26) + ' (my changes)'; p.made = p.used = Date.now(); await DB.put('projects', p); dirMark(p.id); if (P && P.id === id) { unsaved = false; dropDraft(); } return p; }
 /* ----- what is only here ----- */
@@ -4246,7 +4254,7 @@ async function coSave(done) { // straight from a press. true when everybody has 
   busy = true; const k = coKey(16), from = e.v, left = []; let other = null, ok = false;
   try {
     for (let n = 0; !ok; n++) { // again when somebody else was a moment quicker
-      const r = await coDb('GET', 'songs/' + e.id); if (!r || !r.head) throw Object.assign(new Error('The song is no longer shared'), { no: true }); const hd = r.head, v = hd.v + 1; if (hd.v > from) other = hd.by === coUid() ? 'You' : hd.n; const f = await coSend(e, clone(P), v, false, done === true, done === true ? [] : await coPast(id, hd)); veil('Saving ' + P.name);
+      const r = await coDb('GET', 'songs/' + e.id); if (!r || !r.head) throw Object.assign(new Error('The song is no longer shared'), { no: true }); await coRetitle(id, r); const hd = r.head, v = hd.v + 1; if (hd.v > from) other = hd.by === coUid() ? 'You' : hd.n; const f = await coSend(e, clone(P), v, false, done === true, done === true ? [] : await coPast(id, hd)); veil('Saving ' + P.name);
       try { await coDb('PATCH', 'songs/' + e.id, { name: P.name, head: coHead(v, f, k) }); ok = true; }
       catch (x) { if (!x.no && !x.net) throw x; const q = await coDb('GET', 'songs/' + e.id); ok = !!(q && q.head && q.head.k === k); if (!ok) { if (n > 3) throw x; left.push(f); continue; } } // the answer got lost, or a newer one is there
       coPut(id, { v, cv: v, f, past: e.past, fin: 0, k: '', lock: null, dirty: 0, newer: null, dir: e.dir, files: e.files, by: coName(), at: Date.now(), name: P.name }); iceSaved(); coOpened(); HI.list = null; e.drop = [...(e.drop || []), ...left]; coDrop(e); if (done === true) await coClean(id, f);
@@ -4382,7 +4390,7 @@ function hiHold() { // a change while looking goes back
 }
 const hiSay = () => toast('This is an earlier version. Choose Use this one before you change it.', null, 5000);
 async function hiUse() {
-  const l = HI.look; if (!l || rec || busy) return; const e = coOf(P.id); if (playing) stop(); HI.look = null; undoS = [...l.undo, l.cur]; redoS = []; HI.list = null; if (e) { changed(); coDraw(); return toast('Press Save to make this the main version for everyone.', null, 7000); } if (!await save(true)) return; hiDraw(); toast('This is the main version now. The one before is still in the history.');
+  const l = HI.look; if (!l || rec || busy) return; const e = coOf(P.id); if (playing) stop(); HI.look = null; undoS = [...l.undo, l.cur]; redoS = []; HI.list = null; if (e) { P.name = e.name || P.name; changed(); coDraw(); return toast('Press Save to make this the main version for everyone.', null, 7000); } if (!await save(true)) return; hiDraw(); toast('This is the main version now. The one before is still in the history.');
 }
 /* ----- finished ----- */
 function hiAsk() {
