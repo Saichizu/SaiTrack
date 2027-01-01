@@ -1395,7 +1395,39 @@ onmessage = e => {
   const p = m.flush(); if (p.length) out.push(new Uint8Array(p)); postMessage({ out }, out.map(x => x.buffer));
 };
 </script>
-<script>const VERSION = '0.44.1';
+<script type="text/plain" id="flacwork">/* Lossless 16 bit FLAC, for frozen tracks that travel with a shared song. In: {ch:[Float32Array], sr}. Out: {data, g}: the peak is taken out (g) when the sound
+   is louder than full scale, and put back while loading. Fixed predictors and Rice codes: simple and quick, and silence costs nothing. */
+const B = 4096, c8 = new Uint8Array(256), c16 = new Uint16Array(256);
+for (let i = 0; i < 256; i++) { let a = i, b = i << 8; for (let k = 0; k < 8; k++) { a = a & 128 ? (a << 1) ^ 7 : a << 1; b = b & 32768 ? (b << 1) ^ 0x8005 : b << 1; } c8[i] = a; c16[i] = b; }
+let out, pos, acc, bits; // a growing byte buffer written bit by bit
+const put = (v, n) => { while (n > 0) { const k = Math.min(n, 8 - bits), p = Math.floor(v / 2 ** (n - k)) % (1 << k); acc = (acc << k) | p; bits += k; n -= k; if (bits === 8) { if (pos === out.length) { const o = new Uint8Array(out.length * 2); o.set(out); out = o; } out[pos++] = acc; acc = 0; bits = 0; } } };
+const sgn = (v, n) => put(v < 0 ? v + 2 ** n : v, n), flush = () => { if (bits) put(0, 8 - bits); };
+const num = n => { if (n < 128) return put(n, 8); if (n < 2048) { put(192 | n >> 6, 8); return put(128 | n & 63, 8); } if (n < 65536) { put(224 | n >> 12, 8); put(128 | n >> 6 & 63, 8); return put(128 | n & 63, 8); } put(240 | n >> 18, 8); put(128 | n >> 12 & 63, 8); put(128 | n >> 6 & 63, 8); put(128 | n & 63, 8); };
+const res = new Int32Array(B), best = new Int32Array(B);
+function diff(x, n, o, r) { for (let i = o; i < n; i++) r[i] = o === 0 ? x[i] : o === 1 ? x[i] - x[i - 1] : o === 2 ? x[i] - 2 * x[i - 1] + x[i - 2] : o === 3 ? x[i] - 3 * x[i - 1] + 3 * x[i - 2] - x[i - 3] : x[i] - 4 * x[i - 1] + 6 * x[i - 2] - 4 * x[i - 3] + x[i - 4]; let s = 0; for (let i = o; i < n; i++) s += Math.abs(r[i]); return s; }
+const riceOf = (r, a, b) => { let s = 0; for (let i = a; i < b; i++) s += r[i] >= 0 ? 2 * r[i] : -2 * r[i] - 1; const n = b - a; let k = 0; while (k < 14 && n * 2 ** (k + 1) < s + n / 2) k++; let w = 0; for (let i = a; i < b; i++) w += (r[i] >= 0 ? 2 * r[i] : -2 * r[i] - 1) >>> k; return [k, w + n * (k + 1)]; };
+function sub(x, n, w) { // one channel of one frame
+  let same = true; for (let i = 1; i < n; i++) if (x[i] !== x[0]) { same = false; break; } if (same) { put(0, 8); return sgn(x[0], w); }
+  let o = 0, m = Infinity; for (let k = 0; k <= Math.min(4, n - 1); k++) { const s = diff(x, n, k, res); if (s < m) { m = s; o = k; best.set(res.subarray(0, n)); } }
+  let po = 0, ps = null, cost = Infinity; for (let q = 0; q <= 5; q++) { if (n % (1 << q) || n >> q <= 4) break; const len = n >> q, l = []; let c = 0; for (let i = 0; i < 1 << q; i++) { const r = riceOf(best, i ? i * len : o, (i + 1) * len); l.push(r[0]); c += 4 + r[1]; } if (c < cost) { cost = c; po = q; ps = l; } }
+  if (cost + 6 + o * w >= n * w) { put(2, 8); for (let i = 0; i < n; i++) sgn(x[i], w); return; }
+  put((8 | o) << 1, 8); for (let i = 0; i < o; i++) sgn(x[i], w); put(0, 2); put(po, 4); const len = n >> po;
+  ps.forEach((k, i) => { put(k, 4); for (let j = i ? i * len : o; j < (i + 1) * len; j++) { const u = best[j] >= 0 ? 2 * best[j] : -2 * best[j] - 1; let q = u >>> k; while (q >= 24) { put(0, 24); q -= 24; } put(1, q + 1); if (k) put(u & ((1 << k) - 1), k); } });
+}
+onmessage = e => {
+  const { ch, sr } = e.data, C = ch.length, N = ch[0].length; let pk = 0; for (const c of ch) for (let i = 0; i < N; i++) { const a = Math.abs(c[i]); if (a > pk) pk = a; } const g = pk > 1 ? pk : 1, k = 32767 / g;
+  out = new Uint8Array(Math.max(4096, N * C)); pos = acc = bits = 0; for (const b of [102, 76, 97, 67, 128, 0, 0, 34]) put(b, 8); put(B, 16); put(B, 16); put(0, 24); put(0, 24); put(sr, 20); put(C - 1, 3); put(15, 5); put(N, 36); for (let i = 0; i < 16; i++) put(0, 8);
+  const x = ch.map(() => new Int32Array(B)), M = new Int32Array(B), S = new Int32Array(B), t = new Int32Array(B), sum = (v, n) => Math.min(...[1, 2].map(o => diff(v, n, o, t)));
+  for (let f = 0, at = 0; at < N; f++, at += B) {
+    const n = Math.min(B, N - at); for (let c = 0; c < C; c++) for (let i = 0; i < n; i++) x[c][i] = Math.round(ch[c][at + i] * k); let mode = C - 1;
+    if (C === 2) { for (let i = 0; i < n; i++) { S[i] = x[0][i] - x[1][i]; M[i] = (x[0][i] + x[1][i]) >> 1; } if (n > 4 && sum(M, n) + sum(S, n) < sum(x[0], n) + sum(x[1], n)) mode = 10; }
+    const s = pos; put(0xfff8, 16); put(7, 4); put(0, 4); put(mode, 4); put(4, 3); put(0, 1); num(f); put(n - 1, 16); let a = 0; for (let i = s; i < pos; i++) a = c8[a ^ out[i]]; put(a, 8);
+    if (mode === 10) { sub(M, n, 16); sub(S, n, 17); } else for (let c = 0; c < C; c++) sub(x[c], n, 16); flush(); let b = 0; for (let i = s; i < pos; i++) b = ((b << 8) & 65535) ^ c16[(b >> 8) ^ out[i]]; put(b, 16);
+  }
+  const d = out.slice(0, pos); postMessage({ data: d, g }, [d.buffer]);
+};
+</script>
+<script>const VERSION = '0.45.0';
 /* Themes. A theme is a set of colours, given to the styles as --names and to the drawings as TH.
    g0..g5 = surfaces from the timeline up; accent = what is selected or being set; teal = sound (playing, meters);
    on... = text on that colour; cap1, cap2, rim, mark = the knobs and faders; tapes = the first row of track colours.
@@ -2282,7 +2314,7 @@ const pitchReady = tracks => Promise.all(tracks.flatMap(t => (t.clips || []).fil
 const previewing = (ctx, c, t) => ctx === AC && pitchBusy(c, t), quickBuf = (c, take) => { const f = c.tn && fixed.get(tnKey({ ...c, semi: 0 }, null)); return f && f.buf || take.buf; };
 const pitchBusy = (c, t) => { const k = tnKey(c, t); return !!k && !(fixed.get(k) || {}).buf; }, swapIn = t => { if (playing && !rec && P.tracks.includes(t)) { const g = graphs.get(t.id); g && g.frozen ? thaw(t) : switchTrack(t); } };
 // after an edit: make the new sound, then swap it in while the song keeps playing
-function syncPitch() { dropOld(); const l = P.tracks.filter(t => t.clips.some(c => pitchBusy(c, t))); for (const t of l) pitchReady([t]).then(() => { bakeSoon(); swapIn(t); drawLanes(); }); }
+function syncPitch() { dropOld(); const l = P.tracks.filter(t => t.clips.some(c => pitchBusy(c, t)) && !(ice.has(t.id) && isBaked(t))); for (const t of l) pitchReady([t]).then(() => { bakeSoon(); swapIn(t); drawLanes(); }); }
 let semiT; function setSemi(t, clips, v, nat) { // waits for the hand to rest, then works in the background
   for (const c of clips) { if (nat !== undefined) c.nat = nat; if (v) c.semi = v; else delete c.semi; } save(); drawLanes(); peDirty = true; clearTimeout(semiT);
   if (playing && !rec) { const ids = new Set(clips.map(c => c.id)), l = [...previews].filter(n => [...n.ids].some(id => ids.has(id))); if (l.length && l.every(n => [...n.ids].every(id => ids.has(id)))) l.forEach(n => n.set({ a: v })); else if (clips.some(c => pitchBusy(c, t))) swapIn(t); }
@@ -4089,7 +4121,7 @@ const CO_DB = 'https://operating-pixel-441305-v1-default-rtdb.asia-southeast1.fi
 const CO = { tok: '', exp: 0, p: null, base: '', was: '', taking: null, no: 0, looked: 0, inv: [], sync: null, q: Promise.resolve() };
 const coCfg = () => store.get('coCfg', null) || (CO_DB ? { db: CO_DB, key: CO_KEY } : null), coCan = () => !N && driveCan() && !!coCfg(), coMap = () => store.get('co', {}), coOf = id => (coCan() ? coMap()[id] : null), coMe = () => store.get('coMe', null);
 const coPut = (id, v) => { const m = coMap(); if (v) m[id] = { ...m[id], ...v }; else delete m[id]; store.set('co', m); return m[id]; }, coHas = id => !!coMap()[id];
-const coBody = p => { const { used, len, made, bars, snap, grid, loop, metro, lines, pal, ...x } = p; return JSON.stringify(x); }; // the song without what is only how you look at it
+const coBody = p => { const { used, len, made, bars, snap, grid, loop, metro, lines, pal, ice: frozen, ...x } = p; return JSON.stringify(x); }; // the song without what is only how you look at it
 const coKey = n => { const A = '23456789abcdefghjkmnpqrstuvwxyz'; let s = ''; while (s.length < n) for (const b of crypto.getRandomValues(new Uint8Array(n))) if (b < 248 && s.length < n) s += A[b % 31]; return s; };
 const coLink = id => gdHome() + '#song=' + id, coUser = () => store.get('coUser', ''), coName = () => (coUser() || store.get('coName', '')).slice(0, 30), coUid = () => (coMe() || {}).uid || '-', coKeys = () => [coUid(), coMy()].filter(Boolean), coMyKey = who => coKeys().find(k => (who || {})[k] !== undefined) || coUid(), coTidy = n => String(n || '').trim().toLowerCase().replace(/^@/, ''), coNameOk = n => /^[a-z0-9_]{3,20}$/.test(n), coEk = m => m.toLowerCase().replace(/\./g, ','), coKe = k => k.replace(/,/g, '.'), coMy = () => coEk((coMe() || {}).mail || ''), coHost = e => !!(e && coMe() && e.owner === coMe().uid);
 const coMine = e => !!(e && e.k), coOther = e => (e && !e.k && e.lock ? e.lock : null), coIsMe = l => !!(l && coMe() && l.u === coMe().uid), coAt = t => { const d = new Date(t), hm = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); return d.toDateString() === new Date().toDateString() ? hm : d.toLocaleDateString([], { day: 'numeric', month: 'short' }) + ', ' + hm; };
@@ -4140,16 +4172,16 @@ async function coDir(e, name) { // a folder for this song, open to whoever has t
 }
 const coSend = (...a) => (CO.q = CO.q.catch(() => {}).then(() => coSend1(...a))); // one at a time
 async function coSend1(e, p, v, quiet, done) { // what isn't online yet, then the song. -> the file of the new version
-  const c0 = coMap()[p.id]; if (c0) { e.files = c0.files || e.files; e.dir = c0.dir || e.dir; } const d = e.dir = await coDir(e, p.name), have = new Map((e.files || []).map(t => [t.id, t])), need = songTakes(p), send = need.filter(id => !have.has(id)); let i = 0; const say = v => quiet ? coSay(p.name, (i + v) / (send.length + 1), 'Copying to your Google Drive') : veil('Sending ' + p.name, (i + v) / (send.length + 1)); GD.tell = say;
+  const c0 = coMap()[p.id]; if (c0) { e.files = c0.files || e.files; e.dir = c0.dir || e.dir; } const d = e.dir = await coDir(e, p.name), have = new Map((e.files || []).map(t => [t.id, t])), need = songFiles(p), send = need.filter(id => !have.has(id)); let i = 0; const say = v => quiet ? coSay(p.name, (i + v) / (send.length + 1), 'Copying to your Google Drive') : veil('Sending ' + p.name, (i + v) / (send.length + 1)); GD.tell = say;
   try {
     for (const id of send) { say(0); const t = await DB.get('takes', id); if (!t || !(t.blob || t.ch)) throw new Error('A recording of this song is missing on this device'); const file = t.kind === 'file', tr = p.tracks.find(t => t.clips.some(c => takeIds(c).includes(id))), blob = file ? t.blob : new Blob([wavBytes(t.ch.map(b => new Float32Array(b)), 32)], { type: 'audio/wav' }), name = file ? t.name || 'Audio' : dirName(tr.name) + ' take.wav'; have.set(id, { id, kind: t.kind, name: t.name, type: file ? t.blob.type : '', file: name, f: (await gdPut(null, name, d, blob)).id }); e.files = [...have.values()]; coPut(p.id, { dir: d, files: e.files }); i++; }
-    say(0); const c1 = coMap()[p.id] || {}, list = need.map(id => have.get(id)); e.files = done || (quiet && c1.fin === v) ? list : [...have.values()]; /* what earlier versions use stays known */ e.past = quiet ? c1.past || [] : done ? [] : c1.f ? [...(c1.past || []), { v: c1.v, f: c1.f, n: c1.by, at: c1.at }].slice(-60) : []; return (await gdPut(null, 'Version ' + v + '.json', d, new Blob([JSON.stringify({ app: 'SaiTracks', v: 1, project: p, takes: list, past: e.past, done: !!done })], { type: 'application/json' }))).id;
+    say(0); const c1 = coMap()[p.id] || {}, list = need.map(id => have.get(id)); e.files = done || (quiet && c1.fin === v) ? list : [...have.values()].filter(t => !isIce(t.id) || need.includes(t.id)); e.drop = [...have.values()].filter(t => isIce(t.id) && !need.includes(t.id)).map(t => t.f); /* what earlier versions use stays known */ e.past = quiet ? c1.past || [] : done ? [] : c1.f ? [...(c1.past || []), { v: c1.v, f: c1.f, n: c1.by, at: c1.at }].slice(-60) : []; return (await gdPut(null, 'Version ' + v + '.json', d, new Blob([JSON.stringify({ app: 'SaiTracks', v: 1, project: p, takes: list, past: e.past, done: !!done })], { type: 'application/json' }))).id;
   } finally { GD.tell = null; quiet ? coSay() : veil(null); }
 }
 async function coFetch(head, name, id, old) { // -> the newest version, its recordings already stored here
   const say = v => (atHome() || !P || P.id !== id ? coSay(name, v, 'Syncing') : veil('Syncing ' + name, v)); say(0); try {
     let j; try { j = JSON.parse(await (await coRead(head.f)).text()); } catch (e) { if (e instanceof SyntaxError) throw new Error('This song is damaged'); throw e; } const p = j.project; if (j.app !== 'SaiTracks' || !p || !Array.isArray(p.tracks) || !Array.isArray(j.takes)) throw new Error('This isn\u2019t a SaiTracks song'); if (p.cover && !/^data:image\//.test(p.cover)) delete p.cover;
-    const need = new Set(songTakes(p)); let lost = 0, i = 0; for (const t of j.takes) { say(i++ / j.takes.length); if (!need.has(t.id) || await DB.run('takes', 'readonly', o => o.getKey(t.id))) continue; try { const b = await coRead(t.f); await DB.put('takes', t.kind === 'file' ? { id: t.id, kind: 'file', name: t.name, blob: new Blob([await b.arrayBuffer()], { type: t.type }), made: Date.now() } : { id: t.id, kind: 'f32', ch: await wavFloats(b), made: Date.now() }); } catch (e) { if (!e.gone) throw e; lost++; } }
+    if (old) delete p.ice; const need = new Set(songFiles(p)); let lost = 0, i = 0; for (const t of j.takes) { say(i++ / j.takes.length); if (!need.has(t.id) || await DB.run('takes', 'readonly', o => o.getKey(t.id))) continue; try { const b = await coRead(t.f); await DB.put('takes', t.kind === 'file' ? { id: t.id, kind: 'file', name: t.name, blob: new Blob([await b.arrayBuffer()], { type: t.type }), made: Date.now() } : { id: t.id, kind: 'f32', ch: await wavFloats(b), made: Date.now() }); } catch (e) { if (!e.gone) throw e; if (!isIce(t.id)) lost++; } }
     if (lost) toast(lost + (lost === 1 ? ' recording of ' : ' recordings of ') + name + ' could not be found in the Drive it was saved to.'); if (!old) { CO.past = Array.isArray(j.past) ? j.past.slice(-60) : []; CO.fin = !!j.done; } return p;
   } finally { veil(null); coSay(); }
 }
@@ -4160,8 +4192,9 @@ async function coLoad(id, e, head, name) { // puts the newest version in the pla
 function coSay(name, v, what) { const t = Date.now(); if (name && CO.sync && CO.sync.name === name && CO.sync.what === what && t - CO.sync.t < 150) return; CO.sync = name ? { name, v, what, t } : null; coStrip(); }
 async function coCopy(press) { // what was saved by others, into the own Drive. Google's key lasts an hour; on phones only a press can renew it
   const l = Object.entries(coMap()).filter(([, e]) => e.id && !e.k && e.v > 0 && e.v !== e.cv); if (!l.length || CO.copying || !navigator.onLine) return; if (!gdKey() && !(press ? await coDrive({ act: 'copy' }) : await gdQuiet())) return coStrip(); CO.copying = true;
-  try { for (const [id, e] of l) { const p = await DB.get('projects', id); if (!p || !coOf(id) || coOf(id).v !== e.v || coOf(id).k) continue; const f = await coSend(e, p, e.v, true); coPut(id, { cv: e.v, files: e.files, dir: e.dir }); if (e.fin === e.v) await coClean(id, f); } } catch (x) { log('collab copy ' + x.message); if (press || x.name === 'QuotaExceededError') toast(x.name === 'QuotaExceededError' ? 'Your Google Drive is full, so shared songs can\u2019t be copied there.' : 'The copy to your Drive stopped. It goes on by itself later.'); } finally { CO.copying = false; coStrip(); }
+  try { for (const [id, e] of l) { const p = await DB.get('projects', id); if (!p || !coOf(id) || coOf(id).v !== e.v || coOf(id).k) continue; const f = await coSend(e, p, e.v, true); coPut(id, { cv: e.v, files: e.files, dir: e.dir }); await coDrop(e); if (e.fin === e.v) await coClean(id, f); } } catch (x) { log('collab copy ' + x.message); if (press || x.name === 'QuotaExceededError') toast(x.name === 'QuotaExceededError' ? 'Your Google Drive is full, so shared songs can\u2019t be copied there.' : 'The copy to your Drive stopped. It goes on by itself later.'); } finally { CO.copying = false; coStrip(); }
 }
+const coDrop = async e => { for (const f of e.drop || []) await gdJson('PATCH', 'drive/v3/files/' + f, { trashed: true }).catch(x => log('collab drop ' + x.message)); e.drop = []; }; // renders that are no longer used
 async function coClean(id, f) { // the song is finished: in the own folder only the newest version and its recordings stay
   const e = coOf(id); if (!e || !e.dir) return; const keep = new Set([f, ...(e.files || []).map(t => t.f)]); try { let p = ''; const l = []; do { const r = await (await gdAsk('drive/v3/files?' + new URLSearchParams({ q: `'${e.dir}' in parents and trashed=false`, fields: 'nextPageToken,files(id)', pageSize: '1000', ...(p ? { pageToken: p } : {}) }))).json(); l.push(...r.files); p = r.nextPageToken; } while (p); for (const x of l) if (!keep.has(x.id)) await gdJson('PATCH', 'drive/v3/files/' + x.id, { trashed: true }); } catch (x) { log('collab clean ' + x.message); }
 }
@@ -4192,8 +4225,8 @@ async function coMay() { // before recording, which can't be taken back afterwar
 }
 /* ----- saving, unlocking, leaving ----- */
 async function coSave(done) { // straight from a press. true when it is out and unlocked
-  const id = P.id, e = coOf(id); if (!e || rec || busy) return false; if (!await save(true)) return false; if (!navigator.onLine) { toast('You are offline. Saved on this device. The song stays locked until you save again with internet.', null, 7000); return false; } if (!coMe() && !await coSign({ act: 'save', id })) return false; if (!await coDrive({ act: 'save', id })) return false; busy = true;
-  try { const f = await coSend(e, clone(P), e.v + 1, false, done === true); veil('Unlocking ' + P.name); await coDb('PATCH', 'songs/' + e.id, { name: P.name, head: coHead(e.v + 1, f, e.k), lock: null }); coPut(id, { v: e.v + 1, cv: e.v + 1, f, past: e.past, fin: 0, k: '', lock: null, dir: e.dir, files: e.files, by: coName(), at: Date.now(), name: P.name }); coOpened(); HI.list = null; if (done === true) await coClean(id, f); else toast('Saved. ' + P.name + ' is unlocked for everyone.'); return true; }
+  const id = P.id, e = coOf(id); if (!e || rec || busy) return false; await icePack(); if (!await save(true)) return false; if (!navigator.onLine) { toast('You are offline. Saved on this device. The song stays locked until you save again with internet.', null, 7000); return false; } if (!coMe() && !await coSign({ act: 'save', id })) return false; if (!await coDrive({ act: 'save', id })) return false; busy = true;
+  try { const f = await coSend(e, clone(P), e.v + 1, false, done === true); veil('Unlocking ' + P.name); await coDb('PATCH', 'songs/' + e.id, { name: P.name, head: coHead(e.v + 1, f, e.k), lock: null }); coPut(id, { v: e.v + 1, cv: e.v + 1, f, past: e.past, fin: 0, k: '', lock: null, dir: e.dir, files: e.files, by: coName(), at: Date.now(), name: P.name }); coOpened(); HI.list = null; coDrop(e); if (done === true) await coClean(id, f); else toast('Saved. ' + P.name + ' is unlocked for everyone.'); return true; }
   catch (x) { log('collab save ' + x.message); veil(null); busy = false; if (x.no || x.net) await coLook(id); const q = coOf(id); if (q && !q.k && q.v === e.v + 1) { coOpened(); toast('Saved. ' + q.name + ' is unlocked for everyone.'); return true; } if (q && q.k) toast((x.name === 'QuotaExceededError' ? 'Your Google Drive is full' : 'It could not be sent: ' + x.message) + '. The song is saved on this device and stays locked. Try Save again.', null, 8000); return false; }
   finally { busy = false; veil(null); coDraw(); if (atHome()) home(true, true); }
 }
@@ -4217,7 +4250,7 @@ async function coInvite(id, name) {
 async function coKick(id, k) { const e = coOf(id); try { await coDb('DELETE', 'invites/' + k + '/' + e.id); await coDb('DELETE', 'songs/' + e.id + '/who/' + k); } catch (x) { return toast(x.message); } const who = { ...e.who }; delete who[k]; coPut(id, { who }); coDraw(); }
 /* ----- sharing and joining ----- */
 async function coShare() {
-  const q = coP(), id = q.id, todo = { act: 'share', id, home: atHome() }; if (coOf(id) || rec || busy) return; if (blank(q)) return toast('Record or import something first, then share it.'); if (!await coSign(todo) || !await coDrive(todo)) return; if (P.id === id && !await save(true)) return; busy = true; const e = { id: coKey(20), v: 0, files: [] };
+  const q = coP(), id = q.id, todo = { act: 'share', id, home: atHome() }; if (coOf(id) || rec || busy) return; if (blank(q)) return toast('Record or import something first, then share it.'); if (!await coSign(todo) || !await coDrive(todo)) return; if (P.id === id) await icePack(); if (P.id === id && !await save(true)) return; busy = true; const e = { id: coKey(20), v: 0, files: [] };
   try { const p = clone(P.id === id ? P : q), f = await coSend(e, p, 1); await coDb('PUT', 'songs/' + e.id, { owner: coMe().uid, on: coName() || 'Friend', name: p.name, head: coHead(1, f, 'new'), who: { host: coName() || 'Friend' } }); await coDb('PUT', 'invites/' + coUid() + '/' + e.id, { n: p.name, by: coName() || 'You', ok: true }).catch(() => {}); coPut(id, { ...e, v: 1, cv: 1, f, past: [], owner: coMe().uid, on: coName(), who: { host: coName() || 'Friend' }, name: p.name, by: coName(), at: Date.now(), k: '', lock: null }); coOpened(); toast(p.name + ' is ready. Now invite your friends.'); }
   catch (x) { log('collab share ' + x.message); coPut(id, null); toast('It could not be shared: ' + (x.name === 'QuotaExceededError' ? 'your Google Drive is full' : x.message) + '.', null, 7000); } finally { busy = false; veil(null); coDraw(); if (sheetName === 'collab') refreshSheet(); if (atHome()) home(true, true); }
 }
@@ -4368,6 +4401,30 @@ function meMenu(at) { pop(at, [['image', 'Choose a picture', () => { imgFor = 'm
 function meRow() { return h('div', { class: 'coman merow' }, h('button', { class: 'mebtn', 'aria-label': 'Change your picture', onclick: e => meMenu(e.currentTarget) }, mePic(coUid(), coName(), 'big'), h('i', {}, ico('image'))), h('span', {}, h('small', {}, 'You'), h('b', {}, coUser() || 'No username yet')), btn(coUser() ? 'Change name' : 'Choose name', () => coAskName(!!coUser(), coUser()), 'q')); }
 function meSheet() { return [title('Your profile'), meRow(), h('p', { class: 'note' }, 'Friends see this picture and name when you work on songs together. They type the name to invite you.'), h('p', { class: 'note' }, 'Signed in with Google as ' + (coMe().mail || 'your account') + '. Friends don\u2019t see that.')]; }
 const meBtn = () => (coCan() && coMe() ? h('button', { class: 'ic mehd', title: 'Your profile', 'aria-label': 'Your profile', onclick: () => sheet('me') }, mePic(coUid(), coName())) : null);
+
+/* Frozen tracks of a shared song travel with it: the strong device did the work, the others only load the result. On saving, the renders of frozen
+   tracks (baked parts, see app.js) become files next to the recordings, named by what is in them (`iceId` of the part's `sig`), and P.ice says which
+   track has which. On opening they go straight into `baked`. When anything that makes the sound differs, the name differs too and the track plays live.
+   P.ice is no change to the song: it never takes the lock and isn't a version. Exports always work from the recordings and the real effects. */
+const iceId = s => { let a = 0xdeadbeef, b = 0x41c6ce57, c = 0x9e3779b9; for (let i = 0; i < s.length; i++) { const k = s.charCodeAt(i); a = Math.imul(a ^ k, 2654435761); b = Math.imul(b ^ k, 1597334677); c = Math.imul(c ^ k, 2246822519); a ^= b >>> 15; b ^= c >>> 13; c ^= a >>> 16; } return 'ice-1' + [a, b, c].map(x => (x >>> 0).toString(36)).join('-') + '-' + s.length.toString(36); };
+const iceFiles = p => (p.ice ? [...new Set(Object.values(p.ice).flat().map(x => x.id))] : []), songFiles = p => [...songTakes(p), ...iceFiles(p)], isIce = id => String(id).startsWith('ice-');
+function flacOf(ch) { return new Promise((ok, no) => { const u = URL.createObjectURL(new Blob([$('#flacwork').textContent], { type: 'text/javascript' })), w = new Worker(u), end = () => { w.terminate(); URL.revokeObjectURL(u); }, l = ch.map(c => c.slice()); w.onmessage = e => { end(); ok(e.data); }; w.onerror = e => { end(); no(new Error(e.message || 'flac')); }; w.postMessage({ ch: l, sr: SR }, l.map(c => c.buffer)); }); }
+async function icePack() { // right before a shared song is saved
+  const song = P, old = new Map(Object.values(P.ice || {}).flat().map(x => [x.id, x.g])), list = P.tracks.filter(t => ice.has(t.id) && iceable(t)), out = {};
+  try {
+    const till = Date.now() + 90000; while (P === song && list.some(t => ice.has(t.id) && !isBaked(t)) && Date.now() < till) { veil('Freezing the last changes'); if (!baking) bakeSoon(0); await wait(200); } // without this the others would have to do it
+    for (const t of list) { if (!ice.has(t.id) || !isBaked(t)) continue; const l = []; for (const p of baked.get(t.id).parts) { const id = iceId(p.sig), have = await DB.get('takes', id); let g = have ? old.get(id) || have.g || 1 : 1; if (!have) { veil('Packing ' + t.name); const r = await flacOf(Array.from({ length: p.buf.numberOfChannels }, (_, i) => p.buf.getChannelData(i))); g = r.g; await DB.put('takes', { id, kind: 'file', name: dirName(t.name) + ' frozen.flac', g, blob: new Blob([r.data], { type: 'audio/flac' }), made: Date.now() }); } l.push({ id, g }); } out[t.id] = l; }
+  } catch (e) { log('ice ' + e.message); } finally { veil(null); }
+  if (Object.keys(out).length) P.ice = out; else delete P.ice;
+}
+async function iceLoad() { // while opening, before anything starts to render
+  if (!P.ice || !coOf(P.id)) return; const song = P, ctx = new OfflineAudioContext(1, 1, SR); let room = ICE_MAX;
+  for (const t of P.tracks) {
+    const l = P.ice[t.id]; if (!l || !iceable(t)) continue; try { const by = new Map(l.map(x => [x.id, x.g])), got = new Map(), parts = []; for (const gr of groupsOf(t)) { const id = iceId(gr.sig); if (!by.has(id)) { parts.length = 0; break; } let buf = got.get(id); if (!buf) { const r = await DB.get('takes', id); if (!r || !r.blob) { parts.length = 0; break; } buf = await ctx.decodeAudioData(await r.blob.arrayBuffer()); if (P !== song) return; const g = by.get(id); if (g > 1) for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] *= g; } got.set(id, buf); } parts.push({ start: gr.start, buf, sig: gr.sig }); }
+      const n = sizeOf(parts); if (!parts.length || n > room) continue; room -= n; baked.set(t.id, { key: bakeKey(t), parts, bytes: n }); ice.add(t.id);
+    } catch (e) { log('ice ' + e.message); }
+  }
+}
 
 /* Finishing a mix: the music makes room for the voice, volumes are evened out, and the export gets a set loudness. Settings live in P.fin.
    Making room is sidechain ducking without a live detector: how loud the voice is gets worked out beforehand from the recordings themselves,
@@ -4761,13 +4818,13 @@ async function openProject(p) {
   P = ready(p); undoS = []; redoS = []; head = 0; view.x = 0; zoom = null; glides.clear(); sel = { track: P.tracks[0] && P.tracks[0].id, clip: null };
   const ids = [...new Set(P.tracks.flatMap(t => t.clips.flatMap(takeIds)))]; let missing = 0;
   for (let i = 0; i < ids.length; i++) { veil('Opening ' + p.name, i / ids.length); try { if (!await loadTake(ids[i])) missing++; } catch (e) { missing++; log('take ' + e.message); } }
-  syncPitch(); // in the background: until a clip is ready it plays through the live shifter
+  await iceLoad(); syncPitch(); // in the background: until a clip is ready it plays through the live shifter
   veil(null); if (missing) toast(missing + ' recording' + (missing > 1 ? 's' : '') + ' could not be loaded.');
   store.set('last', P.id); if (AC) syncGraphs(true); sheet(null); drawAll(); bakeSoon(); unsaved = false; savedAt = p.used || Date.now(); if (!await DB.get('projects', P.id).catch(() => 1)) await writeSong(); saveMark(); coOpened(); if (!unsaved) hiKeep(P);
 }
 // deletes audio that no song uses any more (run at start, when no undo history can need it)
 async function sweep() {
-  const d = readDraft(), used = new Set([...await DB.all('projects'), ...(await HDB.all()).map(v => v.p), ...(d && d.p ? [d.p] : [])].flatMap(p => p.tracks.flatMap(t => t.clips.flatMap(takeIds))));
+  const d = readDraft(), pj = await DB.all('projects'), used = new Set([...pj, ...(await HDB.all()).map(v => v.p), ...(d && d.p ? [d.p] : [])].flatMap(p => p.tracks.flatMap(t => t.clips.flatMap(takeIds)))); pj.forEach(p => iceFiles(p).forEach(id => used.add(id))); if (P) iceFiles(P).forEach(id => used.add(id));
   for (const id of await DB.run('takes', 'readonly', o => o.getAllKeys())) if (!used.has(id) && !String(id).startsWith('part:')) await DB.del('takes', id);
 }
 
@@ -5785,7 +5842,7 @@ const SHEETS = {
   },
   freeze() {
     const can = P.tracks.filter(iceable), all = can.length > 0 && can.every(t => ice.has(t.id)), say = t => ({ frozen: 'Frozen', busy: icing && icing !== t.id ? 'Waiting' : 'Freezing\u2026' })[iceState(t)] || (!t.clips.length ? 'Empty' : iceable(t) ? activeFx(t).length + (activeFx(t).length === 1 ? ' effect' : ' effects') : 'No effects');
-    return [title('Freeze tracks'), h('p', { class: 'note' }, 'Frozen tracks play with their effects already mixed in, so your device works less. You can still move clips and change volume and pan. Everything unfreezes when you leave the song.'),
+    return [title('Freeze tracks'), h('p', { class: 'note' }, 'Frozen tracks play with their effects already mixed in, so your device works less. You can still move clips and change volume and pan. ' + (coOf(P.id) ? 'When you save, they stay frozen for everyone in this shared song, so nobody has to freeze them again.' : 'Everything unfreezes when you leave the song.')),
       P.tracks.length ? h('div', { class: 'picktracks ices' }, P.tracks.map(t => { const on = ice.has(t.id); return h('button', { class: cls(on && 'on', iceState(t), icing === t.id && iceState(t) === 'busy' && 'now'), css: '--c:' + t.color, role: 'checkbox', 'aria-checked': String(on), disabled: !on && !iceable(t), onclick: () => freeze([t], !on) }, h('i', {}, ico('freeze')), h('span', {}, t.name, h('small', {}, say(t)))); })) : h('p', { class: 'note' }, 'Add a track first.'),
       can.length > 1 || ice.size > 1 ? h('div', { class: 'acts' }, btn(all ? 'Unfreeze all' : 'Freeze all', () => all ? freeze(P.tracks, false) : freeze(can, true), all ? 'q' : '')) : null];
   },
